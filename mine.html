@@ -416,6 +416,71 @@
   }
 
   button:hover:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+  /* ========== 达人入口 ========== */
+  .talent-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 0; text-decoration: none; color: var(--fg);
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .talent-row:last-child { border-bottom: 0; }
+  .talent-main { flex: 1; min-width: 0; }
+  .talent-name { display: block; font-size: 15px; font-weight: 600; }
+  .talent-sub { display: block; margin-top: 4px; font-size: 12px; opacity: .6; }
+  .talent-arrow { opacity: .45; font-size: 18px; }
+
+  /* ========== 我的内容 / 好友动态 ========== */
+  .mc-tabs { display: flex; gap: 8px; margin: 12px 0 14px; }
+  .mc-tab {
+    padding: 8px 18px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.16); background: transparent;
+    color: var(--fg); font-size: 13px; font-family: inherit;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .mc-tab.active {
+    background: var(--accent, #d4a24a); color: #1b1b1b; font-weight: 600; border-color: transparent;
+  }
+  .mc-list { display: flex; flex-direction: column; gap: 10px; }
+  .mc-item {
+    position: relative; padding: 14px 34px 14px 16px; border-radius: 14px; cursor: pointer;
+    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08);
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .mc-item:hover { transform: translateY(-1px); border-color: rgba(212,162,74,.45); }
+  .mc-item:focus-visible { outline: 2px solid rgba(212,162,74,.6); outline-offset: 2px; }
+  .mc-item-video::after {
+    content: '\25B6'; position: absolute; top: 15px; right: 14px;
+    font-size: 11px; color: var(--accent, #d4a24a);
+  }
+  .mc-badge {
+    display: inline-block; margin-bottom: 6px; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; background: rgba(212,162,74,.16); color: var(--accent, #d4a24a);
+  }
+  .mc-title { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; }
+  .mc-sum {
+    margin-top: 6px; font-size: 13px; opacity: .72; line-height: 1.55;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .mc-sub { margin-top: 8px; font-size: 12px; opacity: .55; }
+  .mc-modal {
+    position: fixed; inset: 0; z-index: 9999; padding: 20px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.74);
+  }
+  .mc-modal-inner {
+    width: min(720px, 100%); max-height: 86vh; overflow: auto; border-radius: 18px;
+    background: var(--card-bg, #171717); border: 1px solid rgba(255,255,255,.1);
+  }
+  .mc-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 16px; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .mc-modal-title { font-size: 14px; font-weight: 600; }
+  .mc-modal-x {
+    border: 0; background: transparent; color: var(--fg);
+    font-size: 22px; line-height: 1; cursor: pointer; font-family: inherit;
+  }
+  .mc-modal-body { padding: 14px 16px 18px; }
+  .mc-modal-video { width: 100%; border-radius: 12px; background: #000; display: block; }
 </style>
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
@@ -532,6 +597,45 @@
     </section>
 
     <!-- 更改编号（代码）：编号仍可改，也仍可作为登录标识；日常登录请用邮箱 -->
+    <!-- 达人 -->
+    <section class="card c1">
+      <div class="settings-sec first">
+        <h3 class="sec-title" data-i18n="mine.talent">达人</h3>
+        <a class="talent-row" href="tender.html">
+          <span class="talent-main">
+            <span class="talent-name" data-i18n="mine.talentRow">达人中心</span>
+            <span class="talent-sub" data-i18n="mine.talentSub">认证身份 · 作品优先曝光 · 专属标识</span>
+          </span>
+          <span class="talent-arrow" aria-hidden="true">&rsaquo;</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 我的内容：文章 / 视频 -->
+    <section class="card c2">
+      <div class="settings-sec first">
+        <h3 class="sec-title" data-i18n="mine.myContent">我的内容</h3>
+        <div class="mc-tabs">
+          <button type="button" class="mc-tab active" data-kind="article" data-i18n="nav.articles">文章</button>
+          <button type="button" class="mc-tab" data-kind="video" data-i18n="nav.video">视频</button>
+        </div>
+        <div class="mc-list" id="myList">
+          <p class="hint" data-i18n="common.loading">正在加载…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 好友动态：好友发布的文章 / 视频 -->
+    <section class="card c3">
+      <div class="settings-sec first">
+        <h3 class="sec-title" data-i18n="mine.friendFeed">好友动态</h3>
+        <p class="hint" data-i18n="mine.friendFeedHint">好友发布的文章与视频，点击即可直接观看</p>
+        <div class="mc-list" id="friendList">
+          <p class="hint" data-i18n="common.loading">正在加载…</p>
+        </div>
+      </div>
+    </section>
+
     <section class="card">
       <div class="settings-sec first">
         <h3 class="sec-title" data-i18n="acc.secId">更改编号（代码）</h3>
@@ -1023,6 +1127,7 @@
   </script>
 
 <script src="float-label.js"></script>
+<script src="mine-feed.js"></script>
 <script src="nav.js"></script>
 <script src="shell.js"></script>
 </body>

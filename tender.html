@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<!-- 运行环境识别（客户端 / 浏览器），必须最先执行 -->
+<script src="client-detect.js"></script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 未登录守卫：登录后才能进入达人中心 -->
+<script src="guard.js"></script>
+<!-- 主题引导 + 全站共享主题样式 -->
+<script src="theme.js"></script>
+<script src="presence.js"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="float-label.css">
+<title data-i18n="title.tender">达人 - 新林元素网</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    color: var(--fg);
+    font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: var(--page-bg);
+  }
+  .art-bg {
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url('assets/bg.jpg');
+    background-size: cover; background-position: center;
+  }
+  .glow {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(60% 50% at 50% 0%, rgba(212,162,74,.16), transparent 70%);
+  }
+  .hero {
+    position: relative; z-index: 2;
+    width: min(760px, 92vw); margin: 0 auto;
+    padding: 96px 0 64px;
+  }
+  .title { font-size: 30px; font-weight: 700; letter-spacing: .02em; }
+  .subtitle { margin-top: 10px; font-size: 14px; opacity: .66; line-height: 1.7; }
+  .card {
+    margin-top: 18px; padding: 22px;
+    border-radius: 18px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.08);
+    backdrop-filter: blur(14px);
+  }
+  .sec-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+  .rule { display: flex; gap: 10px; padding: 10px 0; font-size: 14px; line-height: 1.6; }
+  .rule + .rule { border-top: 1px solid rgba(255,255,255,.06); }
+  .rule-dot { flex: 0 0 auto; color: var(--accent, #d4a24a); font-weight: 700; }
+  .rule-txt { flex: 1; }
+  .rule-note { display: block; margin-top: 4px; font-size: 12px; opacity: .55; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 11px 22px; border-radius: 999px; font-size: 14px;
+    text-decoration: none; cursor: pointer; border: 1px solid transparent;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--accent, #d4a24a); color: #1b1b1b; font-weight: 600; }
+  .btn-ghost { border-color: rgba(255,255,255,.18); color: var(--fg); }
+  .back-home {
+    display: inline-block; margin-top: 26px; font-size: 13px;
+    color: var(--fg); opacity: .55; text-decoration: none;
+  }
+  .back-home:hover { opacity: .9; }
+</style>
+<script src="notice-link.js"></script>
+<script src="i18n.js"></script>
+<link rel="stylesheet" href="ui.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body>
+<div class="art-bg"></div>
+<div class="glow"></div>
+
+<main class="hero">
+  <h1 class="title" data-i18n="tender.title">达人</h1>
+  <p class="subtitle" data-i18n="tender.sub">达人是经官方认证的创作者，持续产出原创文章与视频，获得更多曝光与专属标识。</p>
+
+  <section class="card">
+    <h3 class="sec-title" data-i18n="tender.rightsTitle">达人权益</h3>
+    <div class="rule">
+      <span class="rule-dot">01</span>
+      <span class="rule-txt"><span data-i18n="tender.right1">专属达人标识</span>
+        <span class="rule-note" data-i18n="tender.right1Note">名字旁展示认证徽标，全站可见</span></span>
+    </div>
+    <div class="rule">
+      <span class="rule-dot">02</span>
+      <span class="rule-txt"><span data-i18n="tender.right2">作品优先曝光</span>
+        <span class="rule-note" data-i18n="tender.right2Note">文章与视频在首页、视频页获得更高展示权重</span></span>
+    </div>
+    <div class="rule">
+      <span class="rule-dot">03</span>
+      <span class="rule-txt"><span data-i18n="tender.right3">数据与运营支持</span>
+        <span class="rule-note" data-i18n="tender.right3Note">在「我的 - 我的内容」查看作品表现，获得选题与运营建议</span></span>
+    </div>
+    <div class="rule">
+      <span class="rule-dot">04</span>
+      <span class="rule-txt"><span data-i18n="tender.right4">优先体验新功能</span>
+        <span class="rule-note" data-i18n="tender.right4Note">站内新功能与活动优先开放给达人</span></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3 class="sec-title" data-i18n="tender.condTitle">认证条件</h3>
+    <div class="rule">
+      <span class="rule-dot">·</span>
+      <span class="rule-txt" data-i18n="tender.cond1">已发布不少于 5 篇原创文章或视频</span>
+    </div>
+    <div class="rule">
+      <span class="rule-dot">·</span>
+      <span class="rule-txt" data-i18n="tender.cond2">内容原创、无搬运，无违规与举报记录</span>
+    </div>
+    <div class="rule">
+      <span class="rule-dot">·</span>
+      <span class="rule-txt" data-i18n="tender.cond3">账号资料完整，昵称与头像正常</span>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" href="articles.html" data-i18n="tender.goCreate">去发布作品</a>
+      <a class="btn btn-ghost" href="suggestion.html" data-i18n="tender.apply">申请认证</a>
+    </div>
+  </section>
+
+  <a class="back-home" href="index.html" data-i18n="common.backHome">返回首页</a>
+</main>
+
+<script src="float-label.js"></script>
+<script src="nav.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

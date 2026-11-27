@@ -499,7 +499,7 @@
       function readUrl() {
         var sp = new URLSearchParams(window.location.search);
         var tagStr = sp.get('tag') || '';
-        state.tags = tagStr ? tagStr.split(',').filter(function (t) { return !!t; }) : ['视频'];
+        state.tags = tagStr ? tagStr.split(',').filter(function (t) { return !!t; }) : ['视频', '音乐'];
         state.sort = sp.get('sort') === 'hot' ? 'hot' : 'new';
         var p = parseInt(sp.get('page'), 10);
         state.page = (p && p > 0) ? p : 1;
