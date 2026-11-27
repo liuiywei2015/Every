@@ -23,19 +23,23 @@
 
   var DICT = {
     /* ---------- 页面标题 ---------- */
-    'title.guest': { zh: '游客界面 - Cealin', en: 'Guest area - Cealin', ja: 'ゲストページ - Cealin', ko: '게스트 페이지 - Cealin', es: 'Área de invitado - Cealin' },
-    'title.admin': { zh: '管理员界面 - Cealin', en: 'Admin - Cealin', ja: '管理者ページ - Cealin', ko: '관리자 페이지 - Cealin', es: 'Administración - Cealin' },
-    'title.chat': { zh: '聊天室 - Cealin', en: 'Chat room - Cealin', ja: 'チャットルーム - Cealin', ko: '채팅방 - Cealin', es: 'Sala de chat - Cealin' },
-    'title.project': { zh: '项目 - Cealin', en: 'Projects - Cealin', ja: 'プロジェクト - Cealin', ko: '프로젝트 - Cealin', es: 'Proyectos - Cealin' },
-    'title.platform': { zh: '平台 - Cealin', en: 'Platform - Cealin', ja: 'プラットフォーム - Cealin', ko: '플랫폼 - Cealin', es: 'Plataforma - Cealin' },
-    'title.settings': { zh: '设置 - Cealin', en: 'Settings - Cealin', ja: '設定 - Cealin', ko: '설정 - Cealin', es: 'Ajustes - Cealin' },
-    'title.notice': { zh: '公告管理 - Cealin', en: 'Manage notices - Cealin', ja: 'お知らせ管理 - Cealin', ko: '공지사항 관리 - Cealin', es: 'Gestionar anuncios - Cealin' },
-    'title.suggestion': { zh: '建议 - Cealin', en: 'Feedback - Cealin', ja: 'ご意見 - Cealin', ko: '의견 - Cealin', es: 'Sugerencias - Cealin' },
-    'title.account': { zh: '账号 - Cealin', en: 'Account - Cealin', ja: 'アカウント - Cealin', ko: '계정 - Cealin', es: 'Cuenta - Cealin' },
-    'title.mine': { zh: '我的 - Cealin', en: 'Me - Cealin', ja: 'マイページ - Cealin', ko: '내 정보 - Cealin', es: 'Mi cuenta - Cealin' },
-    'title.download': { zh: '下载 - Cealin', en: 'Download - Cealin', ja: 'ダウンロード - Cealin', ko: '다운로드 - Cealin', es: 'Descargas - Cealin' },
+    'title.guest': { zh: '游客界面 - 新林元素网', en: 'Guest area - Cealin', ja: 'ゲストページ - Cealin', ko: '게스트 페이지 - Cealin', es: 'Área de invitado - Cealin' },
+    'title.admin': { zh: '管理员界面 - 新林元素网', en: 'Admin - Cealin', ja: '管理者ページ - Cealin', ko: '관리자 페이지 - Cealin', es: 'Administración - Cealin' },
+    'title.chat': { zh: '聊天室 - 新林元素网', en: 'Chat room - Cealin', ja: 'チャットルーム - Cealin', ko: '채팅방 - Cealin', es: 'Sala de chat - Cealin' },
+    'title.project': { zh: '项目 - 新林元素网', en: 'Projects - Cealin', ja: 'プロジェクト - Cealin', ko: '프로젝트 - Cealin', es: 'Proyectos - Cealin' },
+    'title.platform': { zh: '平台 - 新林元素网', en: 'Platform - Cealin', ja: 'プラットフォーム - Cealin', ko: '플랫폼 - Cealin', es: 'Plataforma - Cealin' },
+    'title.settings': { zh: '设置 - 新林元素网', en: 'Settings - Cealin', ja: '設定 - Cealin', ko: '설정 - Cealin', es: 'Ajustes - Cealin' },
+    'title.notice': { zh: '公告管理 - 新林元素网', en: 'Manage notices - Cealin', ja: 'お知らせ管理 - Cealin', ko: '공지사항 관리 - Cealin', es: 'Gestionar anuncios - Cealin' },
+    'title.suggestion': { zh: '建议 - 新林元素网', en: 'Feedback - Cealin', ja: 'ご意見 - Cealin', ko: '의견 - Cealin', es: 'Sugerencias - Cealin' },
+    'title.account': { zh: '账号 - 新林元素网', en: 'Account - Cealin', ja: 'アカウント - Cealin', ko: '계정 - Cealin', es: 'Cuenta - Cealin' },
+    'title.mine': { zh: '我的 - 新林元素网', en: 'Me - Cealin', ja: 'マイページ - Cealin', ko: '내 정보 - Cealin', es: 'Mi cuenta - Cealin' },
+    'title.download': { zh: '下载 - 新林元素网', en: 'Download - Cealin', ja: 'ダウンロード - Cealin', ko: '다운로드 - Cealin', es: 'Descargas - Cealin' },
 
     /* ---------- 导航与通用 ---------- */
+    'brand.name': { zh: '新林元素网', en: 'Cealin', ja: 'Cealin', ko: 'Cealin', es: 'Cealin' },
+    'video.title': { zh: '视频', en: 'Videos', ja: '動画', ko: '동영상', es: 'Videos' },
+    'video.sub': { zh: '影像与短片', en: 'Clips and short videos', ja: '映像とショート', ko: '영상과 숏폼', es: 'Clips y vídeos cortos' },
+    'nav.video': { zh: '视频', en: 'Videos', ja: '動画', ko: '동영상', es: 'Videos' },
     'nav.home': { zh: '首页', en: 'Home', ja: 'ホーム', ko: '홈', es: 'Inicio' },
     'nav.project': { zh: '项目', en: 'Projects', ja: 'プロジェクト', ko: '프로젝트', es: 'Proyectos' },
     'nav.platform': { zh: '平台', en: 'Platform', ja: 'プラットフォーム', ko: '플랫폼', es: 'Plataforma' },
@@ -47,7 +51,7 @@
     'nav.settingsTitle': { zh: '设置', en: 'Settings', ja: '設定', ko: '설정', es: 'Ajustes' },
     'nav.settings': { zh: '设置', en: 'Settings', ja: '設定', ko: '설정', es: 'Ajustes' },
     'nav.game': { zh: '游戏', en: 'Games', ja: 'ゲーム', ko: '게임', es: 'Juegos' },
-    'title.game': { zh: '游戏 - Cealin', en: 'Games - Cealin', ja: 'ゲーム - Cealin', ko: '게임 - Cealin', es: 'Juegos - Cealin' },
+    'title.game': { zh: '游戏 - 新林元素网', en: 'Games - Cealin', ja: 'ゲーム - Cealin', ko: '게임 - Cealin', es: 'Juegos - Cealin' },
 
     /* ---------- 单机游戏：霓虹打砖块 ---------- */
     'game.title': { zh: '霓虹打砖块', en: 'Neon Breakout', ja: 'ネオン・ブロック崩し', ko: '네온 브레이크아웃', es: 'Neón Breakout' },
@@ -80,7 +84,7 @@
 
     /* ---------- 3D 山地速降单车 ---------- */
     'nav.bike': { zh: '单车', en: 'Bike', ja: 'バイク', ko: '바이크', es: 'Bici' },
-    'title.bike': { zh: '单车 - Cealin', en: 'Bike - Cealin', ja: 'バイク - Cealin', ko: '바이크 - Cealin', es: 'Bici - Cealin' },
+    'title.bike': { zh: '单车 - 新林元素网', en: 'Bike - Cealin', ja: 'バイク - Cealin', ko: '바이크 - Cealin', es: 'Bici - Cealin' },
     'bike.title': { zh: '山地速降', en: 'Mountain Downhill', ja: 'マウンテン・ダウンヒル', ko: '마운틴 다운힐', es: 'Descenso de montaña' },
     'bike.sub': { zh: '低多边形 3D 速降 · 真实刚体物理 · 纯单机不联机', en: 'Low-poly 3D downhill · real rigid-body physics · offline only, no multiplayer', ja: 'ローポリ3Dダウンヒル · 本格的な剛体物理 · 完全オフライン', ko: '로우폴리 3D 다운힐 · 실제 강체 물리 · 완전 오프라인', es: 'Descenso 3D low-poly · física de cuerpo rígido · solo sin conexión' },
     'bike.time': { zh: '用时', en: 'Time', ja: 'タイム', ko: '기록', es: 'Tiempo' },
@@ -352,7 +356,7 @@
     'idx.gate.confirm': { zh: '验证并进入', en: 'Verify and continue', ja: '認証して進む', ko: '인증 후 입장', es: 'Verificar y entrar' },
     'idx.gate.pwdEmpty': { zh: '请输入管理员密码', en: 'Please enter the admin password', ja: '管理者パスワードを入力してください', ko: '관리자 비밀번호를 입력해 주세요', es: 'Introduce la contraseña de administrador' },
     'idx.gate.pwdWrong': { zh: '密码错误', en: 'Incorrect password', ja: 'パスワードが違います', ko: '비밀번호가 올바르지 않습니다', es: 'Contraseña incorrecta' },
-    'idx.sub': { zh: '设计与灵感', en: 'Design and inspiration', ja: 'デザインとインスピレーション', ko: '디자인과 영감', es: 'Diseño e inspiración' },
+    'idx.sub': { zh: '新林元素网 · 设计与灵感', en: 'Cealin · Design and inspiration', ja: 'Cealin · デザインとインスピレーション', ko: 'Cealin · 디자인과 영감', es: 'Cealin · Diseño e inspiración' },
     'idx.latest': { zh: '最新动态', en: 'Latest', ja: '最新の投稿', ko: '최신 소식', es: 'Novedades' },
     'idx.visitor': { zh: '访客留言 →', en: 'Guest messages →', ja: 'ゲストのメッセージ →', ko: '게스트 메시지 →', es: 'Mensajes de invitados →' },
     'idx.visitorCount': { zh: '访客留言 {n} 条 →', en: '{n} guest messages →', ja: 'ゲストのメッセージ {n} 件 →', ko: '게스트 메시지 {n}개 →', es: '{n} mensajes de invitados →' },
@@ -417,6 +421,7 @@
     'settings.dark': { zh: '深色模式', en: 'Dark mode', ja: 'ダークモード', ko: '다크 모드', es: 'Modo oscuro' },
     'settings.notify': { zh: '通知提醒', en: 'Notifications', ja: '通知', ko: '알림', es: 'Notificaciones' },
     'settings.autoplay': { zh: '自动播放', en: 'Autoplay', ja: '自動再生', ko: '자동 재생', es: 'Reproducción automática' },
+    'settings.feedback': { zh: '意见反馈', en: 'Feedback', ja: 'ご意見', ko: '의견', es: 'Sugerencias' },
     'settings.about': { zh: '关于', en: 'About', ja: 'このサイトについて', ko: '정보', es: 'Acerca de' },
     'settings.hint': { zh: '设置会自动保存到本地，下次打开仍然生效', en: 'Your settings are saved on this device and stay the way you left them', ja: '設定はこの端末に自動保存され、次回も引き継がれます', ko: '설정은 이 기기에 자동 저장되어 다음에도 그대로 유지됩니다', es: 'Los ajustes se guardan en este dispositivo y se mantienen la próxima vez' },
     'settings.version': { zh: 'CEALIN · 个人', en: 'CEALIN · Personal', ja: 'CEALIN · パーソナル', ko: 'CEALIN · 개인', es: 'CEALIN · Personal' },
@@ -969,14 +974,14 @@
     /* 文章：导航 */
     'nav.articles': { zh: '文章', en: 'Articles', ja: '記事', ko: '게시글', es: 'Artículos' },
     /* 文章：页面标题 */
-    'title.article': { zh: '文章详情 - Cealin', en: 'Article - Cealin', ja: '記事の詳細 - Cealin', ko: '게시글 상세 - Cealin', es: 'Detalle del artículo - Cealin' },
-    'title.articles': { zh: '文章 - Cealin', en: 'Articles - Cealin', ja: '記事 - Cealin', ko: '게시글 - Cealin', es: 'Artículos - Cealin' },
-    'title.write': { zh: '写文章 - Cealin', en: 'Write an article - Cealin', ja: '記事を書く - Cealin', ko: '글쓰기 - Cealin', es: 'Escribir un artículo - Cealin' },
+    'title.article': { zh: '文章详情 - 新林元素网', en: 'Article - Cealin', ja: '記事の詳細 - Cealin', ko: '게시글 상세 - Cealin', es: 'Detalle del artículo - Cealin' },
+    'title.articles': { zh: '文章 - 新林元素网', en: 'Articles - Cealin', ja: '記事 - Cealin', ko: '게시글 - Cealin', es: 'Artículos - Cealin' },
+    'title.write': { zh: '写文章 - 新林元素网', en: 'Write an article - Cealin', ja: '記事を書く - Cealin', ko: '글쓰기 - Cealin', es: 'Escribir un artículo - Cealin' },
 
     /* ---------- 好友 / 私聊 ---------- */
-    'nav.friends': { zh: '好友', en: 'Friends', ja: 'フレンド', ko: '친구', es: 'Amigos' },
-    'title.friends': { zh: '好友 - Cealin', en: 'Friends - Cealin', ja: 'フレンド - Cealin', ko: '친구 - Cealin', es: 'Amigos - Cealin' },
-    'title.dm': { zh: '私聊 - Cealin', en: 'Private chat - Cealin', ja: '個別チャット - Cealin', ko: '1:1 채팅 - Cealin', es: 'Chat privado - Cealin' },
+    'nav.friends': { zh: '朋友', en: 'Friends', ja: 'フレンド', ko: '친구', es: 'Amigos' },
+    'title.friends': { zh: '好友 - 新林元素网', en: 'Friends - Cealin', ja: 'フレンド - Cealin', ko: '친구 - Cealin', es: 'Amigos - Cealin' },
+    'title.dm': { zh: '私聊 - 新林元素网', en: 'Private chat - Cealin', ja: '個別チャット - Cealin', ko: '1:1 채팅 - Cealin', es: 'Chat privado - Cealin' },
 
     'fr.title': { zh: '好友', en: 'Friends', ja: 'フレンド', ko: '친구', es: 'Amigos' },
     'fr.sub': { zh: '用编号找到彼此，对方同意后即可私聊', en: 'Find each other by account ID—once accepted, chat privately', ja: '番号でお互いを見つけ、承認されると個別チャットができます', ko: '번호로 서로를 찾고, 상대가 수락하면 1:1 채팅을 할 수 있습니다', es: 'Encuéntrense por número de cuenta y, al aceptar, podrán chatear en privado' },

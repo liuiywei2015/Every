@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200" role="img" aria-label="新林元素网 Cealin">
+  <title>新林元素网 Cealin</title>
+  <g transform="translate(24 24) scale(0.296875)">
+    <rect width="512" height="512" rx="112" fill="#c8a96e"/>
+    <path d="M366 170A148 148 0 1 0 366 342" fill="none" stroke="#0d1117" stroke-width="52" stroke-linecap="round"/>
+    <rect x="380" y="234" width="44" height="44" rx="10" fill="#0d1117" transform="rotate(45 402 256)"/>
+  </g>
+  <text x="200" y="106" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="64" font-weight="600" fill="#f7f4ee" letter-spacing="0.5">Cealin</text>
+  <text x="202" y="152" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="26" font-weight="400" fill="#c8a96e" letter-spacing="6">新林元素网</text>
+</svg>

@@ -12,17 +12,16 @@
 
   var DEFAULT_ITEMS = [
     ['index.html', 'nav.home', '首页'],
+    ['chat.html', 'nav.chat', '聊天室'],
+    ['friends.html', 'nav.friends', '朋友'],
+    ['articles.html', 'nav.articles', '文章'],
+    ['video.html', 'nav.video', '视频'],
+    ['mine.html', 'nav.mine', '我的'],
+    ['settings.html', 'nav.settings', '设置'],
     ['project.html', 'nav.project', '项目'],
     ['platform.html', 'nav.platform', '平台'],
-    ['game.html', 'nav.game', '游戏'],
-    ['bike.html', 'nav.bike', '单车'],
-    ['chat.html', 'nav.chat', '聊天室'],
-    ['friends.html', 'nav.friends', '好友'],
-    ['articles.html', 'nav.articles', '文章'],
-    ['suggestion.html', 'nav.suggestion', '建议'],
     ['notice-admin.html', 'nav.notice', '公告'],
-    ['download.html', 'nav.download', '下载'],
-    ['mine.html', 'nav.mine', '我的']
+    ['download.html', 'nav.download', '下载']
   ];
 
   var ICONS = {
@@ -116,7 +115,9 @@
     aside.id = 'cealinSidenav';
     aside.setAttribute('aria-hidden', 'true');
 
-    var html = '<div class="sn-head"><a class="sn-brand" href="index.html">Cealin</a>' +
+    var html = '<div class="sn-head"><a class="sn-brand" href="index.html">' +
+      '<img class="sn-brand-mark" src="assets/brand/logo-mark.svg" alt="Cealin" width="24" height="24">' +
+      '<span data-brand="1">新林元素网</span></a>' +
       '<button type="button" class="sn-close" aria-label="收起菜单">&#10005;</button></div>' +
       '<nav class="sn-body"><div class="sn-group">功能</div>';
 
@@ -182,6 +183,8 @@
         var span = nodes[m].querySelector('.sn-text');
         if (span && t) span.textContent = t;
       }
+      var brand = aside.querySelector('[data-brand]');
+      if (brand) brand.textContent = label('brand.name', '新林元素网');
     }
     if (w.cealinOnLangChange) {
       try { w.cealinOnLangChange(repaint); } catch (e) {}

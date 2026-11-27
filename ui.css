@@ -617,3 +617,9 @@ html.light .page-sub {
   .mtab-item:hover { background: var(--ui-hover); color: var(--ui-text); }
   .mtab-item.on:hover { color: var(--ui-accent); }
 }
+
+/* ---------- 品牌标识（新林元素网 / Cealin） ---------- */
+.topbar .logo { display: inline-flex; align-items: center; gap: 8px; }
+.topbar .logo .logo-mark { width: 26px; height: 26px; border-radius: 7px; display: block; flex: none; }
+.sn-head .sn-brand { display: inline-flex; align-items: center; gap: 10px; }
+.sn-head .sn-brand .sn-brand-mark { width: 24px; height: 24px; border-radius: 7px; display: block; flex: none; }
