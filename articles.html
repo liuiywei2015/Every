@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 
@@ -390,12 +390,14 @@
 </style>
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
+<script src="feed.js"></script>
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="feed.css">
 <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="theme-color" content="#0d1117">
 </head>
-<body>
+<body class="feed-mode has-feed-tags">
 
   <!-- 油画背景 -->
   <div class="art-bg"></div>
@@ -425,277 +427,153 @@
   </header>
 
   <!-- 页面主体 -->
-  <main class="hero">
-    <h1 class="title" data-i18n="art.title">文章</h1>
-    <p class="page-sub" data-i18n="art.sub">技术、生活与思考的记录</p>
-
-    <!-- 筛选条 -->
-    <section class="filter-bar">
-      <div class="sort-row">
-        <button type="button" class="chip" id="sortNew" onclick="setSort('new')" data-i18n="art.sortNew">最新</button>
-        <button type="button" class="chip" id="sortHot" onclick="setSort('hot')" data-i18n="art.sortHot">最热</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn" id="writeBtn" onclick="goWrite()" data-i18n="art.writeBtn">写文章</button>
-      </div>
-
-      <div class="tag-row" id="tagRow">
-        <span class="tag-label" data-i18n="art.tagAll">标签</span>
-      </div>
-    </section>
-
-    <div class="result-line">
-      <span id="totalLine"></span>
-      <button type="button" class="chip" id="clearBtn" onclick="clearFilters()" style="display:none;" data-i18n="art.clear">清除筛选</button>
-    </div>
-
-    <section class="art-list" id="artList"></section>
-    <div class="empty-box" id="emptyBox" style="display:none;"></div>
-
-    <div class="pager" id="pager" style="display:none;">
-      <button type="button" class="chip" id="prevBtn" onclick="gotoPage(-1)" data-i18n="art.prev">上一页</button>
-      <span class="page-info" id="pageInfo"></span>
-      <button type="button" class="chip" id="nextBtn" onclick="gotoPage(1)" data-i18n="art.next">下一页</button>
-    </div>
-
-    <a class="back-home" href="index.html" data-i18n="common.backHome">返回首页</a>
-  </main>
+  <div class="feed-tags" id="tagRow"></div>
+  <div id="feedMount"></div>
 
   <script>
     (function () {
+      'use strict';
+
+      var API = '/api/articles';
       var PAGE_SIZE = 12;
 
       var state = { tags: [], sort: 'new', page: 1 };
       var allTags = [];
-      var lastTotal = 0;
-      var lastTotalPages = 1;
-      var loading = false;
-
-      var listEl = document.getElementById('artList');
-      var emptyEl = document.getElementById('emptyBox');
-      var pagerEl = document.getElementById('pager');
-      var pageInfoEl = document.getElementById('pageInfo');
-      var prevBtn = document.getElementById('prevBtn');
-      var nextBtn = document.getElementById('nextBtn');
-      var totalLine = document.getElementById('totalLine');
+      var feed = null;
       var tagRow = document.getElementById('tagRow');
-      var clearBtn = document.getElementById('clearBtn');
+      var mount = document.getElementById('feedMount');
 
-      function esc(s) {
-        return String(s === null || s === undefined ? '' : s)
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      function T(key, fallback, vars) {
+        var s = (typeof window.cealinT === 'function') ? window.cealinT(key, vars) : '';
+        return (!s || s === key) ? fallback : s;
       }
 
-      function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+      function esc(v) { return window.CealinFeed.esc(v); }
 
-      function fmtDate(ts) {
-        if (!ts) return '';
-        var d = new Date(ts);
-        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      function post(body) {
+        return fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json(); });
       }
 
-      // ---------- URL 同步：筛选条件写进查询参数，刷新后状态不丢 ----------
       function readUrl() {
-        var sp = new URLSearchParams(window.location.search);
-        var tagStr = sp.get('tag') || '';
-        state.tags = tagStr ? tagStr.split(',').filter(function (t) { return !!t; }) : [];
-        state.sort = sp.get('sort') === 'hot' ? 'hot' : 'new';
-        var p = parseInt(sp.get('page'), 10);
-        state.page = (p && p > 0) ? p : 1;
+        try {
+          var q = new URLSearchParams(location.search);
+          var tg = q.get('tag') || '';
+          state.tags = tg ? tg.split(',').filter(function (t) { return !!t; }) : [];
+          state.sort = q.get('sort') === 'hot' ? 'hot' : 'new';
+        } catch (e) { /* 忽略 */ }
       }
 
       function writeUrl() {
-        var parts = [];
-        if (state.tags.length) parts.push('tag=' + encodeURIComponent(state.tags.join(',')));
-        if (state.sort !== 'new') parts.push('sort=' + state.sort);
-        if (state.page > 1) parts.push('page=' + state.page);
-        var url = window.location.pathname + (parts.length ? ('?' + parts.join('&')) : '');
-        try { window.history.replaceState(null, '', url); } catch (e) { /* file:// 下忽略 */ }
+        try {
+          var q = new URLSearchParams();
+          if (state.tags.length) q.set('tag', state.tags.join(','));
+          if (state.sort !== 'new') q.set('sort', state.sort);
+          var qs = q.toString();
+          history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+        } catch (e) { /* 忽略 */ }
       }
 
-      // ---------- 标签 chip ----------
+      function mapItem(a) {
+        var tags = Array.isArray(a.tags) ? a.tags : [];
+        return {
+          id: a.id,
+          kind: 'article',
+          title: a.title || '',
+          summary: a.summary || '',
+          tags: tags,
+          authorId: a.authorId || '',
+          authorName: a.authorName || a.authorEmail || '',
+          official: !!a.official,
+          createdAt: a.createdAt,
+          views: a.views || 0
+        };
+      }
+
       function renderTags() {
-        var html = '<span class="tag-label">' + esc(cealinT('art.tagAll')) + '</span>';
+        var html = '';
         for (var i = 0; i < allTags.length; i++) {
-          var name = allTags[i].name;
+          var name = allTags[i].name || allTags[i];
           var on = state.tags.indexOf(name) >= 0;
-          html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-tag="' + esc(name) + '">'
-            + esc(name) + ' · ' + allTags[i].count + '</button>';
+          html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-tag="' + esc(name) + '">' + esc(name) + '</button>';
         }
+        html += '<button type="button" class="chip' + (state.sort === 'new' ? ' on' : '') + '" data-sort="new">' + esc(T('art.sortNew', '\u6700\u65b0')) + '</button>';
+        html += '<button type="button" class="chip' + (state.sort === 'hot' ? ' on' : '') + '" data-sort="hot">' + esc(T('art.sortHot', '\u6700\u70ed')) + '</button>';
+        html += '<button type="button" class="chip" data-go="write">' + esc(T('art.writeBtn', '\u5199\u6587\u7ae0')) + '</button>';
         tagRow.innerHTML = html;
       }
 
-      tagRow.addEventListener('click', function (ev) {
-        var node = ev.target;
-        while (node && node !== tagRow && !node.getAttribute('data-tag')) node = node.parentNode;
-        if (!node || node === tagRow) return;
-        var tag = node.getAttribute('data-tag');
-        var idx = state.tags.indexOf(tag);
-        if (idx >= 0) state.tags.splice(idx, 1);
-        else state.tags.push(tag);
-        state.page = 1;
-        writeUrl();
-        load();
-      });
-
-      // ---------- 列表渲染 ----------
-      function renderList(items) {
-        var html = '';
-        for (var i = 0; i < items.length; i++) {
-          var it = items[i];
-          var tags = Array.isArray(it.tags) ? it.tags : [];
-          var tagHtml = '';
-          for (var j = 0; j < tags.length; j++) {
-            tagHtml += '<span class="tag">' + esc(tags[j]) + '</span>';
-          }
-          var badges = '';
-          if (it.imgCount > 0) badges += '<span class="badge">' + esc(cealinT('art.imgBadge', { n: it.imgCount })) + '</span>';
-          if (it.fileCount > 0) badges += '<span class="badge">' + esc(cealinT('art.fileBadge', { n: it.fileCount })) + '</span>';
-
-          html += '<article class="art-card" data-id="' + esc(it.id) + '">'
-            + '<h3>' + esc(it.title) + '</h3>'
-            + '<p class="summary">' + esc(it.summary) + '</p>'
-            + (tagHtml ? '<div class="tags">' + tagHtml + '</div>' : '')
-            + '<div class="foot">'
-            + '<span class="byline"><span>' + esc(it.authorName || cealinT('common.anonymous')) + '</span>'
-            + (it.authorEmail ? ('<span class="byline-mail">' + esc(it.authorEmail) + '</span>') : '') + '</span>'
-            + '<span class="dot">·</span>'
-            + '<span>' + esc(fmtDate(it.createdAt)) + '</span>'
-            + '<span class="dot">·</span>'
-            + '<span>' + esc(cealinT('art.views', { n: it.views || 0 })) + '</span>'
-            + badges
-            + '</div>'
-            + '</article>';
-        }
-        listEl.innerHTML = html;
-      }
-
-      listEl.addEventListener('click', function (ev) {
-        var node = ev.target;
-        while (node && node !== listEl && !node.getAttribute('data-id')) node = node.parentNode;
-        if (!node || node === listEl) return;
-        window.location.href = 'article.html?id=' + encodeURIComponent(node.getAttribute('data-id'));
-      });
-
-      function renderPager(total, totalPages) {
-        lastTotal = total;
-        lastTotalPages = totalPages;
-        totalLine.textContent = total ? cealinT('art.total', { n: total }) : '';
-        var hasFilter = state.tags.length > 0;
-        clearBtn.style.display = hasFilter ? 'inline-block' : 'none';
-
-        if (totalPages <= 1) {
-          pagerEl.style.display = 'none';
-          return;
-        }
-        pagerEl.style.display = 'flex';
-        pageInfoEl.textContent = cealinT('art.page', { p: state.page, t: totalPages });
-        prevBtn.disabled = state.page <= 1;
-        nextBtn.disabled = state.page >= totalPages;
-      }
-
-      function showEmpty(total) {
-        var hasFilter = state.tags.length > 0;
-        emptyEl.style.display = 'block';
-        emptyEl.textContent = (total === 0 && !hasFilter) ? cealinT('art.empty') : cealinT('art.emptyMatch');
-      }
-
-      function load() {
-        if (loading) return;
-        loading = true;
-        emptyEl.style.display = 'none';
-        if (!listEl.children.length) {
-          emptyEl.style.display = 'block';
-          emptyEl.textContent = cealinT('common.loading');
-        }
-        fetch('/api/articles', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'list',
-            tags: state.tags,
-            sort: state.sort,
-            page: state.page,
-            pageSize: PAGE_SIZE
-          })
-        })
-          .then(function (resp) {
-            return resp.json().then(function (data) { return { status: resp.status, data: data }; });
-          })
-          .then(function (res) {
-            loading = false;
-            var data = res.data || {};
-            if (!data.ok) {
-              listEl.innerHTML = '';
-              emptyEl.style.display = 'block';
-              emptyEl.textContent = data.error || cealinT('art.loadFail');
-              pagerEl.style.display = 'none';
-              return;
+      function fetchPage(page) {
+        return post({ action: 'list', tags: state.tags, sort: state.sort, page: page, pageSize: PAGE_SIZE })
+          .then(function (data) {
+            if (!data || !data.ok) throw new Error('list_fail');
+            if (Array.isArray(data.tags) && data.tags.length) {
+              allTags = [];
+              for (var t = 0; t < data.tags.length; t++) {
+                var it = data.tags[t];
+                allTags.push(typeof it === 'string' ? it : (it.name || ''));
+              }
             }
-            allTags = data.tags || [];
-            renderTags();
-            var items = data.articles || [];
-            renderList(items);
-            renderPager(data.total || 0, data.totalPages || 1);
-            if (!items.length) {
-              emptyEl.style.display = 'block';
-              showEmpty(data.total || 0);
-            } else {
-              emptyEl.style.display = 'none';
-            }
-          })
-          .catch(function () {
-            loading = false;
-            listEl.innerHTML = '';
-            pagerEl.style.display = 'none';
-            emptyEl.style.display = 'block';
-            emptyEl.textContent = cealinT('art.loadFail');
+            var items = [];
+            var list = data.articles || [];
+            for (var i = 0; i < list.length; i++) items.push(mapItem(list[i]));
+            return { items: items, page: data.page || page, totalPages: data.totalPages || 1 };
           });
       }
 
-      // ---------- 交互 ----------
-      window.setSort = function (sort) {
-        state.sort = sort === 'hot' ? 'hot' : 'new';
+      function load() {
         state.page = 1;
-        document.getElementById('sortNew').className = 'chip' + (state.sort === 'new' ? ' on' : '');
-        document.getElementById('sortHot').className = 'chip' + (state.sort === 'hot' ? ' on' : '');
-        writeUrl();
+        feed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
+        fetchPage(1).then(function (res) {
+          renderTags();
+          writeUrl();
+          feed.render(res.items, { page: res.page, totalPages: res.totalPages });
+          if (!res.items.length) feed.showState(T('feed.emptyArticle', '\u8fd8\u6ca1\u6709\u6587\u7ae0'));
+        }).catch(function () {
+          feed.showState(T('feed.loadFail', '\u52a0\u8f7d\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5'));
+        });
+      }
+
+      feed = window.CealinFeed.create({
+        mount: mount,
+        kindDefault: 'article',
+        emptyText: T('feed.emptyArticle', '\u8fd8\u6ca1\u6709\u6587\u7ae0'),
+        loadMore: fetchPage,
+        onOpen: function (item) { location.href = 'article.html?id=' + encodeURIComponent(item.id); },
+        onClose: function () { location.href = 'index.html'; }
+      });
+
+      tagRow.addEventListener('click', function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== tagRow && !btn.getAttribute('data-tag') && !btn.getAttribute('data-sort') && !btn.getAttribute('data-go')) btn = btn.parentNode;
+        if (!btn || btn === tagRow) return;
+
+        if (btn.getAttribute('data-go') === 'write') { location.href = 'write.html'; return; }
+
+        var sort = btn.getAttribute('data-sort');
+        if (sort) {
+          if (state.sort === sort) return;
+          state.sort = sort;
+          load();
+          return;
+        }
+
+        var tag = btn.getAttribute('data-tag');
+        if (!tag) return;
+        var idx = state.tags.indexOf(tag);
+        if (idx >= 0) state.tags.splice(idx, 1);
+        else state.tags.push(tag);
         load();
-      };
+      });
 
-      window.gotoPage = function (delta) {
-        var next = state.page + delta;
-        if (next < 1 || next > lastTotalPages) return;
-        state.page = next;
-        writeUrl();
-        load();
-        window.scrollTo(0, 0);
-      };
-
-      window.clearFilters = function () {
-        state.tags = [];
-        state.page = 1;
-        writeUrl();
-        load();
-      };
-
-      window.goWrite = function () {
-        window.location.href = 'write.html';
-      };
-
-      // ---------- 初始化 ----------
       readUrl();
-      document.getElementById('sortNew').className = 'chip' + (state.sort === 'new' ? ' on' : '');
-      document.getElementById('sortHot').className = 'chip' + (state.sort === 'hot' ? ' on' : '');
       load();
 
-      // 语言切换后重绘（文章内容属用户数据不翻译，仅界面文案刷新）
       if (window.cealinOnLangChange) {
-        cealinOnLangChange(function () {
-          renderTags();
-          renderPager(lastTotal, lastTotalPages);
-          if (listEl.children.length) load();
-        });
+        window.cealinOnLangChange(function () { renderTags(); });
       }
     })();
   </script>

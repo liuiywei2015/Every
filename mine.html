@@ -485,6 +485,7 @@
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="feed.css">
 <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="theme-color" content="#0d1117">
@@ -619,9 +620,7 @@
           <button type="button" class="mc-tab active" data-kind="article" data-i18n="nav.articles">文章</button>
           <button type="button" class="mc-tab" data-kind="video" data-i18n="nav.video">视频</button>
         </div>
-        <div class="mc-list" id="myList">
-          <p class="hint" data-i18n="common.loading">正在加载…</p>
-        </div>
+        <div class="feed-embed" id="myFeed"></div>
       </div>
     </section>
 
@@ -630,9 +629,7 @@
       <div class="settings-sec first">
         <h3 class="sec-title" data-i18n="mine.friendFeed">好友动态</h3>
         <p class="hint" data-i18n="mine.friendFeedHint">好友发布的文章与视频，点击即可直接观看</p>
-        <div class="mc-list" id="friendList">
-          <p class="hint" data-i18n="common.loading">正在加载…</p>
-        </div>
+        <div class="feed-embed" id="friendFeed"></div>
       </div>
     </section>
 
@@ -1127,7 +1124,163 @@
   </script>
 
 <script src="float-label.js"></script>
-<script src="mine-feed.js"></script>
+<script src="feed.js"></script>
+<script>
+  (function () {
+    'use strict';
+
+    var ARTICLE_API = '/api/articles';
+    var FRIEND_API = '/api/friends';
+
+    var myFeed = null;
+    var frFeed = null;
+    var myAll = [];
+    var myKind = 'article';
+
+    function T(key, fallback, vars) {
+      var s = (typeof window.cealinT === 'function') ? window.cealinT(key, vars) : '';
+      return (!s || s === key) ? fallback : s;
+    }
+
+    function esc(v) { return window.CealinFeed.esc(v); }
+
+    function post(url, body) {
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) { return r.json(); });
+    }
+
+    function myId() {
+      try { return window.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { return ''; }
+    }
+
+    function kindOf(tags) {
+      var i;
+      for (i = 0; i < tags.length; i++) { if (window.CealinFeed.isMusicTag(tags[i])) return 'music'; }
+      for (i = 0; i < tags.length; i++) { if (window.CealinFeed.isVideoTag(tags[i])) return 'video'; }
+      return 'article';
+    }
+
+    function isVideoKind(k) { return k === 'video' || k === 'music'; }
+
+    function mapItem(a) {
+      var tags = Array.isArray(a.tags) ? a.tags : [];
+      return {
+        id: a.id,
+        kind: kindOf(tags),
+        title: a.title || '',
+        summary: a.summary || '',
+        tags: tags,
+        authorId: a.authorId || '',
+        authorName: a.authorName || '',
+        official: !!a.official,
+        createdAt: a.createdAt,
+        views: a.views || 0
+      };
+    }
+
+    function openDetail(item) {
+      window.location.href = 'article.html?id=' + encodeURIComponent(item.id);
+    }
+
+    myFeed = window.CealinFeed.create({
+      mount: '#myFeed',
+      kindDefault: 'article',
+      emptyText: T('mc.emptyArticle', '\u8fd8\u6ca1\u6709\u5185\u5bb9'),
+      onOpen: openDetail,
+      onClose: function () { window.location.href = 'mine.html'; }
+    });
+
+    frFeed = window.CealinFeed.create({
+      mount: '#friendFeed',
+      kindDefault: 'article',
+      showFollow: true,
+      emptyText: T('mc.emptyFriendFeed', '\u597d\u53cb\u8fd8\u6ca1\u6709\u53d1\u5e03\u5185\u5bb9'),
+      onOpen: openDetail
+    });
+
+    function applyMine() {
+      var picked = [];
+      var wantVideo = (myKind === 'video');
+      for (var i = 0; i < myAll.length; i++) {
+        if (isVideoKind(myAll[i].kind) === wantVideo) picked.push(myAll[i]);
+      }
+      if (!picked.length) {
+        myFeed.showState(wantVideo
+          ? T('mc.emptyVideo', '\u8fd8\u6ca1\u6709\u89c6\u9891\u6216\u97f3\u4e50')
+          : T('mc.emptyArticle', '\u8fd8\u6ca1\u6709\u6587\u7ae0'));
+        return;
+      }
+      myFeed.render(picked, { page: 1, totalPages: 1 });
+    }
+
+    function loadMine() {
+      var id = myId();
+      if (!id) { myFeed.showState(T('feed.loginFirst', '\u8bf7\u5148\u767b\u5f55\u540e\u67e5\u770b')); return; }
+      myFeed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
+      post(ARTICLE_API, { action: 'mine', authorId: id }).then(function (res) {
+        var list = (res && Array.isArray(res.articles)) ? res.articles : null;
+        if (list === null) { myFeed.showState(T('mc.loadFail', '\u5185\u5bb9\u52a0\u8f7d\u5931\u8d25')); return; }
+        list.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+        myAll = [];
+        for (var i = 0; i < list.length; i++) myAll.push(mapItem(list[i]));
+        applyMine();
+      }).catch(function () {
+        myFeed.showState(T('mc.loadFail', '\u5185\u5bb9\u52a0\u8f7d\u5931\u8d25'));
+      });
+    }
+
+    function loadFriends() {
+      frFeed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
+      post(FRIEND_API, { action: 'list' }).then(function (fr) {
+        var list = (fr && Array.isArray(fr.friends)) ? fr.friends : [];
+        var names = {};
+        for (var i = 0; i < list.length; i++) {
+          var f = list[i];
+          if (f && f.id) names[f.id] = f.name || f.id;
+        }
+        if (!Object.keys(names).length) {
+          frFeed.showState(T('mc.noFriend', '\u8fd8\u6ca1\u6709\u597d\u53cb\uff0c\u53bb\u670b\u53cb\u9875\u6dfb\u52a0\u5427'));
+          return null;
+        }
+        return post(ARTICLE_API, { action: 'list', page: 1, pageSize: 50, sort: 'new' }).then(function (res) {
+          var all = (res && Array.isArray(res.articles)) ? res.articles : [];
+          var items = [];
+          for (var j = 0; j < all.length; j++) {
+            var it = all[j];
+            if (!it || !names[it.authorId]) continue;
+            if (!it.authorName) it.authorName = names[it.authorId];
+            items.push(mapItem(it));
+          }
+          if (!items.length) {
+            frFeed.showState(T('mc.emptyFriendFeed', '\u597d\u53cb\u8fd8\u6ca1\u6709\u53d1\u5e03\u5185\u5bb9'));
+            return;
+          }
+          frFeed.render(items, { page: 1, totalPages: 1 });
+        });
+      }).catch(function () {
+        frFeed.showState(T('mc.loadFail', '\u5185\u5bb9\u52a0\u8f7d\u5931\u8d25'));
+      });
+    }
+
+    var tabs = document.querySelectorAll('.mc-tab');
+    for (var k = 0; k < tabs.length; k++) {
+      tabs[k].addEventListener('click', function () {
+        for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove('active');
+        this.classList.add('active');
+        myKind = this.getAttribute('data-kind') === 'video' ? 'video' : 'article';
+        applyMine();
+      });
+    }
+
+    loadMine();
+    loadFriends();
+
+    window.cealinMineFeed = { reload: function () { loadMine(); loadFriends(); } };
+  })();
+</script>
 <script src="nav.js"></script>
 <script src="shell.js"></script>
 </body>

@@ -342,8 +342,10 @@
 </style>
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
+<script src="feed.js"></script>
   <script src="notify.js"></script>
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="feed.css">
 <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="theme-color" content="#0d1117">
@@ -376,6 +378,12 @@
   </header>
 
   <main class="hero">
+    <!-- 好友动态：抖音式竖滑流 -->
+    <section class="card c1 feed-card">
+      <h2 class="sec-title" data-i18n="fr.feedTitle">好友动态</h2>
+      <p class="hint" data-i18n="fr.feedHint">好友发布的视频与文章，上下滑动查看，右侧可直接私信</p>
+      <div class="feed-embed" id="friendFeed"></div>
+    </section>
     <h1 class="title" data-i18n="fr.title">好友</h1>
     <p class="page-sub" data-i18n="fr.sub">用编号找到彼此，对方同意后即可私聊</p>
 
@@ -818,6 +826,95 @@
       loadList(false).then(function () { schedulePoll(); }, function () { schedulePoll(); });
     })(window, document);
   </script>
+<script>
+  (function () {
+    'use strict';
+
+    var ARTICLE_API = '/api/articles';
+    var FRIEND_API = '/api/friends';
+    var feed = null;
+
+    function T(key, fallback, vars) {
+      var s = (typeof window.cealinT === 'function') ? window.cealinT(key, vars) : '';
+      return (!s || s === key) ? fallback : s;
+    }
+
+    function post(url, body) {
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) { return r.json(); });
+    }
+
+    function kindOf(tags) {
+      var i;
+      for (i = 0; i < tags.length; i++) { if (window.CealinFeed.isMusicTag(tags[i])) return 'music'; }
+      for (i = 0; i < tags.length; i++) { if (window.CealinFeed.isVideoTag(tags[i])) return 'video'; }
+      return 'article';
+    }
+
+    function mapItem(a, fallbackName) {
+      var tags = Array.isArray(a.tags) ? a.tags : [];
+      return {
+        id: a.id,
+        kind: kindOf(tags),
+        title: a.title || '',
+        summary: a.summary || '',
+        tags: tags,
+        authorId: a.authorId || '',
+        authorName: a.authorName || fallbackName || '',
+        official: !!a.official,
+        createdAt: a.createdAt,
+        views: a.views || 0
+      };
+    }
+
+    feed = window.CealinFeed.create({
+      mount: '#friendFeed',
+      kindDefault: 'article',
+      showFollow: true,
+      emptyText: T('fr.feedEmpty', '\u597d\u53cb\u8fd8\u6ca1\u6709\u53d1\u5e03\u5185\u5bb9'),
+      onOpen: function (item) {
+        window.location.href = 'article.html?id=' + encodeURIComponent(item.id);
+      }
+    });
+
+    function loadFeed() {
+      feed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
+      post(FRIEND_API, { action: 'list' }).then(function (fr) {
+        var list = (fr && Array.isArray(fr.friends)) ? fr.friends : [];
+        var names = {};
+        for (var i = 0; i < list.length; i++) {
+          var f = list[i];
+          if (f && f.id) names[f.id] = f.name || f.id;
+        }
+        if (!Object.keys(names).length) {
+          feed.showState(T('fr.feedNoFriend', '\u8fd8\u6ca1\u6709\u597d\u53cb\uff0c\u5148\u5728\u4e0b\u65b9\u6dfb\u52a0\u5427'));
+          return null;
+        }
+        return post(ARTICLE_API, { action: 'list', page: 1, pageSize: 50, sort: 'new' }).then(function (res) {
+          var all = (res && Array.isArray(res.articles)) ? res.articles : [];
+          var items = [];
+          for (var j = 0; j < all.length; j++) {
+            var it = all[j];
+            if (!it || !names[it.authorId]) continue;
+            items.push(mapItem(it, names[it.authorId]));
+          }
+          if (!items.length) {
+            feed.showState(T('fr.feedEmpty', '\u597d\u53cb\u8fd8\u6ca1\u6709\u53d1\u5e03\u5185\u5bb9'));
+            return;
+          }
+          feed.render(items, { page: 1, totalPages: 1 });
+        });
+      }).catch(function () {
+        feed.showState(T('mc.loadFail', '\u5185\u5bb9\u52a0\u8f7d\u5931\u8d25'));
+      });
+    }
+
+    loadFeed();
+  })();
+</script>
 <script src="float-label.js"></script>
 <script src="nav.js"></script>
 <script src="shell.js"></script>
