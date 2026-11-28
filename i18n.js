@@ -465,6 +465,7 @@
   'feed.emptyArticle': { zh: '还没有文章', en: 'No articles yet', ja: '記事がまだありません', ko: '글이 없습니다', es: 'Aún no hay artículos' },
   'feed.loadFail': { zh: '加载失败，请稍后重试', en: 'Failed to load - please retry', ja: '読み込みに失敗しました', ko: '불러오지 못했습니다', es: 'No se pudo cargar' },
   'feed.loginFirst': { zh: '请先登录后再查看', en: 'Sign in to see your posts', ja: 'ログインしてからご覧ください', ko: '로그인 후 확인하세요', es: 'Inicia sesión para ver' },
+  'feed.emptyVideo': { zh: '这里还没有视频或音乐', en: 'No videos or music yet', ja: 'まだ動画や音楽がありません', ko: '아직 영상이나 음악이 없습니다', es: 'Aún no hay videos ni música' },
   'fr.feedTitle': { zh: '好友动态', en: 'Friends feed', ja: '友だちの投稿', ko: '친구 소식', es: 'Contenido de amigos' },
   'fr.feedHint': { zh: '好友发布的视频与文章，上下滑动查看，右侧可直接私信', en: 'Swipe up and down through your friends posts, message them from the side rail', ja: '友だちの動画と記事を上下にスワイプ、右側からメッセージ', ko: '친구의 영상과 글을 위아래로 넘겨 보세요', es: 'Desliza por las publicaciones de tus amigos' },
   'fr.feedEmpty': { zh: '好友还没有发布内容', en: 'Your friends have not posted yet', ja: '友だちの投稿はまだありません', ko: '친구가 아직 게시물이 없습니다', es: 'Tus amigos aún no publican nada' },
