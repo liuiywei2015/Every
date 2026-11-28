@@ -474,6 +474,217 @@
       body.feed-mode.home-feed .topbar { height: 52px; padding: 0 10px; }
       body.feed-mode.home-feed .feed-top { padding-top: max(58px, calc(env(safe-area-inset-top) + 50px)); }
     }
+
+    /* ===== 首页双模式顶部 tab（抖音式居中切换，视频/文章） ===== */
+    .home-tabs {
+      position: fixed; top: 56px; left: 0; right: 0; z-index: 70;
+      display: flex; align-items: center; justify-content: center; gap: 26px;
+      height: 42px;
+      pointer-events: none;
+    }
+    .home-tab {
+      position: relative; pointer-events: auto;
+      padding: 6px 3px 9px;
+      border: 0; background: none; cursor: pointer;
+      font-family: inherit; font-size: 15px; font-weight: 500;
+      letter-spacing: 0.05em;
+      color: rgba(246, 241, 231, 0.58);
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+      transition: color 0.18s ease;
+    }
+    .home-tab:hover { color: rgba(246, 241, 231, 0.88); }
+    .home-tab.is-on { color: #ffffff; font-weight: 700; font-size: 16px; }
+    .home-tab-ink {
+      position: absolute; bottom: 0; left: 0;
+      width: 0; height: 2.5px; border-radius: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+      transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* tab 栏占位：视频流顶部信息条整体下移，避免被 tab 遮挡 */
+    body.feed-mode.home-feed .feed-top {
+      padding-top: max(106px, calc(env(safe-area-inset-top) + 98px));
+    }
+    @media (max-width: 899px) {
+      .home-tabs { top: 52px; height: 40px; }
+      body.feed-mode.home-feed .feed-top {
+        padding-top: max(100px, calc(env(safe-area-inset-top) + 92px));
+      }
+    }
+
+    /* ===== 文章模式：微博式信息流（非全屏竖滑，正常滚动） ===== */
+    body.home-article {
+      overflow-y: auto;
+      height: auto;
+      min-height: 100%;
+      background: #05070a;
+    }
+    body.home-article .art-bg { opacity: 0.22; filter: saturate(0.7); }
+    body.home-article .glow,
+    body.home-article .grain { display: none !important; }
+    body.home-article .home-feed-host { display: none !important; }
+    body.home-article .topbar {
+      display: flex !important;
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 60;
+      height: 56px;
+      padding: 0 14px;
+      align-items: center;
+      gap: 10px;
+      border: 0; border-radius: 0;
+      background: linear-gradient(180deg, rgba(5, 7, 10, 0.92) 0%, rgba(5, 7, 10, 0.7) 72%, rgba(5, 7, 10, 0) 100%);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      box-shadow: none;
+    }
+    body.home-article .topbar .logo,
+    body.home-article .topbar .logo span { color: #f6f1e7; }
+    body.home-article .topbar .nav-toggle { color: #f6f1e7; }
+    body.home-article .topbar .menu { display: none !important; }
+    body.home-article .topbar .avatar {
+      width: 30px; height: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      background-color: rgba(255, 255, 255, 0.12);
+      background-size: cover; background-position: center;
+    }
+    @media (max-width: 899px) {
+      body.home-article .topbar { height: 52px; padding: 0 10px; }
+    }
+
+    .ha-host {
+      position: relative; z-index: 20;
+      width: 100%; max-width: 640px;
+      margin: 0 auto;
+      padding: 108px 12px 96px;
+    }
+    .ha-feed { display: flex; flex-direction: column; gap: 10px; }
+
+    .ha-card {
+      position: relative;
+      padding: 14px 14px 6px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.055);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .ha-card:hover { background: rgba(255, 255, 255, 0.085); border-color: rgba(255, 255, 255, 0.14); }
+    .ha-card:focus-visible { outline: 1px solid rgba(200, 169, 110, 0.6); outline-offset: 2px; }
+
+    .ha-head { display: flex; align-items: center; gap: 10px; }
+    .ha-ava {
+      flex: 0 0 38px; width: 38px; height: 38px;
+      border-radius: 50%; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 700; color: #16110a;
+      background: linear-gradient(135deg, #efd9a8, #c89b5c);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      user-select: none;
+    }
+    .ha-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ha-meta { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .ha-name {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 14px; font-weight: 600; color: #f2ece0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .ha-badge {
+      flex: 0 0 auto;
+      font-size: 10px; font-weight: 600; line-height: 1.5;
+      padding: 0 5px; border-radius: 999px;
+      color: #e6cf9b;
+      border: 1px solid rgba(200, 169, 110, 0.36);
+      background: rgba(200, 169, 110, 0.18);
+    }
+    .ha-time {
+      font-size: 11.5px; color: rgba(246, 241, 231, 0.48);
+      letter-spacing: 0.02em;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .ha-body { margin-top: 10px; }
+    .ha-title {
+      margin: 0 0 6px;
+      font-size: 15.5px; font-weight: 700; line-height: 1.5;
+      color: #ffffff; word-break: break-word;
+    }
+    .ha-text {
+      font-size: 14.5px; line-height: 1.68;
+      color: #e2dbcd; word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .ha-ellipsis {
+      display: -webkit-box; -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4; line-clamp: 4;
+      overflow: hidden;
+    }
+    .ha-expand {
+      margin-top: 6px; padding: 0;
+      border: 0; background: none; cursor: pointer;
+      font-family: inherit; font-size: 13px;
+      color: #c8a96e; letter-spacing: 0.03em;
+    }
+    .ha-expand:hover { text-decoration: underline; }
+
+    .ha-imgs {
+      margin-top: 10px;
+      display: grid; gap: 5px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .ha-imgs.n1 { grid-template-columns: minmax(0, 62%); }
+    .ha-imgs.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ha-imgs.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ha-img {
+      position: relative;
+      width: 100%; aspect-ratio: 1 / 1;
+      border-radius: 9px; overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .ha-imgs.n1 .ha-img { aspect-ratio: 4 / 3; }
+    .ha-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ha-img-more {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, 0.5);
+      color: #ffffff; font-size: 17px; font-weight: 600;
+    }
+
+    .ha-acts {
+      margin-top: 10px; padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex; align-items: center; gap: 2px;
+    }
+    .ha-act {
+      flex: 1 1 0; min-width: 0;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 4px;
+      border: 0; border-radius: 9px; background: none; cursor: pointer;
+      font-family: inherit; font-size: 12.5px;
+      color: rgba(246, 241, 231, 0.6);
+      transition: color 0.16s ease, background 0.16s ease;
+    }
+    .ha-act:hover { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
+    .ha-act svg { width: 16px; height: 16px; display: block; flex: 0 0 auto; }
+    .ha-act.is-on { color: #e2584f; }
+    .ha-act.is-on svg { fill: #e2584f; stroke: #e2584f; }
+    .ha-views {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 0 6px 0 2px;
+      font-size: 11.5px; color: rgba(246, 241, 231, 0.42);
+      white-space: nowrap;
+    }
+
+    .ha-state,
+    .ha-more {
+      padding: 22px 12px;
+      text-align: center;
+      font-size: 13px;
+      color: rgba(246, 241, 231, 0.52);
+    }
+    .ha-sentinel { height: 1px; }
   </style>
 
   <script src="feed.js"></script>
@@ -508,6 +719,13 @@
     </div>
   </header>
 
+  <!-- 首页双模式切换：视频 / 文章（位置与风格参照抖音顶部 tab） -->
+  <nav class="home-tabs" id="homeTabs" role="tablist" aria-label="内容模式">
+    <button type="button" class="home-tab is-on" role="tab" data-mode="video" aria-selected="true"><span data-i18n="idx.tabVideo">视频</span></button>
+    <button type="button" class="home-tab" role="tab" data-mode="article" aria-selected="false"><span data-i18n="idx.tabArticle">文章</span></button>
+    <i class="home-tab-ink" id="homeTabInk" aria-hidden="true"></i>
+  </nav>
+
   <!-- 站点导航抽屉：原首页十项入口整体搬入，一个不丢 -->
   <div class="sitenav-backdrop" id="siteNavBackdrop"></div>
   <aside class="sitenav" id="siteNav" aria-hidden="true">
@@ -539,6 +757,14 @@
   <!-- 抖音式竖滑内容流（视频/音乐） -->
   <main class="home-feed-host">
     <div id="feedMount"></div>
+  </main>
+
+  <!-- 微博式文章信息流（文章模式，普通滚动列表，非全屏竖滑） -->
+  <main class="ha-host" id="articleHost" hidden>
+    <div class="ha-feed" id="articleFeed" aria-live="polite"></div>
+    <div class="ha-state" id="articleState" hidden></div>
+    <div class="ha-more" id="articleMore" hidden><span data-i18n="idx.articleLoading">正在加载…</span></div>
+    <div class="ha-sentinel" id="articleSentinel" aria-hidden="true"></div>
   </main>
 
   <script>
@@ -594,7 +820,10 @@
        视频判定与 video.html 保持一致（DEFAULT_TAGS = ['视频', '音乐'] + isMusicTag） */
     (function () {
       'use strict';
-      if (!window.CealinFeed) return;
+      if (!window.CealinFeed) {
+        window.CealinHomeFeed = { start: function () {}, stop: function () {}, isRunning: function () { return false; } };
+        return;
+      }
 
       var API = '/api/articles';
       var PAGE_SIZE = 12;
@@ -655,21 +884,42 @@
         state.page = 1;
         feed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
         fetchPage(1).then(function (res) {
+          if (!feed) return;
           feed.render(res.items, { page: res.page, totalPages: res.totalPages });
           if (!res.items.length) feed.showState(T('feed.emptyVideo', '\u6682\u65e0\u89c6\u9891\u6216\u65e0\u97f3\u4e50'));
         }).catch(function () {
+          if (!feed) return;
           feed.showState(T('feed.loadFail', '\u52a0\u8f7d\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5'));
         });
       }
 
-      feed = window.CealinFeed.create({
-        mount: mount,
-        kindDefault: 'video',
-        emptyText: T('feed.emptyVideo', '\u6682\u65e0\u89c6\u9891\u6216\u65e0\u97f3\u4e50'),
-        loadMore: fetchPage
-      });
+      /* \u8fdb\u5165\u89c6\u9891\u6a21\u5f0f\uff1a\u521b\u5efa\u7ad6\u6ed1\u6d41\u5e76\u62c9\u53d6\u9996\u9875\u6570\u636e */
+      function start() {
+        if (feed || !mount) return;
+        feed = window.CealinFeed.create({
+          mount: mount,
+          kindDefault: 'video',
+          emptyText: T('feed.emptyVideo', '\u6682\u65e0\u89c6\u9891\u6216\u65e0\u97f3\u4e50'),
+          loadMore: fetchPage
+        });
+        load();
+      }
 
-      load();
+      /* \u79bb\u5f00\u89c6\u9891\u6a21\u5f0f\uff1a\u5148\u6682\u505c\u6240\u6709\u5a92\u4f53\uff0c\u518d\u9500\u6bc1\u7ec4\u4ef6\u5e76\u6e05\u7a7a\u6302\u8f7d\u70b9\uff0c\u907f\u514d\u540e\u53f0\u7ee7\u7eed\u64ad\u653e */
+      function stop() {
+        if (!mount) return;
+        var media = mount.querySelectorAll('video, audio');
+        for (var i = 0; i < media.length; i++) {
+          try { media[i].pause(); media[i].currentTime = 0; } catch (e) { /* \u5ffd\u7565 */ }
+        }
+        if (feed) {
+          try { feed.destroy(); } catch (e) { /* \u5ffd\u7565 */ }
+          feed = null;
+        }
+        mount.innerHTML = '';
+      }
+
+      window.CealinHomeFeed = { start: start, stop: stop, isRunning: function () { return !!feed; } };
     })();
   </script>
 
@@ -725,6 +975,525 @@
       }
       if (window.cealinOnLangChange) { window.cealinOnLangChange(repaint); }
       repaint();
+    })();
+  </script>
+
+  <script>
+    /* 首页文章模式：微博式信息流卡片（普通滚动列表，非全屏竖滑）
+       数据取自 /api/articles 列表接口，前端排除视频与音乐类条目；
+       配图优先用列表自带 images，缺失时按卡片进入视口后再拉取详情补图（最多 9 张） */
+    (function () {
+      'use strict';
+
+      var API = '/api/articles';
+      var PAGE_SIZE = 12;
+      var LIKED_KEY = 'cealin_home_liked';
+
+      var host = document.getElementById('articleHost');
+      var feedEl = document.getElementById('articleFeed');
+      var stateEl = document.getElementById('articleState');
+      var moreEl = document.getElementById('articleMore');
+      var sentinel = document.getElementById('articleSentinel');
+      if (!host || !feedEl) return;
+
+      var S = { page: 0, totalPages: 1, loading: false, started: false, count: 0, cards: {}, emptyFixed: false };
+
+      function T(key, fallback, vars) {
+        var s = (typeof window.cealinT === 'function') ? window.cealinT(key, vars) : '';
+        return (!s || s === key) ? fallback : s;
+      }
+
+      function esc(v) {
+        if (window.CealinFeed && window.CealinFeed.esc) return window.CealinFeed.esc(v);
+        return String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function fmtDate(ts) {
+        if (window.CealinFeed && window.CealinFeed.fmtDate) return window.CealinFeed.fmtDate(ts);
+        var dt = new Date(ts);
+        if (!ts || isNaN(dt.getTime())) return '';
+        return dt.getFullYear() + '-' + dt.getMonth() + '-' + dt.getDate();
+      }
+
+      function fmtNum(n) {
+        n = Number(n) || 0;
+        if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
+        if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        return String(n);
+      }
+
+      function post(body) {
+        return fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json(); });
+      }
+
+      /* 视频 / 音乐类条目一律排除（判定规则与 feed.js、video.html 保持一致） */
+      function isVideoOrMusic(tags) {
+        for (var i = 0; i < tags.length; i++) {
+          var t = tags[i];
+          if (window.CealinFeed) {
+            if (window.CealinFeed.isVideoTag(t) || window.CealinFeed.isMusicTag(t)) return true;
+          } else {
+            var v = String(t || '').toLowerCase();
+            if (v === '视频' || v === 'video' || v === '音乐' || v === 'music') return true;
+          }
+        }
+        return false;
+      }
+
+      function norm(a) {
+        var tags = Array.isArray(a.tags) ? a.tags : [];
+        return {
+          id: a.id,
+          title: a.title || '',
+          summary: a.summary || '',
+          tags: tags,
+          authorId: a.authorId || '',
+          authorName: a.authorName || a.author || a.authorEmail || '',
+          authorAvatar: a.authorAvatar || a.avatar || '',
+          official: !!a.official,
+          createdAt: a.createdAt,
+          views: a.views || 0,
+          likes: a.likes || 0,
+          status: a.status || '',
+          images: Array.isArray(a.images) ? a.images : null
+        };
+      }
+
+      function fetchList(page) {
+        return post({ action: 'list', tags: [], sort: 'new', page: page, pageSize: PAGE_SIZE })
+          .then(function (data) {
+            if (!data || !data.ok) throw new Error('list_fail');
+            var raw = data.articles || [];
+            var items = [];
+            for (var i = 0; i < raw.length; i++) {
+              var it = norm(raw[i]);
+              if (isVideoOrMusic(it.tags)) continue;
+              if (it.id === undefined || it.id === null) continue;
+              if (S.cards[it.id]) continue;
+              items.push(it);
+            }
+            return { items: items, page: data.page || page, totalPages: data.totalPages || 1 };
+          });
+      }
+
+      function renderState(kind) {
+        if (!stateEl) return;
+        if (!kind) { stateEl.hidden = true; stateEl.textContent = ''; return; }
+        stateEl.hidden = false;
+        if (kind === 'loading') stateEl.textContent = T('idx.articleLoading', '正在加载…');
+        else if (kind === 'empty') stateEl.textContent = T('idx.articleEmpty', '还没有文章');
+        else stateEl.textContent = T('idx.articleFail', '加载失败，请稍后重试');
+      }
+
+      function svg(path) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+      }
+
+      function likedOf(id) {
+        try {
+          var o = JSON.parse(localStorage.getItem(LIKED_KEY) || '{}');
+          return !!(o && o[String(id)]);
+        } catch (e) { return false; }
+      }
+
+      function setLiked(id, on) {
+        try {
+          var o = JSON.parse(localStorage.getItem(LIKED_KEY) || '{}') || {};
+          if (on) o[String(id)] = 1; else delete o[String(id)];
+          localStorage.setItem(LIKED_KEY, JSON.stringify(o));
+        } catch (e) { /* 隐私模式忽略 */ }
+      }
+
+      function cardHtml(it) {
+        var author = it.authorName || T('common.anonymous', '匿名');
+        var first = String(author).slice(0, 1).toUpperCase();
+        var ava = it.authorAvatar
+          ? '<img src="' + esc(it.authorAvatar) + '" alt="" loading="lazy">'
+          : esc(first);
+        var time = fmtDate(it.createdAt);
+        var meta = time;
+        if (it.tags.length) meta += (meta ? ' · ' : '') + '#' + esc(it.tags[0]);
+        var badge = it.official ? '<span class="ha-badge" data-i18n="idx.official">官方</span>' : '';
+        var summary = it.summary || '';
+        var longText = summary.length > 90;
+
+        var html = '<article class="ha-card" data-id="' + esc(it.id) + '" tabindex="0">'
+          + '<div class="ha-head">'
+          + '<div class="ha-ava">' + ava + '</div>'
+          + '<div class="ha-meta">'
+          + '<div class="ha-name">' + esc(author) + badge + '</div>'
+          + '<div class="ha-time">' + esc(meta) + '</div>'
+          + '</div>'
+          + '</div>'
+          + '<div class="ha-body">';
+        if (it.title) html += '<h3 class="ha-title">' + esc(it.title) + '</h3>';
+        if (summary) {
+          html += '<p class="ha-text' + (longText ? ' ha-ellipsis' : '') + '">' + esc(summary) + '</p>';
+          if (longText) {
+            html += '<button type="button" class="ha-expand" data-i18n="idx.expand">' + esc(T('idx.expand', '展开全部')) + '</button>';
+          }
+        }
+        html += '</div>'
+          + '<div class="ha-acts">'
+          + '<button type="button" class="ha-act' + (likedOf(it.id) ? ' is-on' : '') + '" data-act="like" data-i18n-aria="idx.like" aria-label="' + esc(T('idx.like', '点赞')) + '">'
+          + svg('<path d="M12 20s-7-4.6-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.4 12 20 12 20z"/>')
+          + '<span data-i18n="idx.like">' + esc(T('idx.like', '点赞')) + '</span>'
+          + (it.likes ? '<em class="ha-cnt">' + esc(fmtNum(it.likes + (likedOf(it.id) ? 1 : 0))) + '</em>' : '')
+          + '</button>'
+          + '<button type="button" class="ha-act" data-act="comment">'
+          + svg('<path d="M20 15.5A2.5 2.5 0 0 1 17.5 18H8l-4 3V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5z"/>')
+          + '<span data-i18n="idx.comment">' + esc(T('idx.comment', '评论')) + '</span>'
+          + '</button>'
+          + '<button type="button" class="ha-act" data-act="repost">'
+          + svg('<path d="M17 2.5 21 6.5l-4 4"/><path d="M21 6.5H8A3 3 0 0 0 5 9.5v2"/><path d="M7 21.5 3 17.5l4-4"/><path d="M3 17.5h13a3 3 0 0 0 3-3v-2"/>')
+          + '<span data-i18n="idx.repost">' + esc(T('idx.repost', '转发')) + '</span>'
+          + '</button>'
+          + '<span class="ha-views">' + svg('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>')
+          + esc(fmtNum(it.views)) + '<span data-i18n="idx.views">' + esc(T('idx.views', '阅读')) + '</span></span>'
+          + '</div>'
+          + '</article>';
+        return html;
+      }
+
+      function paintImages(card, it) {
+        if (!card) return;
+        var body = card.querySelector('.ha-body');
+        if (!body || body.querySelector('.ha-imgs')) return;
+        var all = Array.isArray(it.images) ? it.images : [];
+        var imgs = all.slice(0, 9);
+        if (!imgs.length) return;
+        var n = imgs.length;
+        var cls = 'ha-imgs';
+        if (n === 1) cls += ' n1';
+        else if (n === 2) cls += ' n2';
+        else if (n === 4) cls += ' n4';
+        var h = '<div class="' + cls + '">';
+        for (var i = 0; i < n; i++) {
+          var assetId = imgs[i] && imgs[i].assetId;
+          if (!assetId) continue;
+          var src = (window.CealinFeed && window.CealinFeed.assetUrl)
+            ? window.CealinFeed.assetUrl(it.id, assetId, it.status)
+            : '/api/articles?action=asset&id=' + encodeURIComponent(it.id) + '&assetId=' + encodeURIComponent(assetId);
+          h += '<figure class="ha-img"><img src="' + esc(src) + '" alt="" loading="lazy">';
+          if (i === 8 && all.length > 9) h += '<span class="ha-img-more">+' + (all.length - 9) + '</span>';
+          h += '</figure>';
+        }
+        h += '</div>';
+        body.insertAdjacentHTML('beforeend', h);
+      }
+
+      /* 配图懒加载：卡片进入视口后才为缺图的条目拉一次详情，串行执行避免并发冲击 */
+      var imgJobs = [];
+      var imgBusy = false;
+
+      function queueImages(card, it) {
+        if (!it || it.imgQueued) return;
+        if (Array.isArray(it.images) && it.images.length) { paintImages(card, it); return; }
+        it.imgQueued = true;
+        imgJobs.push({ card: card, it: it });
+        pumpImages();
+      }
+
+      function pumpImages() {
+        if (imgBusy || !imgJobs.length) return;
+        imgBusy = true;
+        var job = imgJobs.shift();
+        post({ action: 'detail', id: job.it.id }).then(function (d) {
+          if (d && d.ok && d.article && Array.isArray(d.article.images) && d.article.images.length) {
+            job.it.images = d.article.images;
+            job.it.status = d.article.status || job.it.status;
+            paintImages(job.card, job.it);
+          }
+        }).catch(function () { /* 无图或失败时保持纯文字卡片 */ }).then(function () {
+          imgBusy = false;
+          setTimeout(pumpImages, 60);
+        });
+      }
+
+      var cardIO = ('IntersectionObserver' in window)
+        ? new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+              if (!entries[i].isIntersecting) continue;
+              var el = entries[i].target;
+              var it = S.cards[el.getAttribute('data-id')];
+              if (it) queueImages(el, it);
+              cardIO.unobserve(el);
+            }
+          }, { rootMargin: '300px 0px' })
+        : null;
+
+      function appendItems(items) {
+        var html = '';
+        for (var i = 0; i < items.length; i++) {
+          S.cards[items[i].id] = items[i];
+          html += cardHtml(items[i]);
+        }
+        if (!html) return;
+        feedEl.insertAdjacentHTML('beforeend', html);
+        S.count += items.length;
+        var cards = feedEl.querySelectorAll('.ha-card');
+        for (var k = 0; k < cards.length; k++) {
+          if (cards[k].dataset.bound) continue;
+          cards[k].dataset.bound = '1';
+          if (cardIO) cardIO.observe(cards[k]);
+        }
+      }
+
+      function load(page, depth) {
+        depth = depth || 0;
+        if (S.loading) return;
+        S.loading = true;
+        if (moreEl) moreEl.hidden = page === 1;
+        fetchList(page).then(function (res) {
+          S.loading = false;
+          S.page = res.page;
+          S.totalPages = res.totalPages;
+          appendItems(res.items);
+          renderState(S.count ? '' : (page === 1 ? 'loading' : 'empty'));
+          if (!S.count && res.page < res.totalPages && depth < 3) {
+            load(res.page + 1, depth + 1);
+            return;
+          }
+          if (!S.count) renderState('empty');
+          if (moreEl) moreEl.hidden = true;
+        }).catch(function () {
+          S.loading = false;
+          if (moreEl) moreEl.hidden = true;
+          if (!S.count) renderState('fail');
+        });
+      }
+
+      function start() {
+        if (!host) return;
+        host.hidden = false;
+        if (S.started) return;
+        S.started = true;
+        renderState('loading');
+        load(1);
+      }
+
+      function stop() {
+        /* 卡片本身不含内联媒体，离开文章模式只需停止后续加载 */
+        S.loading = false;
+      }
+
+      /* 无限滚动：底部哨兵进入视口时继续翻页 */
+      if (sentinel && 'IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (!entries[i].isIntersecting) continue;
+            if (S.page < S.totalPages) load(S.page + 1);
+          }
+        }, { rootMargin: '400px 0px' }).observe(sentinel);
+      }
+
+      function goDetail(id) {
+        if (id === undefined || id === null || id === '') return;
+        location.href = 'article.html?id=' + encodeURIComponent(id);
+      }
+
+      function copyText(text, done) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () { legacy(); });
+            return;
+          }
+        } catch (e) { /* 继续降级 */ }
+        legacy();
+        function legacy() {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (e) { /* 忽略 */ }
+          done();
+        }
+      }
+
+      function toast(text) {
+        var el = document.createElement('div');
+        el.className = 'ha-toast';
+        el.textContent = text;
+        el.style.cssText = 'position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:950;'
+          + 'padding:9px 16px;border-radius:999px;background:rgba(20,24,30,.92);color:#f2ece0;'
+          + 'font-size:13px;letter-spacing:.04em;box-shadow:0 8px 26px rgba(0,0,0,.45);pointer-events:none;'
+          + 'transition:opacity .2s ease;';
+        document.body.appendChild(el);
+        setTimeout(function () { el.style.opacity = '0'; }, 1400);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1700);
+      }
+
+      function repost(id) {
+        var url = location.origin + '/article.html?id=' + encodeURIComponent(id);
+        if (navigator.share) {
+          navigator.share({ title: document.title, url: url }).catch(function () {
+            copyText(url, function () { toast(T('idx.shareDone', '链接已复制')); });
+          });
+          return;
+        }
+        copyText(url, function () { toast(T('idx.shareDone', '链接已复制')); });
+      }
+
+      function toggleLike(btn, id) {
+        var on = !btn.classList.contains('is-on');
+        btn.classList.toggle('is-on', on);
+        setLiked(id, on);
+        var it = S.cards[id];
+        var cnt = btn.querySelector('.ha-cnt');
+        if (cnt && it) cnt.textContent = fmtNum((Number(it.likes) || 0) + (on ? 1 : 0));
+      }
+
+      function toggleExpand(btn) {
+        var wrap = btn.parentNode;
+        var text = wrap ? wrap.querySelector('.ha-text') : null;
+        if (!text) return;
+        var open = text.classList.toggle('is-open');
+        if (open) text.classList.remove('ha-ellipsis'); else text.classList.add('ha-ellipsis');
+        var key = open ? 'idx.fold' : 'idx.expand';
+        btn.setAttribute('data-i18n', key);
+        btn.textContent = T(key, open ? '收起' : '展开全部');
+      }
+
+      feedEl.addEventListener('click', function (e) {
+        var t = e.target;
+        var expand = t.closest ? t.closest('.ha-expand') : null;
+        if (expand) { e.preventDefault(); e.stopPropagation(); toggleExpand(expand); return; }
+        var act = t.closest ? t.closest('[data-act]') : null;
+        var card = t.closest ? t.closest('.ha-card') : null;
+        if (act && card) {
+          e.preventDefault(); e.stopPropagation();
+          var kind = act.getAttribute('data-act');
+          var id = card.getAttribute('data-id');
+          if (kind === 'like') toggleLike(act, id);
+          else if (kind === 'comment') goDetail(id);
+          else if (kind === 'repost') repost(id);
+          return;
+        }
+        if (card) goDetail(card.getAttribute('data-id'));
+      });
+
+      feedEl.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var card = e.target.closest ? e.target.closest('.ha-card') : null;
+        if (!card || e.target !== card) return;
+        e.preventDefault();
+        goDetail(card.getAttribute('data-id'));
+      });
+
+      window.CealinHomeArticles = { start: start, stop: stop };
+    })();
+  </script>
+
+  <script>
+    /* 首页双模式管理：视频（竖滑流）/ 文章（信息流）切换
+       1) 切换前先暂停并销毁当前模式媒体，避免后台继续播放
+       2) tab 高亮当前模式，模式写入 localStorage，刷新后保持
+       3) 全程不整页刷新，两种模式都归属「首页」导航 */
+    (function () {
+      'use strict';
+
+      var KEY = 'cealin_home_mode';
+      var body = document.body;
+      var tabs = document.getElementById('homeTabs');
+      var ink = document.getElementById('homeTabInk');
+      var videoHost = document.querySelector('.home-feed-host');
+      var articleHost = document.getElementById('articleHost');
+      var mode = 'video';
+
+      function readMode() {
+        try {
+          var v = localStorage.getItem(KEY);
+          return (v === 'article' || v === 'video') ? v : 'video';
+        } catch (e) { return 'video'; }
+      }
+
+      function saveMode(m) {
+        try { localStorage.setItem(KEY, m); } catch (e) { /* 隐私模式忽略 */ }
+      }
+
+      function paintTabs() {
+        if (!tabs) return;
+        var btns = tabs.querySelectorAll('.home-tab');
+        var cur = null;
+        for (var i = 0; i < btns.length; i++) {
+          var on = btns[i].getAttribute('data-mode') === mode;
+          btns[i].classList.toggle('is-on', on);
+          btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+          if (on) cur = btns[i];
+        }
+        if (ink && cur) {
+          ink.style.width = cur.offsetWidth + 'px';
+          ink.style.left = cur.offsetLeft + 'px';
+        }
+      }
+
+      function apply(m) {
+        mode = m;
+        if (m === 'video') {
+          if (articleHost) articleHost.hidden = true;
+          if (videoHost) videoHost.hidden = false;
+          body.classList.remove('home-article');
+          body.classList.add('feed-mode', 'home-feed');
+          if (window.CealinHomeFeed) window.CealinHomeFeed.start();
+        } else {
+          /* 离开视频模式：销毁组件前先暂停所有 video/audio */
+          if (window.CealinHomeFeed) window.CealinHomeFeed.stop();
+          if (window.CealinHomeArticles) window.CealinHomeArticles.stop();
+          if (videoHost) videoHost.hidden = true;
+          body.classList.remove('feed-mode', 'home-feed');
+          body.classList.add('home-article');
+          if (articleHost) articleHost.hidden = false;
+          if (window.CealinHomeArticles) window.CealinHomeArticles.start();
+        }
+        window.scrollTo(0, 0);
+        paintTabs();
+        saveMode(m);
+      }
+
+      if (tabs) {
+        tabs.addEventListener('click', function (e) {
+          var btn = e.target.closest ? e.target.closest('.home-tab') : null;
+          if (!btn) return;
+          var m = btn.getAttribute('data-mode');
+          if (!m || m === mode) return;
+          apply(m);
+        });
+        tabs.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          var m = (mode === 'video') ? 'article' : 'video';
+          e.preventDefault();
+          apply(m);
+          var next = tabs.querySelector('.home-tab[data-mode="' + m + '"]');
+          if (next) next.focus();
+        });
+      }
+
+      var rt = null;
+      window.addEventListener('resize', function () {
+        if (rt) clearTimeout(rt);
+        rt = setTimeout(paintTabs, 120);
+      });
+
+      if (window.cealinOnLangChange) {
+        window.cealinOnLangChange(function () {
+          requestAnimationFrame(paintTabs);
+        });
+      }
+
+      /* 首屏按上次选择恢复，避免先闪一下另一种模式 */
+      apply(readMode());
+      window.CealinHomeMode = { get: function () { return mode; }, set: apply };
     })();
   </script>
 
