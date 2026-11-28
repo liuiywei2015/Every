@@ -353,11 +353,132 @@
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="feed.css">
 <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="theme-color" content="#0d1117">
+
+  <!-- 首页竖滑内容流：在 feed.css 之上补齐「保留顶栏 + 站点导航抽屉」的局部样式 -->
+  <style>
+    /* ===== 首页：顶栏悬浮在竖滑流之上，保留站点标识与侧栏按钮 ===== */
+    body.feed-mode.home-feed .art-bg,
+    body.feed-mode.home-feed .glow,
+    body.feed-mode.home-feed .grain { display: none !important; }
+
+    body.feed-mode.home-feed .topbar {
+      display: flex !important;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 60;
+      height: 56px;
+      padding: 0 14px;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      background: linear-gradient(180deg, rgba(5, 7, 10, 0.82) 0%, rgba(5, 7, 10, 0.28) 68%, rgba(5, 7, 10, 0) 100%);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
+    body.feed-mode.home-feed .topbar .logo,
+    body.feed-mode.home-feed .topbar .logo span { color: #f6f1e7; }
+    body.feed-mode.home-feed .topbar .nav-toggle { color: #f6f1e7; }
+    body.feed-mode.home-feed .topbar .avatar {
+      width: 30px; height: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      background-color: rgba(255, 255, 255, 0.12);
+      background-size: cover; background-position: center;
+    }
+    /* 顶栏横排菜单在首页由 nav.js 抽屉与站点导航抽屉共同承担，避免与视频流信息条挤占 */
+    body.feed-mode.home-feed .topbar .menu { display: none !important; }
+
+    /* 站点导航按钮（顶栏右侧） */
+    .sitenav-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; padding: 0;
+      border-radius: 9px; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.09);
+      color: #f6f1e7;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+    .sitenav-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .sitenav-btn:active { transform: scale(0.94); }
+    .sitenav-btn svg { width: 16px; height: 16px; display: block; }
+
+    /* ===== 站点导航抽屉 ===== */
+    .sitenav-backdrop {
+      position: fixed; inset: 0; z-index: 899;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .sitenav-backdrop.on { opacity: 1; pointer-events: auto; }
+
+    .sitenav {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      z-index: 900;
+      width: min(88vw, 360px);
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      color: #f2ece0;
+      background: rgba(11, 14, 19, 0.97);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      transform: translateX(102%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sitenav.on { transform: translateX(0); }
+
+    .sitenav-head { display: flex; align-items: center; justify-content: space-between; }
+    .sitenav-title { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; }
+    .sitenav-close {
+      width: 30px; height: 30px; padding: 0; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f2ece0; font-size: 15px; line-height: 1;
+    }
+    .sitenav-close:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .sitenav-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sitenav-body a {
+      display: block; padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f2ece0; font-size: 13px; text-decoration: none;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .sitenav-body a:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.18); }
+
+    /* 抽屉内的「最新动态」（沿用原首页区块，功能不丢） */
+    body.feed-mode.home-feed .sitenav-latest {
+      margin: 4px 0 0;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    body.feed-mode.home-feed .sitenav-latest .latest-title { color: #cbbfa8; }
+    body.feed-mode.home-feed .sitenav-latest .latest-card { color: #e9e2d4; }
+    body.feed-mode.home-feed .sitenav-latest .guest-entry { color: #cbbfa8; }
+
+    /* ===== 视频流避让悬浮顶栏 ===== */
+    body.feed-mode.home-feed .feed-top { padding-top: max(62px, calc(env(safe-area-inset-top) + 54px)); }
+    /* 首页即视频流本体，不提供"关闭"入口（关闭按钮仅视频/文章等子页使用） */
+    body.feed-mode.home-feed .feed-slide [data-act="close"] { display: none !important; }
+
+    .home-feed-host { position: fixed; inset: 0; z-index: 20; }
+
+    @media (max-width: 899px) {
+      body.feed-mode.home-feed .topbar { height: 52px; padding: 0 10px; }
+      body.feed-mode.home-feed .feed-top { padding-top: max(58px, calc(env(safe-area-inset-top) + 50px)); }
+    }
+  </style>
+
+  <script src="feed.js"></script>
 </head>
-<body>
+<body class="feed-mode home-feed">
 
   <!-- 油画背景 -->
   <div class="art-bg"></div>
@@ -369,6 +490,7 @@
   <header class="topbar">
     <a class="logo" href="index.html"><img class="logo-mark" src="assets/brand/logo-mark.svg" alt="Cealin" width="26" height="26"><span data-i18n="brand.name">新林元素网</span></a>
     <div class="nav-right">
+      <button type="button" class="sitenav-btn" id="siteNavBtn" aria-label="站点导航" aria-expanded="false" aria-controls="siteNav" title="站点导航"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
       <ul class="menu">
         <li><a href="index.html" class="active" data-i18n="nav.home">首页</a></li>
         <li><a href="chat.html" data-i18n="nav.chat">聊天室</a></li>
@@ -386,30 +508,37 @@
     </div>
   </header>
 
-  <!-- 中央英雄区 -->
-  <main class="hero home-hero">
-    <h1 class="title">Cealin</h1>
-    <p class="page-sub" data-i18n="idx.sub">设计与灵感</p>
+  <!-- 站点导航抽屉：原首页十项入口整体搬入，一个不丢 -->
+  <div class="sitenav-backdrop" id="siteNavBackdrop"></div>
+  <aside class="sitenav" id="siteNav" aria-hidden="true">
+    <div class="sitenav-head">
+      <span class="sitenav-title" data-i18n="idx.siteNav">站点导航</span>
+      <button type="button" class="sitenav-close" id="siteNavClose" aria-label="收起">&#10005;</button>
+    </div>
+    <nav class="sitenav-body">
+      <a href="project.html" data-i18n="nav.project">项目</a>
+      <a href="platform.html" data-i18n="nav.platform">平台</a>
+      <a href="chat.html" data-i18n="nav.chat">聊天室</a>
+      <a href="friends.html" data-i18n="nav.friends">朋友</a>
+      <a href="articles.html" data-i18n="nav.articles">文章</a>
+      <a href="video.html" data-i18n="nav.video">视频</a>
+      <a href="bike.html" data-i18n="nav.bike">单车</a>
+      <a href="notice-admin.html" data-i18n="nav.notice">公告</a>
+      <a href="download.html" data-i18n="nav.download">下载</a>
+      <a href="mine.html" data-i18n="nav.mine">我的</a>
+    </nav>
 
-    <nav class="home-links">
-        <a href="project.html">项目</a>
-        <a href="platform.html">平台</a>
-        <a href="chat.html">聊天室</a>
-        <a href="friends.html">朋友</a>
-        <a href="articles.html">文章</a>
-        <a href="video.html">视频</a>
-        <a href="bike.html">单车</a>
-        <a href="notice-admin.html">公告</a>
-        <a href="download.html">下载</a>
-        <a href="mine.html">我的</a>
-      </nav>
-
-    <!-- 低调的最新动态区块 -->
-    <section class="latest">
+    <!-- 低调的最新动态区块（原首页区块，随入口一同搬入抽屉） -->
+    <section class="latest sitenav-latest">
       <div class="latest-title" data-i18n="idx.latest">最新动态</div>
       <div id="latestList"></div>
       <a class="guest-entry" href="project.html" id="guestCount" data-i18n="idx.visitor">访客留言</a>
     </section>
+  </aside>
+
+  <!-- 抖音式竖滑内容流（视频/音乐） -->
+  <main class="home-feed-host">
+    <div id="feedMount"></div>
   </main>
 
   <script>
@@ -457,6 +586,145 @@
       });
 
 
+    })();
+  </script>
+
+  <script>
+    /* 首页竖滑内容流：复用公共 feed.css / feed.js，数据取自 /api/articles 的视频类条目
+       视频判定与 video.html 保持一致（DEFAULT_TAGS = ['视频', '音乐'] + isMusicTag） */
+    (function () {
+      'use strict';
+      if (!window.CealinFeed) return;
+
+      var API = '/api/articles';
+      var PAGE_SIZE = 12;
+      var DEFAULT_TAGS = ['\u89c6\u9891', '\u97f3\u4e50'];
+
+      var state = { tags: DEFAULT_TAGS.slice(), sort: 'new', page: 1 };
+      var feed = null;
+      var mount = document.getElementById('feedMount');
+
+      function T(key, fallback, vars) {
+        var s = (typeof window.cealinT === 'function') ? window.cealinT(key, vars) : '';
+        return (!s || s === key) ? fallback : s;
+      }
+
+      function post(body) {
+        return fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json(); });
+      }
+
+      function isMusic(tags) {
+        for (var i = 0; i < tags.length; i++) {
+          if (window.CealinFeed.isMusicTag(tags[i])) return true;
+        }
+        return false;
+      }
+
+      function mapItem(a) {
+        var tags = Array.isArray(a.tags) ? a.tags : [];
+        return {
+          id: a.id,
+          kind: isMusic(tags) ? 'music' : 'video',
+          title: a.title || '',
+          summary: a.summary || '',
+          tags: tags,
+          authorId: a.authorId || '',
+          authorName: a.authorName || a.author || '',
+          official: !!a.official,
+          createdAt: a.createdAt,
+          views: a.views || 0
+        };
+      }
+
+      function fetchPage(page) {
+        return post({ action: 'list', tags: state.tags, sort: state.sort, page: page, pageSize: PAGE_SIZE })
+          .then(function (data) {
+            if (!data || !data.ok) throw new Error('list_fail');
+            var items = [];
+            var list = data.articles || [];
+            for (var i = 0; i < list.length; i++) items.push(mapItem(list[i]));
+            return { items: items, page: data.page || page, totalPages: data.totalPages || 1 };
+          });
+      }
+
+      function load() {
+        state.page = 1;
+        feed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
+        fetchPage(1).then(function (res) {
+          feed.render(res.items, { page: res.page, totalPages: res.totalPages });
+          if (!res.items.length) feed.showState(T('feed.emptyVideo', '\u6682\u65e0\u89c6\u9891\u6216\u65e0\u97f3\u4e50'));
+        }).catch(function () {
+          feed.showState(T('feed.loadFail', '\u52a0\u8f7d\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5'));
+        });
+      }
+
+      feed = window.CealinFeed.create({
+        mount: mount,
+        kindDefault: 'video',
+        emptyText: T('feed.emptyVideo', '\u6682\u65e0\u89c6\u9891\u6216\u65e0\u97f3\u4e50'),
+        loadMore: fetchPage
+      });
+
+      load();
+    })();
+  </script>
+
+  <script>
+    /* 站点导航抽屉：展开 / 收起 / 遮罩 / Esc / 多语言标题同步 */
+    (function () {
+      'use strict';
+      var aside = document.getElementById('siteNav');
+      var btn = document.getElementById('siteNavBtn');
+      var backdrop = document.getElementById('siteNavBackdrop');
+      var closeBtn = document.getElementById('siteNavClose');
+      if (!aside || !btn || !backdrop) return;
+
+      function open() {
+        aside.classList.add('on');
+        backdrop.classList.add('on');
+        aside.setAttribute('aria-hidden', 'false');
+        btn.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('sitenav-open');
+      }
+      function close() {
+        aside.classList.remove('on');
+        backdrop.classList.remove('on');
+        aside.setAttribute('aria-hidden', 'true');
+        btn.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('sitenav-open');
+      }
+
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (aside.classList.contains('on')) close(); else open();
+      });
+      backdrop.addEventListener('click', close);
+      if (closeBtn) closeBtn.addEventListener('click', close);
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && aside.classList.contains('on')) close();
+      });
+
+      var links = aside.querySelectorAll('a');
+      for (var i = 0; i < links.length; i++) {
+        links[i].addEventListener('click', function () { close(); });
+      }
+
+      function repaint() {
+        var title = aside.querySelector('[data-i18n="idx.siteNav"]');
+        if (title && typeof window.cealinT === 'function') {
+          var v = window.cealinT('idx.siteNav');
+          if (v && v !== 'idx.siteNav') title.textContent = v;
+        }
+        var tip = (typeof window.cealinT === 'function') ? window.cealinT('idx.siteNav') : '';
+        btn.setAttribute('title', (tip && tip !== 'idx.siteNav') ? tip : '站点导航');
+      }
+      if (window.cealinOnLangChange) { window.cealinOnLangChange(repaint); }
+      repaint();
     })();
   </script>
 

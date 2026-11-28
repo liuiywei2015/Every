@@ -360,6 +360,7 @@
     'idx.latest': { zh: '最新动态', en: 'Latest', ja: '最新の投稿', ko: '최신 소식', es: 'Novedades' },
     'idx.visitor': { zh: '访客留言 →', en: 'Guest messages →', ja: 'ゲストのメッセージ →', ko: '게스트 메시지 →', es: 'Mensajes de invitados →' },
     'idx.visitorCount': { zh: '访客留言 {n} 条 →', en: '{n} guest messages →', ja: 'ゲストのメッセージ {n} 件 →', ko: '게스트 메시지 {n}개 →', es: '{n} mensajes de invitados →' },
+  'idx.siteNav': { zh: '站点导航', en: 'Site navigation', ja: 'サイトナビ', ko: '사이트 내비게이션', es: 'Navegación del sitio' },
 
     /* ---------- 桌面客户端页（client.html） ---------- */
     'client.navHome': { zh: '首页', en: 'Home', ja: 'ホーム', ko: '홈', es: 'Inicio' },
