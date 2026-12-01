@@ -1,4 +1,4 @@
-﻿/* Cealin 内容流（抖音式竖向滑动）公共组件
+/* Cealin 内容流（抖音式竖向滑动）公共组件
  * 依赖：i18n.js（window.cealinT 可选）
  * 用法：
  *   var feed = CealinFeed.create({ mount: '#feedMount', items: list, kindDefault: 'video' });
@@ -1102,7 +1102,21 @@
       ui.sending = false;
       ui.send.disabled = false;
       ui.send.textContent = T('cmt.send', '发送');
+      // AI 审核拦截：原样展示模型给出的中文拒绝理由
+      if (data && data.ok === false && data.code === 'ai_rejected') {
+        // 后端 error 已含完整中文结论，优先原样展示，避免前缀重复
+        var why = data.error || ((data.ai && data.ai.reason) || '');
+        cmtToast(ui, why || T('cmt.aiRejected', '评论未通过 AI 审核'));
+        return;
+      }
       if (!data || !data.ok) throw new Error((data && data.error) || 'cmt_fail');
+
+      // AI 判定置信不足：评论已入待复核队列，暂不公开
+      if (data.pending) {
+        ui.input.value = '';
+        cmtToast(ui, T('cmt.aiPending', '评论已提交，AI 审核中，通过后自动公开'));
+        return;
+      }
 
       var c = data.comment || {};
       var total = num(data.total);

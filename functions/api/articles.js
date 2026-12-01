@@ -96,6 +96,15 @@ const AI_IMG_MAX = 3;          // 单篇最多送视觉模型的图片数
 const AI_IMG_BYTES_MAX = 600 * 1024;
 const ASSET_RISK_EXT = ['exe', 'bat', 'cmd', 'ps1', 'vbs', 'js', 'jar', 'msi', 'scr', 'com', 'pif', 'apk', 'dll', 'sh', 'lnk', 'iso'];
 
+// ---------- 发布链路 AI 审核（submit / commentAdd 写入前自动判定）----------
+// 三档结论：block（违规且置信度达标，直接拦截）/ pass（正常且置信度达标，直接放行）
+//           / manual（无法判定或置信不足，转人工待审）
+// env.AI 未绑定时 hasAI() 为 false，投稿与评论完全保持原人工流程，不阻塞发布。
+const AI_BLOCK_SCORE = 60;      // 判定违规且置信度 >= 60 才拦截，避免误杀
+const AI_PASS_SCORE = 60;       // 判定正常且置信度 >= 60 才自动放行，否则转人工
+const AI_GATE_TIMEOUT_MS = 20000; // 单次审核超时上限，超时按"无法判定"转人工，不阻塞提交
+const AI_CMT_TEXT_MAX = 500;    // 评论送模型的字数上限（与 CMT_TEXT_MAX 一致）
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -501,6 +510,23 @@ async function handleMine(env, body) {
     };
   });
 
+  // 非已通过的稿件补回 AI 审核结论与驳回理由，供作者在「我的投稿」查看（最多回读 20 条，控制 KV 读次数）
+  let extra = 0;
+  for (let k = 0; k < articles.length && extra < 20; k++) {
+    if (articles[k].status === 'approved') continue;
+    extra++;
+    try {
+      const full = await env.GUESTBOOK.get(PREFIX_ARTICLE + articles[k].id, 'json');
+      if (full && typeof full === 'object') {
+        articles[k].rejectReason = trimStr(full.rejectReason);
+        articles[k].reviewedAt = full.reviewedAt || null;
+        if (full.ai) {
+          articles[k].ai = { verdict: full.ai.verdict || '', score: full.ai.score || 0, reason: full.ai.reason || '', at: full.ai.at || 0, model: full.ai.model || '' };
+          articles[k].aiDecision = full.aiDecision || '';
+        }
+      }
+    } catch (err) { /* 单条回读失败不影响列表 */ }
+  }
   return json({ ok: true, total: mine.length, articles: articles });
 }
 
@@ -659,6 +685,31 @@ async function handleSubmit(env, body) {
       views: existing && typeof existing.views === 'number' ? existing.views : 0,
       viewsAt: existing && typeof existing.viewsAt === 'number' ? existing.viewsAt : 0
     };
+
+    // ---- 发布链路 AI 审核：写入前同步判定（env.AI 未绑定则整段跳过，保持原人工流程）----
+    let gateAi = null;
+    if (hasAI(env)) {
+      gateAi = await aiGuard(function () { return aiReviewOne(env, article); });
+      if (gateAi) {
+        const decision = aiDecide(gateAi);
+        article.ai = aiRecord(gateAi, decision);
+        article.aiDecision = decision;
+        article.aiAt = article.ai.at;
+        if (decision === 'block') {
+          // 违规：直接判定驳回并留痕，管理员可在后台推翻
+          article.status = 'rejected';
+          article.reviewedAt = now;
+          article.rejectReason = ('AI 审核未通过：' + (gateAi.reason || '疑似违规内容')).slice(0, REASON_MAX_LEN);
+        } else if (decision === 'pass') {
+          // 正常且置信度足够：直接放行发布
+          article.status = 'approved';
+          article.reviewedAt = now;
+          article.rejectReason = '';
+        }
+        // manual：保持 status='pending'，进管理员待审队列
+      }
+    }
+
     await env.GUESTBOOK.put(PREFIX_ARTICLE + articleId, JSON.stringify(article));
 
     // 索引：编辑时原位标记为待审（不改变原有排序位置），新投稿置顶
@@ -674,7 +725,32 @@ async function handleSubmit(env, body) {
 
     if (draft) await clearDraft(env, draft);
 
-    return json({ ok: true, id: articleId, status: 'pending', article: summary });
+    // 违规拦截：稿件已留痕（status=rejected）供管理员复核推翻，但向提交方返回明确中文拒绝原因
+    if (article.status === 'rejected' && article.aiDecision === 'block') {
+      return json({
+        ok: false,
+        code: 'ai_rejected',
+        error: article.rejectReason,
+        id: articleId,
+        status: 'rejected',
+        ai: {
+          verdict: article.ai.verdict,
+          score: article.ai.score,
+          reason: article.ai.reason,
+          model: article.ai.model,
+          at: article.ai.at
+        }
+      }, 422);
+    }
+
+    return json({
+      ok: true,
+      id: articleId,
+      status: article.status,
+      aiDecision: article.aiDecision || '',
+      ai: article.ai || null,
+      article: summary
+    });
   } catch (err) {
     return fail(500, '服务异常，请稍后重试', 'server');
   }
@@ -735,6 +811,17 @@ const AI_SYSTEM_IMAGE = [
   '{"violation":true,"confidence":0-100,"reason":"不超过40字的中文理由"}'
 ].join('\n');
 
+// 评论语境独立系统提示：比正文更严格地针对短文本刷屏/辱骂/引流
+const AI_SYSTEM_COMMENT = [
+  '你是中文内容社区的评论审核助手，判断一条待发布评论是否可以公开展示。',
+  'violation=true 表示不应展示；violation=false 表示可以展示。',
+  '需要拦截的情形：垃圾广告与引流（联系方式、二维码、私域引导、拉群、外链推广）、色情低俗、违法违规、辱骂人身攻击、刷屏或与文章无关的无意义内容。',
+  '正常的观点讨论、提问、感谢、批评与不同意见一律 violation=false；证据不足时也只能 violation=false。',
+  'reason 用中文客观说明依据，不超过 40 字，不要复述原文。',
+  '只输出一行 JSON，不要解释、不要 markdown 代码块，格式：',
+  '{"violation":true,"confidence":0-100,"reason":"不超过40字的中文理由"}'
+].join('\n');
+
 // 统一把模型 payload 归一成 { violated, score, reason }
 function normalizeVerdict(payload) {
   let violated = null;
@@ -781,8 +868,8 @@ function assetDigest(article) {
   return parts.join('；');
 }
 
-// 正文侧判定：标题 / 标签 / 链接 / 正文
-async function aiTextJudge(env, article) {
+// 正文侧判定：标题 / 标签 / 链接 / 正文；systemPrompt 可覆盖以复用同一链路判定评论
+async function aiTextJudge(env, article, systemPrompt) {
   const lines = [
     '标题：' + trimStr(article.title).slice(0, 120),
     '标签：' + (Array.isArray(article.tags) && article.tags.length ? article.tags.join('、') : '（无）'),
@@ -793,7 +880,7 @@ async function aiTextJudge(env, article) {
 
   const res = await env.AI.run(AI_MODEL, {
     messages: [
-      { role: 'system', content: AI_SYSTEM_ARTICLE },
+      { role: 'system', content: systemPrompt || AI_SYSTEM_ARTICLE },
       { role: 'user', content: lines.join('\n') }
     ],
     max_tokens: 300,
@@ -949,6 +1036,11 @@ async function aiReviewOne(env, article) {
     if (textBad) chunks.push('正文：' + textRes.reason);
     if (badAssets.length) chunks.push('附件：' + assetReason);
     reason = chunks.join('；');
+  } else if (assetVerdict === '') {
+    // 附件（图片）未能完成自动判定：不得直接放行，转人工复核
+    verdict = '';
+    score = textRes.score;
+    reason = assetReason || '附件未能完成自动判定，请人工复核';
   } else if (textRes.violated === false) {
     verdict = 'pass';
     score = textRes.score;
@@ -977,6 +1069,67 @@ async function aiReviewOne(env, article) {
       images: imgResults,
       files: fileResults
     }
+  };
+}
+
+// ---------- 发布链路闸门：把维度判定折算成 block / pass / manual ----------
+
+// 给审核调用套一层超时与异常兜底：模型报错/超时一律返回 null，由调用方按"无法判定"转人工
+async function aiGuard(fn) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      fn(),
+      new Promise(function (resolve) {
+        timer = setTimeout(function () { resolve(null); }, AI_GATE_TIMEOUT_MS);
+      })
+    ]);
+  } catch (err) {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+// 判定结论 -> 发布决策；置信度不足或解析失败一律 manual（转人工待审）
+function aiDecide(ai) {
+  if (!ai || (ai.verdict !== 'reject' && ai.verdict !== 'pass')) return 'manual';
+  const score = typeof ai.score === 'number' && isFinite(ai.score) ? ai.score : 0;
+  if (ai.verdict === 'reject') return score >= AI_BLOCK_SCORE ? 'block' : 'manual';
+  return score >= AI_PASS_SCORE ? 'pass' : 'manual';
+}
+
+// 评论侧判定：复用 aiTextJudge 链路，换成评论系统提示
+async function aiCommentJudge(env, article, text) {
+  const at = Date.now();
+  const res = await aiTextJudge(env, {
+    title: trimStr(article && article.title).slice(0, 60) || '文章评论',
+    tags: [],
+    links: [],
+    images: [],
+    files: [],
+    body: trimStr(text).slice(0, AI_CMT_TEXT_MAX)
+  }, AI_SYSTEM_COMMENT);
+  const verdict = res.violated === true ? 'reject' : (res.violated === false ? 'pass' : '');
+  return {
+    verdict: verdict,
+    score: Math.max(0, Math.min(100, Math.round(res.score || 0))),
+    reason: trimStr(res.reason).slice(0, AI_REASON_MAX),
+    model: AI_MODEL,
+    at: at
+  };
+}
+
+// 落到记录里的审核结论（是否违规 / 置信度 / 理由 / 审核时间 / 所用模型）
+function aiRecord(ai, decision) {
+  return {
+    verdict: ai.verdict || '',
+    score: Math.max(0, Math.min(100, Math.round(ai.score || 0))),
+    reason: trimStr(ai.reason).slice(0, AI_REASON_MAX),
+    at: ai.at || Date.now(),
+    model: trimStr(ai.model) || AI_MODEL,
+    visionModel: trimStr(ai.visionModel),
+    decision: decision
   };
 }
 
@@ -1038,6 +1191,60 @@ async function handleReview(env, body) {
     return await handleAiReview(env, body);
   }
 
+  // 待审评论：AI 判定置信不足或模型不可用时转人工，这里汇总全部待复核评论
+  if (op === 'cmtPending') {
+    const index = await readIndex(env);
+    const items = [];
+    for (let i = 0; i < index.length; i++) {
+      const it = index[i];
+      if (!it || !it.id) continue;
+      let raw = null;
+      try {
+        raw = await env.GUESTBOOK.get(PREFIX_CMT + it.id, 'json');
+      } catch (err) {
+        raw = null;
+      }
+      if (!Array.isArray(raw)) continue;
+      for (let j = 0; j < raw.length; j++) {
+        const c = raw[j];
+        if (c && c.status === 'pending') {
+          items.push({ articleId: it.id, articleTitle: it.title || '', comment: c });
+        }
+      }
+    }
+    items.sort(function (a, b) { return (a.comment.at || 0) - (b.comment.at || 0); });
+    return json({ ok: true, total: items.length, items: items.slice(0, 50) });
+  }
+
+  // 待审评论复核：approve 放行公开 / reject 驳回隐藏，均记录管理员推翻痕迹
+  if (op === 'cmtReview') {
+    const artId = normArticleId(body.id);
+    const cmtId = trimStr(body.commentId);
+    const decision = trimStr(body.decision) || 'approve';
+    if (!artId || !cmtId) return fail(400, '缺少评论标识', 'cmt_id_required');
+    if (decision !== 'approve' && decision !== 'reject') {
+      return fail(400, '未知的评论审核操作', 'cmt_op_bad');
+    }
+    let arr = null;
+    try {
+      arr = await env.GUESTBOOK.get(PREFIX_CMT + artId, 'json');
+    } catch (err) {
+      arr = null;
+    }
+    if (!Array.isArray(arr)) return fail(404, '评论不存在', 'cmt_not_found');
+    let hit = null;
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i] && arr[i].id === cmtId) { hit = arr[i]; break; }
+    }
+    if (!hit) return fail(404, '评论不存在', 'cmt_not_found');
+    const rAt = Date.now();
+    const reason = trimStr(body.reason).slice(0, REASON_MAX_LEN);
+    hit.status = decision === 'approve' ? 'approved' : 'rejected';
+    hit.aiOverride = { by: 'admin', op: decision, at: rAt, reason: decision === 'reject' ? reason : '' };
+    await env.GUESTBOOK.put(PREFIX_CMT + artId, JSON.stringify(arr));
+    return json({ ok: true, id: artId, commentId: cmtId, status: hit.status, comment: hit });
+  }
+
   // 待审列表：返回完整正文与附件元信息，供后台展开预览
   if (op === 'listing') {
     const index = await readIndex(env);
@@ -1092,6 +1299,10 @@ async function handleReview(env, body) {
   const now = Date.now();
   try {
     if (op === 'approve') {
+      // 管理员推翻 AI 结论（AI 曾判违规或转人工）时留痕，便于复核追溯
+      if (article.ai) {
+        article.aiOverride = { by: 'admin', op: 'approve', at: now, prevVerdict: article.ai.verdict || '', prevScore: article.ai.score || 0, reason: '' };
+      }
       article.status = 'approved';
       article.reviewedAt = now;
       article.rejectReason = '';
@@ -1099,6 +1310,9 @@ async function handleReview(env, body) {
       const reason = trimStr(body.reason);
       if (!reason) return fail(400, '请填写驳回理由', 'reason_required');
       if (reason.length > REASON_MAX_LEN) return fail(400, '驳回理由不能超过 ' + REASON_MAX_LEN + ' 字', 'reason_len');
+      if (article.ai) {
+        article.aiOverride = { by: 'admin', op: 'reject', at: now, prevVerdict: article.ai.verdict || '', prevScore: article.ai.score || 0, reason: reason };
+      }
       article.status = 'rejected';
       article.reviewedAt = now;
       article.rejectReason = reason;
@@ -1202,6 +1416,12 @@ function normArticleId(v) {
   return trimStr(v).replace(/^article:/, '');
 }
 
+// 评论是否对公众可见：AI 判定转人工未复核（pending）与管理员驳回（rejected）都不下发
+function isPublicComment(c) {
+  if (!c) return false;
+  return !c.status || c.status === 'approved';
+}
+
 // 读取一篇文章的点赞状态与评论数；uid 非空时同时返回该用户是否已点赞
 async function readArticleStats(env, id, uid) {
   const out = { likes: 0, comments: 0, liked: false };
@@ -1215,7 +1435,8 @@ async function readArticleStats(env, id, uid) {
   } catch (err) { /* 统计失败不影响正文 */ }
   try {
     const cmt = await env.GUESTBOOK.get(PREFIX_CMT + id, 'json');
-    out.comments = Array.isArray(cmt) ? cmt.length : 0;
+    // 只统计已公开的评论，待人工复核（status=pending）不计入
+    out.comments = Array.isArray(cmt) ? cmt.filter(isPublicComment).length : 0;
   } catch (err) { /* 同上 */ }
   return out;
 }
@@ -1273,7 +1494,9 @@ async function handleCommentList(env, body) {
     return fail(500, '评论读取失败，请稍后重试', 'server');
   }
   const list = Array.isArray(raw) ? raw : [];
-  const total = list.length;
+  // 只展示已公开评论：AI 判定置信不足转人工的评论（status=pending）在复核通过前不下发
+  const visible = list.filter(isPublicComment);
+  const total = visible.length;
 
   const pageSize = Math.min(
     Math.max(parseInt(body.pageSize, 10) || CMT_PAGE_SIZE, 1),
@@ -1289,7 +1512,7 @@ async function handleCommentList(env, body) {
     page: page,
     pageSize: pageSize,
     totalPages: totalPages,
-    comments: list.slice(start, start + pageSize)
+    comments: visible.slice(start, start + pageSize)
   });
 }
 
@@ -1324,7 +1547,43 @@ async function handleCommentAdd(env, body) {
   const now = Date.now();
   const last = list[0];
   if (last && last.uid === uid && last.text === text && now - (last.at || 0) < CMT_DEDUPE_MS) {
-    return json({ ok: true, duplicated: true, comment: last, total: list.length });
+    return json({
+      ok: true,
+      duplicated: true,
+      comment: last,
+      total: list.length,
+      pending: last.status === 'pending'
+    });
+  }
+
+  // ---- 发布链路 AI 审核：评论写入前同步判定（env.AI 未绑定则整段跳过，评论照旧直接发布）----
+  let cAi = null;
+  let cDecision = '';
+  let cFailed = false;
+  if (hasAI(env)) {
+    cAi = await aiGuard(function () { return aiCommentJudge(env, article, text); });
+    if (cAi) {
+      cDecision = aiDecide(cAi);
+      if (cDecision === 'block') {
+        // 违规：不写入评论列表，直接把中文拒绝原因回给提交方
+        return json({
+          ok: false,
+          code: 'ai_rejected',
+          error: '评论未通过 AI 审核：' + (cAi.reason || '疑似违规内容') + '（置信度 ' + Math.round(cAi.score || 0) + '%）',
+          ai: {
+            verdict: cAi.verdict,
+            score: cAi.score,
+            reason: cAi.reason,
+            model: cAi.model,
+            at: cAi.at
+          }
+        }, 422);
+      }
+    } else {
+      // AI 已绑定但调用超时/异常：视为无法判定，转人工待审而不是直接公开
+      cFailed = true;
+      cDecision = 'manual';
+    }
   }
 
   // 昵称以服务端账号数据为准，避免客户端伪造署名
@@ -1334,14 +1593,36 @@ async function handleCommentAdd(env, body) {
     uid: uid,
     name: info.name || '匿名',
     text: text,
-    at: now
+    at: now,
+    // 有 AI 判定且置信度足够 → 直接公开；无法判定/置信不足/AI 调用异常 → 待人工复核；未绑定 AI → 原逻辑直接公开
+    status: cAi ? (cDecision === 'pass' ? 'approved' : 'pending') : (cFailed ? 'pending' : 'approved')
   };
+  if (cAi) {
+    comment.ai = aiRecord(cAi, cDecision);
+    comment.aiDecision = cDecision;
+  } else if (cFailed) {
+    comment.aiDecision = 'manual';
+    comment.ai = {
+      verdict: '',
+      score: 0,
+      reason: 'AI 审核超时或调用异常，已转人工复核',
+      at: Date.now(),
+      model: AI_MODEL,
+      visionModel: '',
+      decision: 'manual'
+    };
+  }
 
   list.unshift(comment);
   const capped = list.slice(0, CMT_MAX);
   await env.GUESTBOOK.put(PREFIX_CMT + id, JSON.stringify(capped));
 
-  return json({ ok: true, comment: comment, total: capped.length });
+  return json({
+    ok: true,
+    comment: comment,
+    total: capped.filter(isPublicComment).length,
+    pending: comment.status === 'pending'
+  });
 }
 
 export async function onRequest(context) {

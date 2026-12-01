@@ -409,6 +409,17 @@
     line-height: 1.7;
   }
   html.light .my-item .mreason { color: #b0453a; }
+  .my-item .ai-note {
+    width: 100%;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted, #9aa4b2);
+    word-break: break-word;
+  }
+  .my-item .ai-note.rej { color: #e8948a; }
+  .my-item .ai-note.ok { color: #7fcf9b; }
+  html.light .my-item .ai-note.rej { color: #b0453a; }
+  html.light .my-item .ai-note.ok { color: #2f7a4d; }
 
   .st {
     font-size: 11px;
@@ -998,19 +1009,39 @@
             busy = false;
             submitBtn.disabled = false;
             submitBtn.textContent = cealinT('wr.submit');
+            // AI 审核拦截：直接把模型给出的中文理由展示给投稿人，不再跳转
             if (!data.ok) {
+              if (data.code === 'ai_rejected') {
+                // 后端 error 已是完整中文结论，优先原样展示，避免与本地前缀重复
+                var why = data.error || ((data.ai && data.ai.reason) || '');
+                var meta = '';
+                if (data.ai) {
+                  if (typeof data.ai.score === 'number') meta += '（' + cealinT('wr.aiScore', { n: data.ai.score }) + '）';
+                  if (data.ai.model) meta += ' ' + cealinT('wr.aiModel', { m: data.ai.model });
+                }
+                if (why) showMsg(why + meta, false);
+                else showMsg(cealinT('wr.aiRejected') + meta, false);
+                return;
+              }
               showMsg(data.error || cealinT('wr.errNet'), false);
               if (data.code === 'login_required' || data.code === 'bad_account') {
                 setTimeout(function () { location.href = 'account.html'; }, 1200);
               }
               return;
             }
-            showMsg(cealinT('wr.submitted'), true);
+            // 通过 / 待人工复核分别给出不同提示
+            if (data.status === 'approved') {
+              showMsg(cealinT('wr.aiPassed'), true);
+            } else if (data.aiDecision === 'manual') {
+              showMsg(cealinT('wr.aiManual'), true);
+            } else {
+              showMsg(cealinT('wr.submitted'), true);
+            }
             // 提交成功：清空草稿态，跳转详情页查看
             uploaded = true;
             setTimeout(function () {
               location.href = 'article.html?id=' + encodeURIComponent(data.id);
-            }, 900);
+            }, 1100);
           })
           .catch(function () {
             busy = false;
@@ -1048,9 +1079,19 @@
             var html = '';
             for (var i = 0; i < list.length; i++) {
               var it = list[i];
+              var note = '';
+              // AI 审核结论：驳回展示理由与置信度，转人工展示待复核说明
+              if (it.rejectReason) {
+                note = '<span class="ai-note rej">' + esc(cealinT('wr.aiNoteRejected', { r: it.rejectReason })) + '</span>';
+              } else if (it.aiDecision === 'manual') {
+                note = '<span class="ai-note">' + esc(cealinT('wr.aiNoteManual')) + '</span>';
+              } else if (it.ai && it.ai.score) {
+                note = '<span class="ai-note ok">' + esc(cealinT('wr.aiNotePassed', { n: it.ai.score })) + '</span>';
+              }
               html += '<div class="my-item">'
                 + '<span class="mtitle">' + esc(it.title) + '</span>'
                 + '<span class="st ' + esc(it.status) + '">' + esc(statusText(it.status)) + '</span>'
+                + note
                 + '<a class="btn ghost small" href="article.html?id=' + encodeURIComponent(it.id) + '">' + esc(cealinT('wr.view')) + '</a>'
                 + '<a class="btn small" href="write.html?id=' + encodeURIComponent(it.id) + '">' + esc(cealinT('wr.edit')) + '</a>'
                 + '</div>';

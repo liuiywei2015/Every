@@ -1009,6 +1009,16 @@
         <button type="button" class="op-btn" id="artNextBtn" onclick="artPageGo(1)" data-i18n="ad.artNext">下一页</button>
       </div>
 
+      <!-- 待复核评论：AI 置信不足或未绑定时转人工 -->
+      <div class="art-sub-title">
+        <span data-i18n="ad.cmtPending">待复核评论</span>
+        <span class="art-sub-count" id="cmtPendCount"></span>
+        <span style="flex:1;"></span>
+        <button type="button" class="save-btn" id="cmtPendRefresh" onclick="loadCommentPending()" data-i18n="ad.artRefresh">刷新</button>
+      </div>
+      <p class="notice-tip" data-i18n="ad.cmtPendingTip">这些评论因 AI 判定置信不足或模型不可用而暂不公开，通过后立即公开，驳回后保持隐藏。</p>
+      <div id="cmtPendList" class="art-list"></div>
+
       <p class="notice-msg" id="artMsg"></p>
     </section>
 
@@ -1834,6 +1844,22 @@
         if (ai.assets && ai.assets.reason) {
           out += '<div class="room-names">' + escHtml(cealinT('ad.aiAssetLine', { r: ai.assets.reason })) + '</div>';
         }
+        // 审核元信息：模型与审核时间
+        if (ai.model || ai.at) {
+          out += '<div class="room-names ai-meta">' + escHtml(cealinT('ad.aiMeta', {
+            m: ai.visionModel ? (ai.model + ' / ' + ai.visionModel) : (ai.model || '-'),
+            t: ai.at ? fmtRoomTime(ai.at) : '-'
+          })) + '</div>';
+        }
+        // 管理员已推翻 AI 结论时留痕展示
+        var ov = a.aiOverride;
+        if (ov && ov.op) {
+          out += '<div class="room-names ai-override">' + escHtml(cealinT('ad.aiOverride', {
+            op: ov.op === 'approve' ? cealinT('ad.artApprove') : cealinT('ad.artReject'),
+            t: ov.at ? fmtRoomTime(ov.at) : '-',
+            v: ov.prevVerdict === 'reject' ? cealinT('ad.aiRejectVerdict') : (ov.prevVerdict === 'pass' ? cealinT('ad.aiPassVerdict') : cealinT('ad.aiManualVerdict'))
+          })) + '</div>';
+        }
         return out;
       }
 
@@ -2048,6 +2074,106 @@
         artAllCacheAt = 0;
         loadArticlePending(true);
         loadArticleAll(artPage, true);
+        loadCommentPending();
+      }
+
+      // ---------- 待复核评论（AI 置信不足转人工） ----------
+      var cmtPendList = document.getElementById('cmtPendList');
+      var cmtPendCountEl = document.getElementById('cmtPendCount');
+
+      function cmtAiLine(c) {
+        var ai = c && c.ai;
+        if (!ai) return '';
+        var v = ai.verdict === 'pass' ? cealinT('ad.aiPassVerdict')
+          : (ai.verdict === 'reject' ? cealinT('ad.aiRejectVerdict') : cealinT('ad.aiManualVerdict'));
+        return cealinT('ad.aiLine', { v: v, s: ai.score || 0, r: ai.reason || '' });
+      }
+
+      function renderCommentPending(bundle) {
+        if (!cmtPendList) return;
+        var items = (bundle && bundle.items) || [];
+        cmtPendCountEl.textContent = cealinT('ad.cmtPendCount', { n: (bundle && bundle.total) || 0 });
+        if (!items.length) {
+          cmtPendList.innerHTML = '<div class="room-empty">' + cealinT('ad.cmtPendEmpty') + '</div>';
+          return;
+        }
+        var html = '';
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i] || {};
+          var c = it.comment || {};
+          html += '<div class="art-item" data-id="' + escHtml(c.id || '') + '">'
+            + '<div class="art-head">'
+            + '<span class="art-h-title">' + escHtml(c.name || c.uid || '') + '</span>'
+            + '<span class="art-badge pending">' + escHtml(cealinT('ad.cmtPendBadge')) + '</span>'
+            + '<span class="art-h-meta">' + escHtml(fmtRoomTime(c.at)) + ' · ' + escHtml(it.articleTitle || it.articleId || '') + '</span>'
+            + '</div>'
+            + '<div class="room-names">' + escHtml(c.text || '') + '</div>'
+            + (cmtAiLine(c) ? '<div class="room-names ai-meta">' + escHtml(cmtAiLine(c)) + '</div>' : '')
+            + '<div class="art-ops">'
+            + '<button type="button" class="op-btn verify" data-cact="approve" data-id="' + escHtml(it.articleId) + '" data-cid="' + escHtml(c.id) + '">' + cealinT('ad.cmtApprove') + '</button>'
+            + '<button type="button" class="op-btn" data-cact="reject" data-id="' + escHtml(it.articleId) + '" data-cid="' + escHtml(c.id) + '">' + cealinT('ad.cmtReject') + '</button>'
+            + '</div>'
+            + '</div>';
+        }
+        cmtPendList.innerHTML = html;
+      }
+
+      function loadCommentPending() {
+        if (!cmtPendList) return;
+        if (!pwd || !adminFlag) {
+          cmtPendList.innerHTML = '<div class="room-empty">' + cealinT('ad.relogin') + '</div>';
+          return;
+        }
+        cmtPendList.innerHTML = '<div class="room-empty">' + cealinT('ad.querying') + '</div>';
+        artPost({ action: 'review', op: 'cmtPending' })
+          .then(function (res) {
+            var data = res.data || {};
+            if (!data.ok) {
+              cmtPendList.innerHTML = '<div class="room-empty">' + escHtml(artErrText(res)) + '</div>';
+              return;
+            }
+            renderCommentPending(data);
+          })
+          .catch(function () {
+            cmtPendList.innerHTML = '<div class="room-empty">' + escHtml(cealinT('ad.netQuery')) + '</div>';
+          });
+      }
+      window.loadCommentPending = loadCommentPending;
+
+      function cmtReview(articleId, commentId, decision, reason) {
+        var payload = { action: 'review', op: 'cmtReview', id: articleId, commentId: commentId, decision: decision };
+        if (reason) payload.reason = reason;
+        return artPost(payload)
+          .then(function (res) {
+            var data = res.data || {};
+            if (!data.ok) {
+              artMsg(data.error || cealinT('ad.opFailed'), false);
+              return false;
+            }
+            return true;
+          });
+      }
+
+      if (cmtPendList) {
+        cmtPendList.addEventListener('click', function (ev) {
+          var btn = ev.target.closest ? ev.target.closest('[data-cact]') : null;
+          if (!btn) return;
+          if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); return; }
+          var act = btn.getAttribute('data-cact');
+          var artId = btn.getAttribute('data-id');
+          var cid = btn.getAttribute('data-cid');
+          var reason = '';
+          if (act === 'reject') {
+            reason = window.prompt(cealinT('ad.cmtRejectAsk'), '') || '';
+            if (!reason.replace(/\s+/g, '')) { artMsg(cealinT('ad.rejectReasonNeeded'), false); return; }
+          }
+          artMsg('');
+          cmtReview(artId, cid, act, reason).then(function (ok) {
+            if (!ok) return;
+            artMsg(cealinT('ad.cmtReviewOk'), true);
+            loadCommentPending();
+          }).catch(function () { artMsg(cealinT('ad.netOp'), false); });
+        });
       }
 
       function artReview(op, id, reason) {
