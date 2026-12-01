@@ -6,8 +6,8 @@
 <script src="client-detect.js"></script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<!-- 登录守卫（未登录立即跳转登录页，页面保持隐藏） -->
-<script src="guard.js"></script>
+<!-- 游客可直接浏览文章列表，仅在点赞、评论等交互时由 auth-gate.js 弹层拦截登录 -->
+<script src="auth-gate.js"></script>
 <!-- 主题引导 + 全站共享主题样式（明亮模式在 <head> 最早应用，避免闪烁） -->
 <script src="theme.js"></script>
 <link rel="stylesheet" href="theme.css">
@@ -489,7 +489,9 @@
           authorName: a.authorName || a.authorEmail || '',
           official: !!a.official,
           createdAt: a.createdAt,
-          views: a.views || 0
+          views: a.views || 0,
+          likes: a.likes || 0,
+          comments: a.comments || 0
         };
       }
 

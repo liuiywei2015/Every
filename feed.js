@@ -7,7 +7,10 @@
  *   1) 每屏按需拉取 /api/articles?action=detail 获取附件 assetId，再拼 /api/articles?action=asset 播放
  *   2) 视频/音频用 IntersectionObserver 自动播放与暂停；离开当前屏立即暂停
  *   3) 双击点赞、右侧交互栏、静音切换、进度提示「第 n / N」内置
- *   4) 不写任何后端数据，点赞/收藏仅本地记忆（localStorage）
+ *   4) 点赞 / 评论走 /api/articles 的 like / unlike / commentList / commentAdd（真实数据）；
+ *      收藏仍只做本地记忆（localStorage），因为后端没有收藏接口
+ *   5) 游客可看可滑，点赞 / 评论 / 收藏 / 关注 / 私信一律经 CealinAuth.require 拦截，
+ *      未登录弹抖音式底部浮层，不在页面间强制跳转
  */
 (function (w, d) {
   'use strict';
@@ -72,6 +75,36 @@
 
   function myId() {
     try { return w.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { return ''; }
+  }
+
+  /* 统一登录拦截：已登录返回 true；未登录弹 auth-gate 浮层并返回 false */
+  function needLogin(reason) {
+    if (w.CealinAuth && typeof w.CealinAuth.require === 'function') return w.CealinAuth.require(reason);
+    // 兜底：auth-gate.js 未加载时退回原行为，避免交互完全失效
+    return !!myId();
+  }
+
+  /* 统一的 /api/articles POST 调用 */
+  function apiPost(body) {
+    return w.fetch('/api/articles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (resp) {
+      return resp.json();
+    });
+  }
+
+  /* 评论时间：1 分钟内「刚刚」，1 小时内「n 分钟前」，24 小时内「n 小时前」，再早显示日期 */
+  function timeLabel(ts) {
+    var t = num(ts);
+    if (!t) return '';
+    var gap = Date.now() - t;
+    if (gap < 0) gap = 0;
+    if (gap < 60 * 1000) return T('cmt.justNow', '刚刚');
+    if (gap < 60 * 60 * 1000) return T('cmt.minAgo', Math.floor(gap / 60000) + ' 分钟前', { n: Math.floor(gap / 60000) });
+    if (gap < 24 * 60 * 60 * 1000) return T('cmt.hourAgo', Math.floor(gap / 3600000) + ' 小时前', { n: Math.floor(gap / 3600000) });
+    return fmtDate(t);
   }
 
   function assetUrl(id, assetId, status) {
@@ -302,28 +335,46 @@
     var likeBtn = slide.querySelector('[data-act="like"] span');
     if (likeBtn) likeBtn.textContent = fmtCount(this.likeCount(slide.getAttribute('data-id')));
     var cmt = slide.querySelector('[data-act="comment"] span');
-    if (cmt) cmt.textContent = T('feed.comment', '评论');
+    if (cmt) cmt.textContent = fmtCount(this.commentCount(slide.getAttribute('data-id')));
     var fav = slide.querySelector('[data-act="fav"] span');
     if (fav) fav.textContent = T('feed.fav', '收藏');
     var shr = slide.querySelector('[data-act="share"] span');
     if (shr) shr.textContent = T('feed.share', '分享');
   };
 
+  Feed.prototype.itemById = function (id) {
+    for (var i = 0; i < this.items.length; i++) {
+      if (String(this.items[i].id) === String(id)) return this.items[i];
+    }
+    return null;
+  };
+
+  /* 点赞数以服务端返回的 likes 为准（列表与详情接口都会回传） */
   Feed.prototype.likeCount = function (id) {
-    var base = num(this.viewsOf(id));
-    if (lsGet(LIKE_KEY + id) === '1') base += 1;
-    return base;
+    var item = this.itemById(id);
+    return item ? num(item.likes) : 0;
+  };
+
+  Feed.prototype.commentCount = function (id) {
+    var item = this.itemById(id);
+    return item ? num(item.comments) : 0;
   };
 
   Feed.prototype.viewsOf = function (id) {
-    for (var i = 0; i < this.items.length; i++) {
-      if (String(this.items[i].id) === String(id)) return num(this.items[i].likes || this.items[i].views);
-    }
-    return 0;
+    var item = this.itemById(id);
+    return item ? num(item.views) : 0;
+  };
+
+  /* 只重画当前屏的交互栏计数，避免整轨重绘 */
+  Feed.prototype.repaintOne = function (slide) {
+    if (!slide) return;
+    this.paintLabels(slide, this.indexOfNode(slide));
   };
 
   Feed.prototype.slideHtml = function (it, i) {
     var kind = it.kind || 'article';
+    /* 服务端返回 liked 时以服务端为准，避免换设备后本地状态不一致 */
+    if (it.liked === true || it.liked === false) lsSet(LIKE_KEY + it.id, it.liked ? '1' : '0');
     var tags = Array.isArray(it.tags) ? it.tags : [];
     var tagHtml = '';
     for (var k = 0; k < tags.length && k < 4; k++) {
@@ -425,7 +476,10 @@
   Feed.prototype.paintState = function (slide) {
     var id = slide.getAttribute('data-id');
     var likeBtn = slide.querySelector('[data-act="like"]');
-    if (likeBtn && lsGet(LIKE_KEY + id) === '1') likeBtn.className = 'rail-btn like on';
+    if (likeBtn) {
+      if (lsGet(LIKE_KEY + id) === '1') { likeBtn.className = 'rail-btn like on'; likeBtn.innerHTML = SVG_HEART + '<span></span>'; }
+      else { likeBtn.className = 'rail-btn like'; likeBtn.innerHTML = SVG_HEART_LINE + '<span></span>'; }
+    }
     var favBtn = slide.querySelector('[data-act="fav"]');
     if (favBtn) {
       if (lsGet(FAV_KEY + id) === '1') { favBtn.className = 'rail-btn fav on'; favBtn.innerHTML = SVG_STAR_FILL + '<span></span>'; }
@@ -653,26 +707,35 @@
   };
 
   /* ---------- 交互 ---------- */
+  /* 点赞：游客先过登录拦截；登录后本地先乐观切换，再以服务端 likes 回填
+   * force=true 为双击/双击动画路径，只允许「点赞」不允许取消 */
   Feed.prototype.like = function (slide, force) {
+    if (!slide) return;
     var id = slide.getAttribute('data-id');
-    var btn = slide.querySelector('[data-act="like"]');
+    var item = this.itemById(id);
     var on = lsGet(LIKE_KEY + id) === '1';
-    if (!on || force) {
-      lsSet(LIKE_KEY + id, '1');
-      if (btn) {
-        btn.className = 'rail-btn like on';
-        btn.innerHTML = SVG_HEART + '<span></span>';
-        this.paintLabels(slide, this.indexOfNode(slide));
-      }
-    } else {
-      lsSet(LIKE_KEY + id, '0');
-      if (btn) {
-        btn.className = 'rail-btn like';
-        btn.innerHTML = SVG_HEART_LINE + '<span></span>';
-        this.paintLabels(slide, this.indexOfNode(slide));
-      }
-    }
-    if (typeof this.opts.onLike === 'function') this.opts.onLike(this.itemOf(slide), slide);
+    var want = force ? true : !on;
+    if (want === on) return;                    // 双击已赞：外层已播动画，不重复请求
+
+    if (!needLogin('like')) return;              // 未登录：只弹浮层，状态与计数都不动
+
+    var self = this;
+    var prevLikes = item ? num(item.likes) : 0;
+    lsSet(LIKE_KEY + id, want ? '1' : '0');
+    if (item) item.likes = Math.max(prevLikes + (want ? 1 : -1), 0);
+    this.paintState(slide);
+
+    apiPost({ action: want ? 'like' : 'unlike', id: id, userId: myId() }).then(function (data) {
+      if (!data || !data.ok) throw new Error((data && data.error) || 'like_fail');
+      if (item) item.likes = num(data.likes);
+      self.repaintOne(slide);
+      if (typeof self.opts.onLike === 'function') self.opts.onLike(item, slide);
+    }).catch(function () {
+      lsSet(LIKE_KEY + id, on ? '1' : '0');    // 失败回滚
+      if (item) item.likes = prevLikes;
+      self.paintState(slide);
+      self.toast(T('feed.likeFail', '点赞失败，请稍后重试'));
+    });
   };
 
   Feed.prototype.beat = function (slide) {
@@ -716,6 +779,7 @@
     var item = this.itemOf(slide);
     if (act === 'like') { this.like(slide, false); return; }
     if (act === 'fav') {
+      if (!needLogin('fav')) return;
       var id = slide.getAttribute('data-id');
       var on = lsGet(FAV_KEY + id) === '1';
       lsSet(FAV_KEY + id, on ? '0' : '1');
@@ -745,17 +809,19 @@
     }
     if (act === 'comment') {
       if (typeof this.opts.onComment === 'function') { this.opts.onComment(item); return; }
-      this.open(item);
+      this.openComments(item, slide);
       return;
     }
     if (act === 'open' || act === 'author') { this.open(item); return; }
     if (act === 'follow') {
+      if (!needLogin('follow')) return;
       if (typeof this.opts.onFollow === 'function') { this.opts.onFollow(item, btn); return; }
       if (btn) { btn.textContent = '\u2713'; btn.className = 'rail-dot rail-follow on'; }
       this.toast(T('feed.followed', '\u5df2\u5173\u6ce8'));
       return;
     }
     if (act === 'dm') {
+      if (!needLogin('dm')) return;
       if (item && item.authorId) w.location.href = 'dm.html?peer=' + encodeURIComponent(item.authorId);
       return;
     }
@@ -795,9 +861,315 @@
     if (this.nodes.page && this.nodes.page.parentNode) this.nodes.page.parentNode.removeChild(this.nodes.page);
   };
 
+  /* ---------- 评论抽屉（抖音式：移动端底部滑出，桌面端右侧滑出） ---------- */
+  var CMT_STYLE_ID = 'cealinCmtStyle';
+  var CMT_MASK_ID = 'cealinCmtMask';
+  var cmtUi = null;
+
+  function ensureCmtStyle() {
+    if (d.getElementById(CMT_STYLE_ID)) return;
+    var css = ''
+      + '#' + CMT_MASK_ID + '{position:fixed;inset:0;z-index:9960;display:none;background:rgba(0,0,0,.5);'
+      + 'opacity:0;transition:opacity .22s ease;}'
+      + '#' + CMT_MASK_ID + '.is-open{display:block;opacity:1;}'
+      + '#' + CMT_MASK_ID + ' .cmt-panel{position:absolute;display:flex;flex-direction:column;'
+      + 'left:0;right:0;bottom:0;height:68vh;max-height:640px;box-sizing:border-box;'
+      + 'background:linear-gradient(180deg,#16191f 0%,#0d1116 100%);color:#f2ece0;'
+      + 'border-radius:18px 18px 0 0;border-top:1px solid rgba(217,178,95,.22);'
+      + 'box-shadow:0 -18px 48px rgba(0,0,0,.55);transform:translateY(100%);'
+      + 'transition:transform .26s cubic-bezier(.22,.68,.32,1);font-family:inherit;}'
+      + '#' + CMT_MASK_ID + '.is-open .cmt-panel{transform:translateY(0);}'
+      + '#' + CMT_MASK_ID + ' .cmt-head{display:flex;align-items:center;justify-content:space-between;'
+      + 'padding:14px 16px 10px;border-bottom:1px solid rgba(242,236,224,.08);}'
+      + '#' + CMT_MASK_ID + ' .cmt-title{font-size:14px;font-weight:600;letter-spacing:.03em;}'
+      + '#' + CMT_MASK_ID + ' .cmt-close{width:30px;height:30px;display:flex;align-items:center;'
+      + 'justify-content:center;border:0;background:transparent;color:rgba(242,236,224,.7);cursor:pointer;}'
+      + '#' + CMT_MASK_ID + ' .cmt-close svg{width:18px;height:18px;}'
+      + '#' + CMT_MASK_ID + ' .cmt-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;'
+      + 'padding:6px 16px 12px;}'
+      + '#' + CMT_MASK_ID + ' .cmt-tip{padding:36px 0;text-align:center;font-size:13px;'
+      + 'color:rgba(242,236,224,.45);}'
+      + '#' + CMT_MASK_ID + ' .cmt-item{display:flex;gap:10px;padding:12px 0;'
+      + 'border-bottom:1px solid rgba(242,236,224,.05);}'
+      + '#' + CMT_MASK_ID + ' .cmt-ava{flex:0 0 32px;width:32px;height:32px;border-radius:50%;'
+      + 'display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;'
+      + 'color:#1a1408;background:linear-gradient(140deg,#e8c777,#c99a3e);}'
+      + '#' + CMT_MASK_ID + ' .cmt-main{flex:1;min-width:0;}'
+      + '#' + CMT_MASK_ID + ' .cmt-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}'
+      + '#' + CMT_MASK_ID + ' .cmt-name{font-size:12.5px;color:rgba(242,236,224,.86);font-weight:500;}'
+      + '#' + CMT_MASK_ID + ' .cmt-badge{font-size:10px;line-height:1;padding:3px 5px;border-radius:4px;'
+      + 'color:#1a1408;background:linear-gradient(140deg,#e8c777,#c99a3e);}'
+      + '#' + CMT_MASK_ID + ' .cmt-time{font-size:11px;color:rgba(242,236,224,.38);}'
+      + '#' + CMT_MASK_ID + ' .cmt-text{margin-top:5px;font-size:13.5px;line-height:1.62;'
+      + 'color:rgba(242,236,224,.9);word-break:break-word;white-space:pre-wrap;}'
+      + '#' + CMT_MASK_ID + ' .cmt-item.is-author{background:rgba(217,178,95,.055);'
+      + 'margin:0 -16px;padding:12px 16px;}'
+      + '#' + CMT_MASK_ID + ' .cmt-item.is-author .cmt-name{color:#e8c777;}'
+      + '#' + CMT_MASK_ID + ' .cmt-foot{display:flex;align-items:center;gap:8px;'
+      + 'padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));'
+      + 'border-top:1px solid rgba(242,236,224,.08);background:rgba(10,12,16,.9);}'
+      + '#' + CMT_MASK_ID + ' .cmt-input{flex:1;min-width:0;padding:11px 14px;border-radius:999px;'
+      + 'border:1px solid rgba(242,236,224,.14);background:rgba(255,255,255,.05);'
+      + 'color:#f2ece0;font-size:13.5px;font-family:inherit;outline:none;}'
+      + '#' + CMT_MASK_ID + ' .cmt-input:focus{border-color:rgba(217,178,95,.5);}'
+      + '#' + CMT_MASK_ID + ' .cmt-send{flex:0 0 auto;padding:10px 18px;border:0;border-radius:999px;'
+      + 'font-size:13.5px;font-weight:600;color:#1a1408;cursor:pointer;'
+      + 'background:linear-gradient(140deg,#e8c777,#c99a3e);}'
+      + '#' + CMT_MASK_ID + ' .cmt-send[disabled]{opacity:.55;cursor:default;}'
+      + '#' + CMT_MASK_ID + ' .cmt-toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);'
+      + 'padding:7px 14px;border-radius:999px;background:rgba(0,0,0,.78);font-size:12px;'
+      + 'color:#fff;opacity:0;transition:opacity .25s ease;pointer-events:none;white-space:nowrap;}'
+      + '@media (min-width:860px){'
+      + '#' + CMT_MASK_ID + ' .cmt-panel{left:auto;right:0;top:0;bottom:0;height:auto;max-height:none;'
+      + 'width:380px;border-radius:0;border-top:0;border-left:1px solid rgba(217,178,95,.22);'
+      + 'transform:translateX(100%);}'
+      + '#' + CMT_MASK_ID + '.is-open .cmt-panel{transform:translateX(0);}}'
+      + '@media (prefers-reduced-motion:reduce){'
+      + '#' + CMT_MASK_ID + ',' + '#' + CMT_MASK_ID + ' .cmt-panel{transition:none;}}';
+
+    var st = d.createElement('style');
+    st.id = CMT_STYLE_ID;
+    st.type = 'text/css';
+    st.appendChild(d.createTextNode(css));
+    (d.head || d.documentElement).appendChild(st);
+  }
+
+  function cmtItemHtml(c, authorId) {
+    var isAuthor = authorId && String(c.uid || '') === String(authorId);
+    var name = c.name || T('common.anonymous', '匿名');
+    var first = String(name).slice(0, 1).toUpperCase();
+    return ''
+      + '<div class="cmt-item' + (isAuthor ? ' is-author' : '') + '">'
+      + '  <div class="cmt-ava">' + esc(first) + '</div>'
+      + '  <div class="cmt-main">'
+      + '    <div class="cmt-row">'
+      + '      <span class="cmt-name">' + esc(name) + '</span>'
+      + (isAuthor ? '<span class="cmt-badge">' + esc(T('cmt.author', '作者')) + '</span>' : '')
+      + '      <span class="cmt-time">' + esc(timeLabel(c.at)) + '</span>'
+      + '    </div>'
+      + '    <div class="cmt-text">' + esc(c.text) + '</div>'
+      + '  </div>'
+      + '</div>';
+  }
+
+  function cmtToast(ui, msg) {
+    if (!ui || !ui.toast) return;
+    ui.toast.textContent = msg;
+    ui.toast.style.opacity = '1';
+    w.clearTimeout(ui.toastTimer);
+    ui.toastTimer = w.setTimeout(function () { ui.toast.style.opacity = '0'; }, 1800);
+  }
+
+  function buildCmtUi() {
+    if (cmtUi) return cmtUi;
+    ensureCmtStyle();
+
+    var mask = d.getElementById(CMT_MASK_ID);
+    if (!mask) {
+      mask = d.createElement('div');
+      mask.id = CMT_MASK_ID;
+      mask.innerHTML = ''
+        + '<div class="cmt-panel" role="dialog" aria-modal="true">'
+        + '  <div class="cmt-head">'
+        + '    <span class="cmt-title"></span>'
+        + '    <button type="button" class="cmt-close" aria-label="' + esc(T('cmt.close', '关闭')) + '">' + SVG_CLOSE + '</button>'
+        + '  </div>'
+        + '  <div class="cmt-list"></div>'
+        + '  <div class="cmt-toast"></div>'
+        + '  <div class="cmt-foot">'
+        + '    <input class="cmt-input" type="text" maxlength="500" autocomplete="off">'
+        + '    <button type="button" class="cmt-send"></button>'
+        + '  </div>'
+        + '</div>';
+      d.body.appendChild(mask);
+    }
+
+    cmtUi = {
+      mask: mask,
+      title: mask.querySelector('.cmt-title'),
+      list: mask.querySelector('.cmt-list'),
+      input: mask.querySelector('.cmt-input'),
+      send: mask.querySelector('.cmt-send'),
+      close: mask.querySelector('.cmt-close'),
+      toast: mask.querySelector('.cmt-toast'),
+      item: null,
+      slide: null,
+      feed: null,
+      authorId: '',
+      sending: false,
+      page: 1,
+      totalPages: 1
+    };
+
+    cmtUi.close.addEventListener('click', closeComments);
+    mask.addEventListener('click', function (ev) {
+      if (ev.target === mask) closeComments();
+    });
+    d.addEventListener('keydown', function (ev) {
+      if ((ev.key === 'Escape' || ev.keyCode === 27) && mask.classList.contains('is-open')) closeComments();
+    });
+
+    // 未登录点输入框：不进入输入态，直接弹登录浮层
+    cmtUi.input.addEventListener('focus', function () {
+      if (!needLogin('comment')) { try { cmtUi.input.blur(); } catch (e) { /* 忽略 */ } }
+    });
+
+    // 已聚焦状态下再次点击输入框也要弹浮层（focus 不会重复触发）
+    cmtUi.input.addEventListener('click', function () {
+      if (!needLogin('comment')) { try { cmtUi.input.blur(); } catch (e) { /* 忽略 */ } }
+    });
+
+    cmtUi.input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.keyCode === 13) { ev.preventDefault(); submitComment(); }
+    });
+
+    cmtUi.send.addEventListener('click', submitComment);
+
+    // 列表滚到底自动续拉
+    cmtUi.list.addEventListener('scroll', function () {
+      var box = cmtUi.list;
+      if (box.scrollTop + box.clientHeight >= box.scrollHeight - 40) {
+        if (cmtUi.page < cmtUi.totalPages) loadComments(cmtUi.page + 1, true);
+      }
+    });
+
+    return cmtUi;
+  }
+
+  function paintCmtHead(ui) {
+    var n = ui.item ? num(ui.item.comments) : 0;
+    ui.title.textContent = T('cmt.title', '评论') + (n ? ' ' + fmtCount(n) : '');
+    ui.send.textContent = T('cmt.send', '发送');
+    ui.input.setAttribute('placeholder', T('cmt.placeholder', '说点什么…'));
+  }
+
+  function loadComments(page, append) {
+    var ui = cmtUi;
+    if (!ui || !ui.item || ui.loading) return;
+    ui.loading = true;
+    if (!append) ui.list.innerHTML = '<div class="cmt-tip">' + esc(T('cmt.loading', '正在加载评论…')) + '</div>';
+
+    apiPost({ action: 'commentList', id: ui.item.id, page: page, pageSize: 20 }).then(function (data) {
+      ui.loading = false;
+      if (!data || !data.ok) throw new Error((data && data.error) || 'cmt_list_fail');
+      ui.page = num(data.page) || page;
+      ui.totalPages = num(data.totalPages) || 1;
+      var list = Array.isArray(data.comments) ? data.comments : [];
+
+      if (!append) {
+        ui.list.innerHTML = '';
+        if (!list.length) {
+          ui.list.innerHTML = '<div class="cmt-tip">' + esc(T('cmt.empty', '还没有评论，来说两句')) + '</div>';
+        }
+      }
+      if (list.length) {
+        var frag = d.createElement('div');
+        var html = '';
+        for (var i = 0; i < list.length; i++) html += cmtItemHtml(list[i], ui.authorId);
+        frag.innerHTML = html;
+        while (frag.firstChild) ui.list.appendChild(frag.firstChild);
+      }
+      // 服务端总数回填到交互栏，保证「评论数」与列表一致
+      var total = num(data.total);
+      if (ui.item) {
+        ui.item.comments = total;
+        paintCmtHead(ui);
+        if (ui.feed) ui.feed.repaintOne(ui.slide);
+      }
+      if (append && ui.page >= ui.totalPages) { /* 已到末页，不再续拉 */ }
+    }).catch(function () {
+      ui.loading = false;
+      if (!append) {
+        ui.list.innerHTML = '<div class="cmt-tip">' + esc(T('cmt.loadFail', '评论加载失败，请稍后重试')) + '</div>';
+      }
+    });
+  }
+
+  function submitComment() {
+    var ui = cmtUi;
+    if (!ui || !ui.item || ui.sending) return;
+    if (!needLogin('comment')) return;
+
+    var text = String(ui.input.value || '').replace(/^\s+|\s+$/g, '');
+    if (!text) { try { ui.input.focus(); } catch (e) { /* 忽略 */ } return; }
+    if (text.length > 500) { cmtToast(ui, T('cmt.tooLong', '评论最多 500 字')); return; }
+
+    ui.sending = true;
+    ui.send.disabled = true;
+    ui.send.textContent = T('cmt.sending', '发送中…');
+
+    apiPost({ action: 'commentAdd', id: ui.item.id, userId: myId(), text: text }).then(function (data) {
+      ui.sending = false;
+      ui.send.disabled = false;
+      ui.send.textContent = T('cmt.send', '发送');
+      if (!data || !data.ok) throw new Error((data && data.error) || 'cmt_fail');
+
+      var c = data.comment || {};
+      var total = num(data.total);
+      ui.item.comments = total;
+
+      // 去掉空状态提示后把新评论插到最前
+      var tip = ui.list.querySelector('.cmt-tip');
+      if (tip) tip.parentNode.removeChild(tip);
+      var holder = d.createElement('div');
+      holder.innerHTML = cmtItemHtml(c, ui.authorId);
+      if (holder.firstChild) ui.list.insertBefore(holder.firstChild, ui.list.firstChild);
+      ui.list.scrollTop = 0;
+
+      ui.input.value = '';
+      paintCmtHead(ui);
+      if (ui.feed) ui.feed.repaintOne(ui.slide);
+      cmtToast(ui, T('cmt.done', '评论已发布'));
+    }).catch(function () {
+      ui.sending = false;
+      ui.send.disabled = false;
+      ui.send.textContent = T('cmt.send', '发送');
+      cmtToast(ui, T('cmt.fail', '发送失败，请重试'));
+    });
+  }
+
+  function closeComments() {
+    if (!cmtUi) return;
+    cmtUi.mask.className = '';
+    cmtUi.item = null;
+    cmtUi.slide = null;
+    cmtUi.feed = null;
+  }
+
+  /* 打开评论抽屉；item 具备 id / comments / authorId 即可 */
+  Feed.prototype.openComments = function (item, slide) {
+    if (!item) return;
+    var ui = buildCmtUi();
+    ui.item = item;
+    ui.slide = slide || null;
+    ui.feed = this;
+    ui.authorId = item.authorId || '';
+    ui.page = 1;
+    ui.totalPages = 1;
+    ui.input.value = '';
+    ui.input.readOnly = !myId();   // 游客先只读，点一下就走登录拦截；登录后自动可输入
+    ui.send.disabled = false;
+    ui.sending = false;
+    paintCmtHead(ui);
+    ui.mask.className = 'is-open';
+    loadComments(1, false);
+  };
+
+  Feed.prototype.closeComments = closeComments;
+
   /* ================= 对外接口 ================= */
   w.CealinFeed = {
     create: function (opts) { return new Feed(opts); },
+    /* 供非竖滑页（如 article.html）复用评论抽屉：item 需含 id / comments / authorId */
+    openComments: function (item, onChange) {
+      var host = {
+        repaintOne: function () {
+          if (typeof onChange === 'function') onChange(item);
+        }
+      };
+      Feed.prototype.openComments.call(host, item, null);
+    },
+    closeComments: function () { closeComments(); },
     esc: esc,
     parseMedia: parseMedia,
     assetUrl: assetUrl,

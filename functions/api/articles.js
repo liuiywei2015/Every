@@ -9,6 +9,10 @@
 //   submit      登录用户：新建或编辑投稿，写入后状态一律重置为 pending
 //   review      管理员：listing 待审列表 / approve 通过 / reject 驳回 / revoke 撤销 / all 全部文章
 //   delete      管理员：删除文章（连同 article:{id} 的全部附件键与索引条目）
+//   like        登录用户：点赞（同一用户重复调用幂等，返回最新点赞数）
+//   unlike      登录用户：取消点赞（未点过时幂等返回）
+//   commentList 公开：评论列表（最新在前，分页）
+//   commentAdd  登录用户：发表评论（同人同文 8 秒内重复提交不重复写入）
 // GET  /api/articles?action=asset&id=&assetId=[&authorId=|&pwd=]
 //   读取附件二进制：图片 inline、文件 attachment；非公开文章的附件需作者或管理员身份
 //
@@ -60,6 +64,20 @@ const PAGE_SIZE_MAX = 50;
 
 // 浏览量合并写入：同一篇文章 5 分钟内最多写一次 KV
 const VIEW_WINDOW_MS = 5 * 60 * 1000;
+
+// ---------- 点赞 / 评论（独立 KV 键）----------
+// 点赞与评论不写 article:{id} 主键：主键已承担正文 + 浏览量写入，
+// 混写会与浏览量合并写入互相覆盖。改用一个文章两个独立键，写入各自幂等。
+//   article:like:{id} -> { c: 点赞数, u: { [userId]: ts } }  同一用户重复点赞不增长
+//   article:cmt:{id}  -> [ { id, uid, name, text, at }, ... ] 最新在前，最多 CMT_MAX 条
+const PREFIX_LIKE = 'article:like:';
+const PREFIX_CMT = 'article:cmt:';
+const LIKE_USERS_MAX = 5000;      // 单篇最多记录的去重用户数，超出按最早加入淘汰
+const CMT_MAX = 200;              // 单篇保留的评论条数上限
+const CMT_TEXT_MAX = 500;         // 单条评论字符上限
+const CMT_DEDUPE_MS = 8000;       // 同人同文 8 秒内重复提交视为同一条，防抖重复写入
+const CMT_PAGE_SIZE = 20;
+const CMT_PAGE_SIZE_MAX = 50;
 
 const STATUS_SET = { pending: 1, approved: 1, rejected: 1 };
 
@@ -354,7 +372,21 @@ async function handleList(env, body) {
   const totalPages = Math.max(Math.ceil(total / pageSize), 1);
   const page = Math.min(Math.max(parseInt(body.page, 10) || 1, 1), totalPages);
   const start = (page - 1) * pageSize;
-  const articles = list.slice(start, start + pageSize).map(function (it) {
+  const pageItems = list.slice(start, start + pageSize);
+
+  // 点赞数 / 评论数：不写进 article:index（该键是全站唯一索引，属写入热点），
+  // 改为按当前页逐篇读取两个独立键；只读当前页，读放大上限 = 2 × pageSize。
+  const statMap = {};
+  await Promise.all(pageItems.map(function (it) {
+    const sid = normArticleId(it && it.id);
+    if (!sid) return Promise.resolve();
+    return readArticleStats(env, sid, '').then(function (st) {
+      statMap[sid] = st;
+    }).catch(function () { /* 单篇统计失败按 0 处理 */ });
+  }));
+
+  const articles = pageItems.map(function (it) {
+    const st = statMap[normArticleId(it.id)] || { likes: 0, comments: 0 };
     return {
       id: it.id,
       title: it.title,
@@ -366,7 +398,9 @@ async function handleList(env, body) {
       summary: it.summary,
       imgCount: it.imgCount || 0,
       fileCount: it.fileCount || 0,
-      views: it.views || 0
+      views: it.views || 0,
+      likes: st.likes || 0,
+      comments: st.comments || 0
     };
   });
 
@@ -430,9 +464,15 @@ async function handleDetail(env, body) {
     }
   }
 
+  // 点赞 / 评论：独立键读取，不参与上面的浏览量写入
+  const stats = await readArticleStats(env, article.id, trimStr(body.authorId));
+
   return json({
     ok: true,
     article: article,
+    likes: stats.likes,
+    comments: stats.comments,
+    liked: stats.liked,
     canEdit: !!isAuthor,
     isAdmin: !!isAdmin
   });
@@ -1100,6 +1140,12 @@ async function handleDelete(env, body) {
     }
     await env.GUESTBOOK.delete(PREFIX_ARTICLE + id);
 
+    // 连同点赞 / 评论两个独立键一起清理，避免残留脏数据
+    try {
+      await env.GUESTBOOK.delete(PREFIX_LIKE + id);
+      await env.GUESTBOOK.delete(PREFIX_CMT + id);
+    } catch (err) { /* 统计键清理失败不影响删除主流程 */ }
+
     const index = await readIndex(env);
     const next = index.filter(function (it) { return !(it && it.id === id); });
     await writeIndex(env, next);
@@ -1150,6 +1196,154 @@ async function handleAsset(env, params) {
   });
 }
 
+/* ================= 点赞 / 评论 ================= */
+
+function normArticleId(v) {
+  return trimStr(v).replace(/^article:/, '');
+}
+
+// 读取一篇文章的点赞状态与评论数；uid 非空时同时返回该用户是否已点赞
+async function readArticleStats(env, id, uid) {
+  const out = { likes: 0, comments: 0, liked: false };
+  if (!id) return out;
+  try {
+    const like = await env.GUESTBOOK.get(PREFIX_LIKE + id, 'json');
+    if (like && typeof like === 'object') {
+      out.likes = typeof like.c === 'number' && like.c > 0 ? like.c : 0;
+      if (uid && like.u && typeof like.u === 'object' && like.u[uid]) out.liked = true;
+    }
+  } catch (err) { /* 统计失败不影响正文 */ }
+  try {
+    const cmt = await env.GUESTBOOK.get(PREFIX_CMT + id, 'json');
+    out.comments = Array.isArray(cmt) ? cmt.length : 0;
+  } catch (err) { /* 同上 */ }
+  return out;
+}
+
+// 点赞 / 取消点赞：以「用户 id -> 时间戳」去重，重复调用结果一致（幂等）
+async function handleLike(env, body, unlike) {
+  const id = normArticleId(body.id);
+  const uid = trimStr(body.userId);
+  if (!id) return fail(400, '缺少文章 ID', 'id_required');
+  if (!uid) return fail(401, '请先登录后再点赞', 'login_required');
+
+  const article = await env.GUESTBOOK.get(PREFIX_ARTICLE + id, 'json');
+  if (!article || typeof article !== 'object') {
+    return fail(404, '文章不存在或已被删除', 'not_found');
+  }
+  if (article.status !== 'approved') {
+    return fail(403, '文章尚未公开', 'not_public');
+  }
+
+  let st = await env.GUESTBOOK.get(PREFIX_LIKE + id, 'json');
+  if (!st || typeof st !== 'object') st = { c: 0, u: {} };
+  if (!st.u || typeof st.u !== 'object') st.u = {};
+  if (typeof st.c !== 'number' || st.c < 0) st.c = 0;
+
+  const had = !!st.u[uid];
+  if (unlike) {
+    if (!had) return json({ ok: true, liked: false, likes: st.c, duplicated: true });
+    delete st.u[uid];
+    st.c = Math.max(st.c - 1, 0);
+  } else {
+    if (had) return json({ ok: true, liked: true, likes: st.c, duplicated: true });
+    st.u[uid] = Date.now();
+    st.c = st.c + 1;
+    // 用户表上限保护：超出后按加入时间淘汰最早的一批，避免单键无限膨胀
+    const keys = Object.keys(st.u);
+    if (keys.length > LIKE_USERS_MAX) {
+      keys.sort(function (a, b) { return (st.u[a] || 0) - (st.u[b] || 0); });
+      const drop = keys.slice(0, keys.length - LIKE_USERS_MAX);
+      for (const k of drop) delete st.u[k];
+    }
+  }
+
+  await env.GUESTBOOK.put(PREFIX_LIKE + id, JSON.stringify(st));
+  return json({ ok: true, liked: !unlike, likes: st.c });
+}
+
+async function handleCommentList(env, body) {
+  const id = normArticleId(body.id);
+  if (!id) return fail(400, '缺少文章 ID', 'id_required');
+
+  let raw;
+  try {
+    raw = await env.GUESTBOOK.get(PREFIX_CMT + id, 'json');
+  } catch (err) {
+    return fail(500, '评论读取失败，请稍后重试', 'server');
+  }
+  const list = Array.isArray(raw) ? raw : [];
+  const total = list.length;
+
+  const pageSize = Math.min(
+    Math.max(parseInt(body.pageSize, 10) || CMT_PAGE_SIZE, 1),
+    CMT_PAGE_SIZE_MAX
+  );
+  const totalPages = Math.max(Math.ceil(total / pageSize), 1);
+  const page = Math.min(Math.max(parseInt(body.page, 10) || 1, 1), totalPages);
+  const start = (page - 1) * pageSize;
+
+  return json({
+    ok: true,
+    total: total,
+    page: page,
+    pageSize: pageSize,
+    totalPages: totalPages,
+    comments: list.slice(start, start + pageSize)
+  });
+}
+
+// 发表评论：必须登录；同人同文短时间重复提交直接回放上一条，不重复写 KV
+async function handleCommentAdd(env, body) {
+  const id = normArticleId(body.id);
+  const uid = trimStr(body.userId);
+  const text = trimStr(body.text);
+  if (!id) return fail(400, '缺少文章 ID', 'id_required');
+  if (!uid) return fail(401, '请先登录后再评论', 'login_required');
+  if (!text) return fail(400, '评论内容不能为空', 'text_required');
+  if (text.length > CMT_TEXT_MAX) {
+    return fail(400, '评论最多 ' + CMT_TEXT_MAX + ' 字', 'text_too_long');
+  }
+
+  const article = await env.GUESTBOOK.get(PREFIX_ARTICLE + id, 'json');
+  if (!article || typeof article !== 'object') {
+    return fail(404, '文章不存在或已被删除', 'not_found');
+  }
+  if (article.status !== 'approved') {
+    return fail(403, '文章尚未公开', 'not_public');
+  }
+
+  let raw;
+  try {
+    raw = await env.GUESTBOOK.get(PREFIX_CMT + id, 'json');
+  } catch (err) {
+    raw = null;
+  }
+  const list = Array.isArray(raw) ? raw : [];
+
+  const now = Date.now();
+  const last = list[0];
+  if (last && last.uid === uid && last.text === text && now - (last.at || 0) < CMT_DEDUPE_MS) {
+    return json({ ok: true, duplicated: true, comment: last, total: list.length });
+  }
+
+  // 昵称以服务端账号数据为准，避免客户端伪造署名
+  const info = await lookupAuthor(env, uid);
+  const comment = {
+    id: genId(),
+    uid: uid,
+    name: info.name || '匿名',
+    text: text,
+    at: now
+  };
+
+  list.unshift(comment);
+  const capped = list.slice(0, CMT_MAX);
+  await env.GUESTBOOK.put(PREFIX_CMT + id, JSON.stringify(capped));
+
+  return json({ ok: true, comment: comment, total: capped.length });
+}
+
 export async function onRequest(context) {
   const { env, request } = context;
 
@@ -1193,6 +1387,10 @@ export async function onRequest(context) {
     if (action === 'submit') return await handleSubmit(env, body);
     if (action === 'review') return await handleReview(env, body);
     if (action === 'delete') return await handleDelete(env, body);
+    if (action === 'like') return await handleLike(env, body, false);
+    if (action === 'unlike') return await handleLike(env, body, true);
+    if (action === 'commentList') return await handleCommentList(env, body);
+    if (action === 'commentAdd') return await handleCommentAdd(env, body);
   } catch (err) {
     return fail(500, '服务异常，请稍后重试', 'server');
   }

@@ -6,16 +6,7 @@
 <script src="client-detect.js"></script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<!-- 未登录直接进入账号登录页，首页不再弹登录分流卡片 -->
-<script>
-  (function () {
-    if (window.CEALIN_IS_CLIENT) return;
-    var id = '';
-    try { id = String(sessionStorage.getItem('cealin_account_id') || '').replace(/^\s+|\s+$/g, ''); } catch (e) { id = ''; }
-    if (id) return;
-    try { location.replace('account.html'); } catch (e) { location.href = 'account.html'; }
-  })();
-</script>
+<!-- 游客可直接浏览首页（视频 / 文章双模式），仅在点赞、评论、收藏、关注、私信等交互时由 auth-gate.js 弹层拦截登录 -->
 
 
 <!-- 主题引导 + 全站共享主题样式（明亮模式在 <head> 最早应用，避免闪烁） -->
@@ -352,6 +343,7 @@
 </style>
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
+  <script src="auth-gate.js"></script>
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="feed.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -865,7 +857,9 @@
           authorName: a.authorName || a.author || '',
           official: !!a.official,
           createdAt: a.createdAt,
-          views: a.views || 0
+          views: a.views || 0,
+          likes: a.likes || 0,
+          comments: a.comments || 0
         };
       }
 
