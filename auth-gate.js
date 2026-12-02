@@ -325,9 +325,44 @@
       t: Date.now()
     });
     saveScroll();
+    /* 客户端外壳内不跳网页版登录页：交给外壳原地拉起原生登录浮层，
+       登录成功后外壳刷新当前页，续做逻辑回到原位置继续被拦截的动作 */
+    if (clientShell()) {
+      var handled = false;
+      try {
+        if (w.CealinBridge && typeof w.CealinBridge.postMessage === 'function') {
+          w.CealinBridge.postMessage(JSON.stringify({
+            cealin: 'open-login',
+            reason: (cur && cur.reason) || 'default'
+          }));
+          handled = true;
+        }
+      } catch (e3) { handled = false; }
+      if (!handled) {
+        try {
+          var shellMsg = { cealin: 'open-login', reason: (cur && cur.reason) || 'default' };
+          if (w.parent) w.parent.postMessage(shellMsg, '*');
+          w.postMessage(shellMsg, '*');
+        } catch (e4) { /* 忽略 */ }
+      }
+      close();
+      return;
+    }
     var url = loginUrl();
     close();
     try { w.location.href = url; } catch (e2) { /* 忽略 */ }
+  }
+
+  /* 是否运行在客户端外壳内（桌面 CealinDesktop / 安卓 CealinMobile） */
+  function clientShell() {
+    try {
+      if (w.CEALIN_IS_CLIENT) return true;
+    } catch (e) { /* 忽略 */ }
+    try {
+      return /Cealin(Desktop|Mobile)/i.test(String(w.navigator.userAgent || ''));
+    } catch (e2) {
+      return false;
+    }
   }
 
   var lastFocus = null;
