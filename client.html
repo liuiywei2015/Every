@@ -259,7 +259,7 @@
   <main class="main">
     <h1 class="title">Cealin</h1>
     <span class="badge" data-i18n="client.badge">桌面客户端</span>
-    <p class="page-sub" data-i18n="client.sub">已登录，可直接浏览 Cealin</p>
+    <p class="page-sub" id="pageSub" data-i18n="client.sub">已登录，可直接浏览 Cealin</p>
 
     <!-- 当前账号（登录一次，全站免登） -->
     <section class="card">
@@ -271,6 +271,7 @@
         <span class="account-name" id="accountName">—</span>
         <span class="account-id" id="accountId"></span>
       </div>
+      <a class="entry-btn" id="guestLogin" href="account.html" style="display:none;margin-top:12px" data-i18n="client.loginNow">登录</a>
     </section>
 
     <!-- 公告（只读，与网页版同源） -->
@@ -341,5 +342,28 @@
 
 <script src="nav.js"></script>
 <script src="shell.js"></script>
+  <script>
+    /* 游客态：未登录同样可以浏览，点赞/评论等写操作再弹登录 */
+    (function () {
+      function applyGuest() {
+        var id = '';
+        try { id = String(sessionStorage.getItem('cealin_account_id') || ''); } catch (e) { id = ''; }
+        if (id) return;
+        var t = function (k, f) {
+          try { return (window.cealinT && cealinT(k)) || f; } catch (e) { return f; }
+        };
+        var sub = document.getElementById('pageSub');
+        if (sub) sub.textContent = t('client.guestSub', '游客模式：可直接浏览，点赞、评论等操作需要登录');
+        var nm = document.getElementById('accountName');
+        if (nm) nm.textContent = t('client.guestName', '游客');
+        var iid = document.getElementById('accountId');
+        if (iid) iid.textContent = t('client.guestId', '未登录');
+        var btn = document.getElementById('guestLogin');
+        if (btn) btn.style.display = '';
+      }
+      applyGuest();
+      if (window.cealinOnLangChange) { try { cealinOnLangChange(applyGuest); } catch (e) {} }
+    })();
+  </script>
 </body>
 </html>

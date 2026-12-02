@@ -844,6 +844,9 @@
       // POST /api/reports action=submit（targetType=article，目标为当前文章）
       function submitReport() {
         if (!articleId || rpSubmitBtn.disabled) return;
+        if (window.CealinAuth && !window.CealinAuth.require('feedback', {
+          mode: 'fill', sel: '#rpDetail', draft: rpDetail.value || '', id: articleId
+        })) return;
         rpSubmitBtn.disabled = true;
         setRpMsg(cealinT('rp.submitting'), false);
         fetch('/api/reports', {
@@ -932,7 +935,7 @@
 
       function toggleLike() {
         if (!articleId || social.busy) return;
-        if (!(window.CealinAuth && window.CealinAuth.require('like'))) return;
+        if (!(window.CealinAuth && window.CealinAuth.require('like', { mode: 'click', sel: '#likeBtn', id: articleId }))) return;
 
         var want = !social.liked;
         var prevLikes = social.likes;

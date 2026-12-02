@@ -973,6 +973,16 @@
 
       window.doSubmit = function () {
         if (busy) return;
+        if (window.CealinAuth && !window.CealinAuth.logged()) {
+          /* 游客提交：先暂存已填内容，再弹统一登录浮层，登录回跳后自动回填 */
+          try {
+            window.CealinAuth.stash('write', JSON.stringify({
+              title: titleInput.value || '', body: bodyInput.value || '', tags: tags
+            }));
+          } catch (e0) { /* 忽略 */ }
+          window.CealinAuth.require('submit');
+          return;
+        }
         showMsg('');
         var err = validate();
         if (err) { showMsg(err, false); return; }
@@ -1158,6 +1168,25 @@
       refreshCount();
       loadMine();
       if (editId) loadForEdit();
+
+      /* 登录成功后回到本页：回填被登录浮层中断时已填写的草稿 */
+      (function restoreAuthDraft() {
+        if (editId || !window.CealinAuth) return;
+        var raw = '';
+        try { raw = window.CealinAuth.take('write'); } catch (e1) { return; }
+        if (!raw) return;
+        var d = null;
+        try { d = JSON.parse(raw); } catch (e2) { return; }
+        if (!d) return;
+        if (d.title) titleInput.value = d.title;
+        if (d.body) bodyInput.value = d.body;
+        if (d.tags && d.tags.length) {
+          tags = d.tags.slice(0);
+          renderTags();
+        }
+        refreshCount();
+        showMsg(cealinT('wr.draftBack'), true);
+      })();
 
       if (window.cealinOnLangChange) {
         cealinOnLangChange(function () {

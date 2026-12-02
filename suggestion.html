@@ -412,6 +412,15 @@
           return;
         }
 
+        if (window.CealinAuth && !window.CealinAuth.logged()) {
+          /* 游客提交：暂存已填内容，弹统一登录浮层，登录回跳后自动回填 */
+          try {
+            window.CealinAuth.stash('suggestion', JSON.stringify({ name: name, email: email, content: content }));
+          } catch (e0) { /* 忽略 */ }
+          window.CealinAuth.require('feedback', { mode: 'fill', sel: '#sugContent', draft: content });
+          return;
+        }
+
         btn.disabled = true;
         msgEl.textContent = cealinT('sug.msg.sending');
         msgEl.classList.remove('ok');
@@ -452,6 +461,23 @@
           countEl.textContent = cealinT('sug.count', { n: input.value.length });
         });
       }
+
+      /* 登录成功后回到本页：回填被登录浮层中断时已填写的内容 */
+      (function restoreAuthDraft() {
+        if (!window.CealinAuth) return;
+        var raw = '';
+        try { raw = window.CealinAuth.take('suggestion'); } catch (e1) { return; }
+        if (!raw) return;
+        var d = null;
+        try { d = JSON.parse(raw); } catch (e2) { return; }
+        if (!d) return;
+        if (d.name) document.getElementById('sugName').value = d.name;
+        if (d.email) document.getElementById('sugEmail').value = d.email;
+        if (d.content) input.value = d.content;
+        countEl.textContent = cealinT('sug.count', { n: input.value.length });
+        msgEl.textContent = cealinT('sug.draftBack');
+        msgEl.classList.add('ok');
+      })();
     })();
   </script>
 

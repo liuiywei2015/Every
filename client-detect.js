@@ -8,7 +8,7 @@
  *
  * 识别依据（任一命中即为客户端）：
  *  a. sessionStorage.cealin_client === '1'（客户端 webview-preload 文档创建阶段写入）
- *  b. navigator.userAgent 含 CealinDesktop（客户端 webview 追加的 UA 标识，兜底）
+ *  b. navigator.userAgent 含 CealinDesktop / CealinMobile（客户端 webview 追加的 UA 标识，兜底）
  */
 (function (w, d) {
   'use strict';
@@ -24,7 +24,7 @@
 
   if (!isClient) {
     try {
-      isClient = /CealinDesktop/i.test(String(navigator.userAgent || ''));
+      isClient = /Cealin(Desktop|Mobile)/i.test(String(navigator.userAgent || ''));
     } catch (e) {
       isClient = false;
     }
