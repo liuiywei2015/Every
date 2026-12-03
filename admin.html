@@ -823,6 +823,47 @@
 </style>
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
+  <script>
+    /* 游客态统一鉴权：管理端不做启动登录墙，页面照常可浏览；
+       一旦发起管理写操作（公告保存、文章/评论/举报审核、封禁、删除、授权等），
+       原地请求管理员登录（桌面管理端由外壳弹出登录浮层），不跳走、不丢失当前浏览位置。 */
+    (function () {
+      function signedIn() {
+        try {
+          return sessionStorage.getItem('cealin_admin') === '1' && !!sessionStorage.getItem('cealin_admin_pwd');
+        } catch (e) {
+          return false;
+        }
+      }
+      var READ_ACTIONS = { list: 1, stats: 1, search: 1, detail: 1 };
+      var READ_REVIEW_OPS = { listing: 1, all: 1, cmtPending: 1 };
+      function isWriteReq(body) {
+        if (typeof body !== 'string' || body.charAt(0) !== '{') return false;
+        var payload;
+        try { payload = JSON.parse(body); } catch (e) { return false; }
+        if (!payload || !Object.prototype.hasOwnProperty.call(payload, 'password')) return false;
+        var act = String(payload.action || '');
+        var op = String(payload.op || '');
+        if (READ_ACTIONS[act]) return false;
+        if (act === 'review' && READ_REVIEW_OPS[op]) return false;
+        return true;
+      }
+      function askLogin() {
+        try { window.postMessage({ cealin: 'open-login', reason: 'admin' }, '*'); } catch (e) {}
+      }
+      var nativeFetch = window.fetch;
+      if (typeof nativeFetch !== 'function') return;
+      window.fetch = function (input, init) {
+        try {
+          if (!signedIn()) {
+            var opt = init || (input && typeof input === 'object' ? input : null);
+            if (opt && isWriteReq(opt.body)) askLogin();
+          }
+        } catch (e) {}
+        return nativeFetch.apply(this, arguments);
+      };
+    })();
+  </script>
 <link rel="stylesheet" href="ui.css">
 <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
