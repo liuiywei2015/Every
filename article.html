@@ -231,6 +231,30 @@
   }
   .art-body a:hover { color: var(--gold); }
 
+  /* 图文混排：文字段与图片段交错排列，顺序即作者排布顺序 */
+  .art-body.art-flow .flow-text + .flow-text { margin-top: 14px; }
+  .art-body.art-flow .flow-text { white-space: pre-wrap; }
+  .art-body.art-flow .flow-img {
+    margin: 20px 0;
+    padding: 0;
+  }
+  .art-body.art-flow .flow-img img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.2);
+    cursor: zoom-in;
+  }
+  .art-body.art-flow .flow-img:first-child { margin-top: 4px; }
+  .art-body.art-flow .flow-img:last-child { margin-bottom: 4px; }
+
+  @media (max-width: 560px) {
+    .art-body.art-flow .flow-img { margin: 16px 0; }
+    .art-body.art-flow .flow-img img { border-radius: 10px; }
+  }
+
   /* ========== 图片画廊 ========== */
   .sec-title {
     margin: 30px 0 14px;
@@ -703,11 +727,50 @@
         artTags.innerHTML = tagHtml;
         artTags.style.display = tagHtml ? 'flex' : 'none';
 
-        artBody.innerHTML = renderBody(article.body || '');
-
-        // 图片画廊
+        // 图文混排：有块结构时按作者排布顺序逐块渲染（文字 / 图片交错）
         var images = Array.isArray(article.images) ? article.images : [];
-        if (images.length) {
+        var blocks = Array.isArray(article.blocks) ? article.blocks : [];
+        var imgMeta = {};
+        for (var bi = 0; bi < images.length; bi++) {
+          if (images[bi] && images[bi].assetId) imgMeta[images[bi].assetId] = images[bi];
+        }
+        var flowHtml = '';
+        for (var fi = 0; fi < blocks.length; fi++) {
+          var bb = blocks[fi] || {};
+          if (bb.type === 'image') {
+            var meta = imgMeta[bb.assetId];
+            if (!meta) continue;
+            var fsrc = assetUrl(article.id, meta.assetId);
+            flowHtml += '<figure class="flow-img" data-src="' + esc(fsrc) + '"><img src="' + esc(fsrc)
+              + '" alt="' + esc(meta.name || '') + '" loading="lazy"></figure>';
+          } else {
+            var t = String(bb.text || '');
+            if (!t) continue;
+            flowHtml += '<div class="flow-text">' + renderBody(t) + '</div>';
+          }
+        }
+        if (flowHtml) {
+          artBody.innerHTML = flowHtml;
+          artBody.classList.add('art-flow');
+          // 图片已内联在正文中，正文下方不再重复画廊
+          gallerySec.style.display = 'none';
+          gallery.innerHTML = '';
+        } else if (String(article.body || '').replace(/\s/g, '')) {
+          // 历史文章（无块结构）：按原纯文本正文渲染，图片走下方画廊
+          artBody.classList.remove('art-flow');
+          artBody.innerHTML = renderBody(String(article.body || ''));
+          if (images.length) {
+            var lgHtml = '';
+            for (var lk = 0; lk < images.length; lk++) {
+              var lsrc = assetUrl(article.id, images[lk].assetId);
+              lgHtml += '<figure data-src="' + esc(lsrc) + '"><img src="' + esc(lsrc) + '" alt="' + esc(images[lk].name || '') + '" loading="lazy"></figure>';
+            }
+            gallery.innerHTML = lgHtml;
+            gallerySec.style.display = 'block';
+          } else {
+            gallerySec.style.display = 'none';
+          }
+        } else if (images.length) {
           var gHtml = '';
           for (var k = 0; k < images.length; k++) {
             var src = assetUrl(article.id, images[k].assetId);
@@ -802,6 +865,17 @@
       }
 
       // ---------- 灯箱 ----------
+      // 图文混排的正文图片同样支持点击放大
+      artBody.addEventListener('click', function (ev) {
+        var node = ev.target;
+        while (node && node !== artBody && node.tagName !== 'FIGURE') node = node.parentNode;
+        if (!node || node === artBody) return;
+        var src = node.getAttribute('data-src');
+        if (!src) return;
+        lightboxImg.src = src;
+        lightbox.className = 'lightbox open';
+      });
+
       gallery.addEventListener('click', function (ev) {
         var node = ev.target;
         while (node && node !== gallery && node.tagName !== 'FIGURE') node = node.parentNode;

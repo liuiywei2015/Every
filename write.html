@@ -295,6 +295,90 @@
   .u-btn:hover:not(:disabled) { color: var(--fg); border-color: var(--gold); background: rgba(200, 169, 110, 0.1); }
   .u-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+  /* ========== 图文混排块编辑器 ========== */
+  .block-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .blk {
+    position: relative;
+    border: 1px solid rgba(var(--line-rgb), 0.12);
+    border-radius: 12px;
+    background: rgba(var(--line-rgb), 0.04);
+    padding: 6px 10px 6px;
+    transition: border-color 0.25s ease, background 0.25s ease;
+  }
+  .blk-text:focus-within {
+    border-color: rgba(200, 169, 110, 0.6);
+    background: rgba(var(--line-rgb), 0.08);
+  }
+  .blk-area {
+    display: block;
+    width: 100%;
+    min-height: 58px;
+    padding: 6px 2px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+    font-size: 14px;
+    line-height: 1.8;
+    font-family: inherit;
+    outline: none;
+    resize: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .blk-area::placeholder { color: var(--muted); }
+  .blk-img { padding: 8px; }
+  .blk-img img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    max-height: 340px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.28);
+  }
+  .blk-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .blk-img .blk-bar { justify-content: flex-end; }
+  .blk-btn {
+    border: 1px solid rgba(var(--line-rgb), 0.18);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  }
+  .blk-btn:hover {
+    color: var(--fg);
+    border-color: var(--gold);
+    background: rgba(200, 169, 110, 0.1);
+  }
+  .blk-btn.del:hover {
+    color: #e8948a;
+    border-color: rgba(214, 120, 110, 0.6);
+    background: rgba(214, 120, 110, 0.1);
+  }
+  .block-tools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .block-tools .hint { flex: 1; min-width: 180px; line-height: 1.5; }
+
   .img-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
@@ -523,13 +607,20 @@
         <div class="chip-list" id="tagList"></div>
       </div>
 
-      <!-- 正文 -->
+      <!-- 正文：图文混排块编辑器（文字段 / 图片段独立排布，顺序即展示顺序） -->
       <div class="field">
-        <label class="field-label" for="bodyInput">
+        <div class="field-label">
           <span data-i18n="wr.bodyLabel">正文</span>
           <span class="hint" id="countHint">0 / 20000</span>
-        </label>
-        <textarea id="bodyInput" class="textarea" maxlength="20000" placeholder="10-20000 字，支持换行与链接" data-i18n-ph="wr.bodyPh"></textarea>
+        </div>
+        <div class="block-editor" id="blockEditor"></div>
+        <div class="block-tools">
+          <button type="button" class="u-btn" onclick="addTextBlock()" data-i18n="wr.addText">+ 文字段落</button>
+          <button type="button" class="u-btn" onclick="insertImageAtCursor()" data-i18n="wr.insertImg">+ 在光标处插入图片</button>
+          <span class="hint" data-i18n="wr.mixHint">图片插到光标位置，每张图后自动留出空段落；上移 / 下移调整顺序</span>
+          <input id="imgInput" type="file" accept="image/*" multiple style="display:none;">
+          <input id="replaceInput" type="file" accept="image/*" style="display:none;">
+        </div>
       </div>
 
       <!-- 相关链接 -->
@@ -541,19 +632,6 @@
         <div class="file-rows" id="linkList"></div>
         <div>
           <button type="button" class="u-btn" onclick="addLinkRow()" data-i18n="wr.addLink">+ 添加链接</button>
-        </div>
-      </div>
-
-      <!-- 图片 -->
-      <div class="field">
-        <div class="field-label">
-          <span data-i18n="wr.imagesLabel">图片</span>
-          <span class="hint" data-i18n="wr.imagesHint">最多 6 张，自动压缩到 300KB 内</span>
-        </div>
-        <div class="img-grid" id="imgGrid"></div>
-        <div>
-          <button type="button" class="u-btn" id="pickImgBtn" onclick="document.getElementById('imgInput').click()" data-i18n="wr.chooseImages">+ 选择图片</button>
-          <input id="imgInput" type="file" accept="image/*" multiple style="display:none;">
         </div>
       </div>
 
@@ -611,23 +689,22 @@
       var draft = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
       var tags = [];
-      var images = [];   // { assetId, name, size, preview }
-      var files = [];    // { assetId, name, size }
+            var files = [];    // { assetId, name, size }
       var uploaded = false;
       var busy = false;
 
       var titleInput = document.getElementById('titleInput');
       var tagInput = document.getElementById('tagInput');
-      var bodyInput = document.getElementById('bodyInput');
-      var tagList = document.getElementById('tagList');
+            var tagList = document.getElementById('tagList');
       var linkList = document.getElementById('linkList');
-      var imgGrid = document.getElementById('imgGrid');
-      var fileRows = document.getElementById('fileRows');
+            var fileRows = document.getElementById('fileRows');
       var formMsg = document.getElementById('formMsg');
       var submitBtn = document.getElementById('submitBtn');
       var countHint = document.getElementById('countHint');
       var uploadHint = document.getElementById('uploadHint');
       var imgInput = document.getElementById('imgInput');
+var replaceInput = document.getElementById('replaceInput');
+var blockEditor = document.getElementById('blockEditor');
       var fileInput = document.getElementById('fileInput');
 
       function esc(s) {
@@ -734,30 +811,239 @@
         return out;
       }
 
-      // ---------- 图片（canvas 压缩） ----------
-      function renderImages() {
-        var html = '';
-        for (var i = 0; i < images.length; i++) {
-          html += '<div class="img-cell"><img src="' + esc(images[i].preview || '') + '" alt="">'
-            + '<button type="button" class="cell-del" data-idx="' + i + '">×</button></div>';
+      // ---------- 图文混排块（文字段 / 图片段，顺序即展示顺序） ----------
+      // blocks: { type:'text', text } | { type:'image', assetId, name, size, preview }
+      var blocks = [];
+      var pendingImageAt = -1;   // 待插入图片的下标
+      var replaceTarget = -1;    // 待替换图片块的序号
+
+      function textAll() {
+        var parts = [];
+        for (var i = 0; i < blocks.length; i++) {
+          if (blocks[i].type === 'text') parts.push(blocks[i].text || '');
         }
-        imgGrid.innerHTML = html;
+        return parts.join('\n\n');
       }
 
-      imgGrid.addEventListener('click', function (ev) {
-        var idx = ev.target.getAttribute && ev.target.getAttribute('data-idx');
-        if (idx === null || idx === undefined) return;
-        images.splice(parseInt(idx, 10), 1);
-        renderImages();
-      });
+      function textLen() {
+        var n = 0;
+        for (var i = 0; i < blocks.length; i++) {
+          if (blocks[i].type === 'text') n += (blocks[i].text || '').length;
+        }
+        return n;
+      }
+
+      function imgBlocks() {
+        var out = [];
+        for (var i = 0; i < blocks.length; i++) {
+          if (blocks[i].type === 'image') out.push(blocks[i]);
+        }
+        return out;
+      }
 
       function imgBytesSum() {
-        var total = 0;
-        for (var i = 0; i < images.length; i++) total += images[i].size || 0;
+        var list = imgBlocks(), total = 0;
+        for (var i = 0; i < list.length; i++) total += list[i].size || 0;
         return total;
       }
 
-      // 压缩到宽 ≤1200、单张 ≤300KB：先降质量，质量到底后再缩尺寸
+      // 保证首个块是文字段，末尾块是文字段（便于继续书写）
+      function normalizeBlocks() {
+        if (!blocks.length || blocks[0].type !== 'text') blocks.unshift({ type: 'text', text: '' });
+        if (blocks[blocks.length - 1].type !== 'text') blocks.push({ type: 'text', text: '' });
+      }
+
+      // 历史纯文本文章 -> 块：按段落拆分，原图片追加在正文之后
+      function splitParagraphs(text) {
+        var raw = String(text || '').replace(/\r\n/g, '\n');
+        var segs = raw.split(/\n+/);
+        var out = [];
+        for (var i = 0; i < segs.length; i++) {
+          var seg = segs[i].replace(/^\s+|\s+$/g, '');
+          if (seg) out.push({ type: 'text', text: seg });
+        }
+        return out.length ? out : [{ type: 'text', text: '' }];
+      }
+
+      function blocksFromArticle(a, imgMeta, imgOrder) {
+        var src = (a && Array.isArray(a.blocks)) ? a.blocks : [];
+        var out = [];
+        for (var i = 0; i < src.length; i++) {
+          var b = src[i] || {};
+          if (b.type === 'image') {
+            var meta = imgMeta[b.assetId];
+            if (!meta) continue;
+            out.push({ type: 'image', assetId: meta.assetId, name: meta.name, size: meta.size, preview: meta.preview });
+          } else {
+            out.push({ type: 'text', text: b.text || '' });
+          }
+        }
+        if (!out.length) {
+          out = splitParagraphs((a && a.body) || '');
+          for (var k = 0; k < imgOrder.length; k++) {
+            var m = imgMeta[imgOrder[k]];
+            if (m) out.push({ type: 'image', assetId: m.assetId, name: m.name, size: m.size, preview: m.preview });
+          }
+        }
+        return out.length ? out : [{ type: 'text', text: '' }];
+      }
+
+      function renderBlocks() {
+        normalizeBlocks();
+        var html = '';
+        for (var i = 0; i < blocks.length; i++) {
+          var b = blocks[i];
+          var bar = '<div class="blk-bar">';
+          if (b.type === 'image') {
+            html += '<div class="blk blk-img" data-blk="' + i + '">'
+              + '<img src="' + esc(b.preview || '') + '" alt="">'
+              + bar
+              + '<button type="button" class="blk-btn" data-act="up" data-i="' + i + '">↑</button>'
+              + '<button type="button" class="blk-btn" data-act="down" data-i="' + i + '">↓</button>'
+              + '<button type="button" class="blk-btn" data-act="replace" data-i="' + i + '">' + esc(cealinT('wr.blkReplace')) + '</button>'
+              + '<button type="button" class="blk-btn del" data-act="del" data-i="' + i + '">' + esc(cealinT('wr.blkDel')) + '</button>'
+              + '</div></div>';
+          } else {
+            html += '<div class="blk blk-text" data-blk="' + i + '">'
+              + '<textarea class="blk-area" data-i="' + i + '" rows="2" maxlength="20000" placeholder="'
+              + esc(cealinT('wr.blkPh')) + '">' + esc(b.text || '') + '</textarea>'
+              + bar
+              + '<button type="button" class="blk-btn" data-act="imghere" data-i="' + i + '">' + esc(cealinT('wr.blkImg')) + '</button>'
+              + '<button type="button" class="blk-btn" data-act="up" data-i="' + i + '">↑</button>'
+              + '<button type="button" class="blk-btn" data-act="down" data-i="' + i + '">↓</button>'
+              + '<button type="button" class="blk-btn del" data-act="del" data-i="' + i + '">' + esc(cealinT('wr.blkDel')) + '</button>'
+              + '</div></div>';
+          }
+        }
+        blockEditor.innerHTML = html;
+        autoGrowAll();
+        refreshCount();
+      }
+
+      function autoGrow(ta) {
+        if (!ta) return;
+        ta.style.height = 'auto';
+        ta.style.height = Math.max(56, ta.scrollHeight + 2) + 'px';
+      }
+
+      function autoGrowAll() {
+        var list = blockEditor.querySelectorAll('.blk-area');
+        for (var i = 0; i < list.length; i++) autoGrow(list[i]);
+      }
+
+      function focusTextAt(idx) {
+        var list = blockEditor.querySelectorAll('.blk-area');
+        var want = -1;
+        for (var i = 0; i < list.length; i++) {
+          var n = parseInt(list[i].getAttribute('data-i'), 10);
+          if (n >= idx) { want = n; break; }
+        }
+        if (want < 0 && list.length) want = parseInt(list[list.length - 1].getAttribute('data-i'), 10);
+        for (var k = 0; k < list.length; k++) {
+          if (parseInt(list[k].getAttribute('data-i'), 10) === want) {
+            list[k].focus();
+            try { list[k].setSelectionRange(0, 0); } catch (e) { /* 忽略 */ }
+            return;
+          }
+        }
+      }
+
+      function activeArea() {
+        var el = document.activeElement;
+        if (el && el.classList && el.classList.contains('blk-area')) return el;
+        return null;
+      }
+
+      window.addTextBlock = function () {
+        blocks.push({ type: 'text', text: '' });
+        renderBlocks();
+        focusTextAt(blocks.length - 1);
+      };
+
+      // 在光标处插入图片：光标前的文字留在原块，光标后的文字另起一块，图片插在两者之间
+      window.insertImageAtCursor = function () {
+        var ta = activeArea();
+        if (ta) {
+          var i = parseInt(ta.getAttribute('data-i'), 10);
+          var pos = (typeof ta.selectionStart === 'number') ? ta.selectionStart : (blocks[i].text || '').length;
+          var val = ta.value || '';
+          var before = val.slice(0, pos);
+          var after = val.slice(pos);
+          blocks[i].text = before;
+          blocks.splice(i + 1, 0, { type: 'text', text: after });
+          pendingImageAt = i + 1;
+          renderBlocks();
+        } else {
+          if (!blocks.length || blocks[blocks.length - 1].type !== 'text') blocks.push({ type: 'text', text: '' });
+          pendingImageAt = blocks.length;
+        }
+        imgInput.click();
+      };
+
+      function insertImageAfterText(i) {
+        var ta = blockEditor.querySelector('.blk-area[data-i="' + i + '"]');
+        if (ta && ta === document.activeElement) {
+          var pos = (typeof ta.selectionStart === 'number') ? ta.selectionStart : (blocks[i].text || '').length;
+          var val = ta.value || '';
+          blocks[i].text = val.slice(0, pos);
+          blocks.splice(i + 1, 0, { type: 'text', text: val.slice(pos) });
+          pendingImageAt = i + 1;
+          renderBlocks();
+        } else {
+          pendingImageAt = i + 1;
+        }
+        imgInput.click();
+      }
+
+      window.moveBlock = function (i, dir) {
+        var j = i + dir;
+        if (j < 0 || j >= blocks.length) return;
+        var tmp = blocks[i];
+        blocks[i] = blocks[j];
+        blocks[j] = tmp;
+        renderBlocks();
+      };
+
+      window.deleteBlock = function (i) {
+        if (i < 0 || i >= blocks.length) return;
+        blocks.splice(i, 1);
+        renderBlocks();
+      };
+
+      blockEditor.addEventListener('input', function (ev) {
+        var ta = ev.target;
+        if (!ta || !ta.classList || !ta.classList.contains('blk-area')) return;
+        var i = parseInt(ta.getAttribute('data-i'), 10);
+        if (!blocks[i]) return;
+        blocks[i].text = ta.value;
+        autoGrow(ta);
+        refreshCount();
+      });
+
+      blockEditor.addEventListener('focusin', function (ev) {
+        var ta = ev.target;
+        if (!ta || !ta.classList || !ta.classList.contains('blk-area')) return;
+        var i = parseInt(ta.getAttribute('data-i'), 10);
+        if (i === pendingImageAt) pendingImageAt = -1;
+      });
+
+      blockEditor.addEventListener('click', function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== blockEditor && !(btn.getAttribute && btn.getAttribute('data-act'))) btn = btn.parentNode;
+        if (!btn || btn === blockEditor) return;
+        var act = btn.getAttribute('data-act');
+        var i = parseInt(btn.getAttribute('data-i'), 10);
+        if (act === 'up') { window.moveBlock(i, -1); return; }
+        if (act === 'down') { window.moveBlock(i, 1); return; }
+        if (act === 'del') { window.deleteBlock(i); return; }
+        if (act === 'imghere') { insertImageAfterText(i); return; }
+        if (act === 'replace') {
+          replaceTarget = i;
+          replaceInput.click();
+        }
+      });
+
+      // 图片压缩：宽 ≤1200、单张 ≤300KB（先降质量，质量到底后再缩尺寸）
       function compressImage(file, done, fail) {
         var reader = new FileReader();
         reader.onerror = function () { fail(cealinT('wr.errImgRead')); };
@@ -833,30 +1119,32 @@
           .catch(function () { fail(cealinT('wr.errNet')); });
       }
 
-      imgInput.addEventListener('change', function () {
-        var picked = [];
-        for (var i = 0; i < imgInput.files.length; i++) picked.push(imgInput.files[i]);
-        imgInput.value = '';
-        if (!picked.length) return;
-        if (images.length + picked.length > IMG_MAX_COUNT) {
+      // 批量上传并按目标位置插入图片块；每张图片后补一个空文字段便于继续书写
+      function uploadImages(list, at) {
+        list = list || [];
+        var budget = IMG_MAX_COUNT - imgBlocks().length;
+        if (list.length > budget) {
           showMsg(cealinT('wr.errImgMax'), false);
-          picked = picked.slice(0, IMG_MAX_COUNT - images.length);
-          if (!picked.length) return;
+          list = list.slice(0, budget);
         }
+        if (!list.length) return;
         var idx = 0;
+        var pos = Math.max(0, Math.min(at, blocks.length));
         uploadHint.textContent = cealinT('wr.compressing');
         (function next() {
-          if (idx >= picked.length) {
+          if (idx >= list.length) {
             uploadHint.textContent = '';
             showMsg('');
+            renderBlocks();
+            focusTextAt(pos);
             return;
           }
-          var file = picked[idx++];
+          var file = list[idx++];
           compressImage(file, function (res) {
             if (imgBytesSum() + res.size > IMG_TOTAL_BYTES) {
               showMsg(cealinT('wr.errImgTotal'), false);
               uploadHint.textContent = '';
-              renderImages();
+              renderBlocks();
               return;
             }
             uploadHint.textContent = cealinT('wr.uploading');
@@ -864,13 +1152,21 @@
               action: 'uploadAsset', draft: draft, kind: 'image',
               name: file.name, type: res.type, size: res.size, data: res.data
             }, function (data) {
-              images.push({ assetId: data.assetId, name: data.name, size: data.size, preview: res.preview });
-              renderImages();
-              uploadHint.textContent = '';
+              blocks.splice(pos, 0, {
+                type: 'image', assetId: data.assetId, name: data.name,
+                size: data.size, preview: res.preview
+              });
+              // 图片之后保证有一个文字段落，便于继续书写；连选多图时依次排在同一位置
+              pos = pos + 1;
+              if (!blocks[pos] || blocks[pos].type !== 'text') {
+                blocks.splice(pos, 0, { type: 'text', text: '' });
+              }
+              renderBlocks();
               next();
             }, function (msg) {
               uploadHint.textContent = '';
               showMsg(msg, false);
+              renderBlocks();
             });
           }, function (msg) {
             uploadHint.textContent = '';
@@ -878,6 +1174,52 @@
             next();
           });
         })();
+      }
+
+      imgInput.addEventListener('change', function () {
+        var picked = [];
+        for (var i = 0; i < imgInput.files.length; i++) picked.push(imgInput.files[i]);
+        imgInput.value = '';
+        if (!picked.length) { pendingImageAt = -1; return; }
+        var at = pendingImageAt >= 0 ? pendingImageAt : blocks.length;
+        pendingImageAt = -1;
+        uploadImages(picked, at);
+      });
+
+      replaceInput.addEventListener('change', function () {
+        var file = replaceInput.files && replaceInput.files[0];
+        replaceInput.value = '';
+        var i = replaceTarget;
+        replaceTarget = -1;
+        if (!file || i < 0 || !blocks[i]) return;
+        uploadHint.textContent = cealinT('wr.compressing');
+        compressImage(file, function (res) {
+          var oldSize = blocks[i].size || 0;
+          if (imgBytesSum() - oldSize + res.size > IMG_TOTAL_BYTES) {
+            showMsg(cealinT('wr.errImgTotal'), false);
+            uploadHint.textContent = '';
+            return;
+          }
+          uploadHint.textContent = cealinT('wr.uploading');
+          postAsset({
+            action: 'uploadAsset', draft: draft, kind: 'image',
+            name: file.name, type: res.type, size: res.size, data: res.data
+          }, function (data) {
+            blocks[i] = {
+              type: 'image', assetId: data.assetId, name: data.name,
+              size: data.size, preview: res.preview
+            };
+            uploadHint.textContent = '';
+            showMsg('');
+            renderBlocks();
+          }, function (msg) {
+            uploadHint.textContent = '';
+            showMsg(msg, false);
+          });
+        }, function (msg) {
+          uploadHint.textContent = '';
+          showMsg(msg, false);
+        });
       });
 
       // ---------- 附件 ----------
@@ -944,22 +1286,22 @@
 
       // ---------- 字数统计 ----------
       function refreshCount() {
-        var n = (bodyInput.value || '').length;
+        var n = textLen();
         countHint.textContent = n + ' / ' + BODY_MAX;
         countHint.style.color = (n > BODY_MAX) ? '#e8948a' : '';
       }
-      bodyInput.addEventListener('input', refreshCount);
 
       // ---------- 提交 ----------
       function validate() {
         var title = (titleInput.value || '').replace(/^\s+|\s+$/g, '');
-        var body = (bodyInput.value || '').replace(/^\s+|\s+$/g, '');
+        var body = textAll().replace(/^\s+|\s+$/g, '');
         if (title.length < TITLE_MIN || title.length > TITLE_MAX) {
           titleInput.focus();
           return cealinT('wr.errTitle');
         }
         if (body.length < BODY_MIN || body.length > BODY_MAX) {
-          bodyInput.focus();
+          var firstArea = blockEditor.querySelector('.blk-area');
+          if (firstArea) firstArea.focus();
           return cealinT('wr.errBody');
         }
         if (tags.length > TAG_MAX) return cealinT('wr.errTagMax');
@@ -977,7 +1319,10 @@
           /* 游客提交：先暂存已填内容，再弹统一登录浮层，登录回跳后自动回填 */
           try {
             window.CealinAuth.stash('write', JSON.stringify({
-              title: titleInput.value || '', body: bodyInput.value || '', tags: tags
+              title: titleInput.value || '', body: textAll(), tags: tags,
+              blocks: blocks.map(function (b) {
+                return b.type === 'image' ? { type: 'image', assetId: b.assetId } : { type: 'text', text: b.text || '' };
+              })
             }));
           } catch (e0) { /* 忽略 */ }
           window.CealinAuth.require('submit');
@@ -993,10 +1338,13 @@
           action: 'submit',
           authorId: authorId,
           title: (titleInput.value || '').replace(/^\s+|\s+$/g, ''),
-          body: (bodyInput.value || '').replace(/^\s+|\s+$/g, ''),
+          body: textAll().replace(/^\s+|\s+$/g, ''),
+          blocks: blocks.map(function (b) {
+            return b.type === 'image' ? { type: 'image', assetId: b.assetId } : { type: 'text', text: b.text || '' };
+          }),
           tags: tags,
           links: linkValues,
-          images: images.map(function (it) { return it.assetId; }),
+          images: imgBlocks().map(function (it) { return it.assetId; }),
           files: files.map(function (it) { return it.assetId; }),
           draft: draft
         };
@@ -1134,13 +1482,17 @@
               return;
             }
             titleInput.value = a.title || '';
-            bodyInput.value = a.body || '';
-            refreshCount();
             tags = Array.isArray(a.tags) ? a.tags.slice() : [];
             renderTags();
             renderLinks(Array.isArray(a.links) ? a.links : []);
-            images = (Array.isArray(a.images) ? a.images : []).map(function (it) {
-              return {
+            var imgMeta = {};
+            var imgOrder = [];
+            var storedImgs = Array.isArray(a.images) ? a.images : [];
+            for (var q = 0; q < storedImgs.length; q++) {
+              var it = storedImgs[q];
+              if (!it || !it.assetId) continue;
+              imgOrder.push(it.assetId);
+              imgMeta[it.assetId] = {
                 assetId: it.assetId,
                 name: it.name,
                 size: it.size,
@@ -1148,8 +1500,9 @@
                   + '&assetId=' + encodeURIComponent(it.assetId)
                   + '&authorId=' + encodeURIComponent(authorId)
               };
-            });
-            renderImages();
+            }
+            blocks = blocksFromArticle(a, imgMeta, imgOrder);
+            renderBlocks();
             files = (Array.isArray(a.files) ? a.files : []).map(function (it) {
               return { assetId: it.assetId, name: it.name, size: it.size };
             });
@@ -1163,7 +1516,8 @@
       // ---------- 初始化 ----------
       renderTags();
       renderLinks(['']);
-      renderImages();
+      blocks = [{ type: 'text', text: '' }];
+      renderBlocks();
       renderFiles();
       refreshCount();
       loadMine();
@@ -1179,7 +1533,19 @@
         try { d = JSON.parse(raw); } catch (e2) { return; }
         if (!d) return;
         if (d.title) titleInput.value = d.title;
-        if (d.body) bodyInput.value = d.body;
+        if (Array.isArray(d.blocks) && d.blocks.length) {
+          /* 图文混排草稿：优先还原块结构，图片未能保留时退化为纯文本 */
+          var keep = [];
+          for (var z = 0; z < d.blocks.length; z++) {
+            var bb = d.blocks[z];
+            if (bb && bb.type === 'text') keep.push({ type: 'text', text: bb.text || '' });
+          }
+          if (keep.length) blocks = keep;
+          renderBlocks();
+        } else if (d.body) {
+          blocks = splitParagraphs(d.body);
+          renderBlocks();
+        }
         if (d.tags && d.tags.length) {
           tags = d.tags.slice(0);
           renderTags();

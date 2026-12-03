@@ -124,8 +124,33 @@
     var files = Array.isArray(article.files) ? article.files : [];
     var i, it, type, name;
 
-    for (i = 0; i < images.length; i++) {
-      it = images[i] || {};
+    /* 图文混排：优先按块结构中的图片顺序排布，保证封面与正文首图一致 */
+    var ordered = [];
+    var blocks = Array.isArray(article.blocks) ? article.blocks : [];
+    if (blocks.length) {
+      var byId = {};
+      for (i = 0; i < images.length; i++) {
+        var cand = images[i] || {};
+        if (cand.assetId) byId[cand.assetId] = cand;
+      }
+      for (i = 0; i < blocks.length; i++) {
+        var blk = blocks[i] || {};
+        if (blk.type !== 'image' || !blk.assetId) continue;
+        if (byId[blk.assetId]) {
+          ordered.push(byId[blk.assetId]);
+          delete byId[blk.assetId];
+        }
+      }
+      for (i = 0; i < images.length; i++) {
+        var rest = images[i] || {};
+        if (rest.assetId && byId[rest.assetId]) ordered.push(rest);
+      }
+    } else {
+      ordered = images;
+    }
+
+    for (i = 0; i < ordered.length; i++) {
+      it = ordered[i] || {};
       if (!it.assetId) continue;
       var src = assetUrl(article.id, it.assetId, article.status);
       out.images.push({ url: src, name: it.name || '' });

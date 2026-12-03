@@ -50,6 +50,7 @@ const LINK_MAX_LEN = 500;
 const IMAGE_MAX_COUNT = 6;
 const FILE_MAX_COUNT = 3;
 const REASON_MAX_LEN = 200;
+const BLOCK_MAX_COUNT = 80;   // 图文混排块上限（文字段与图片段各算一块）
 
 // 体积约束（字节）
 const IMG_MAX_BYTES = 300 * 1024;
@@ -208,7 +209,13 @@ async function lookupAuthor(env, authorId) {
 }
 
 function makeSummary(article) {
-  const body = str(article.body).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  // 图文混排：摘要只取第一段文字块，避免图片穿插后摘要从中间截断
+  const blocks0 = Array.isArray(article.blocks) ? article.blocks : [];
+  let firstText = '';
+  for (const b of blocks0) {
+    if (b && b.type === 'text') { firstText = str(b.text); break; }
+  }
+  const body = (firstText || str(article.body)).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
   const summary = body.length > 80 ? body.slice(0, 80) + '…' : body;
   const tags = Array.isArray(article.tags) ? article.tags : [];
   const kw = (str(article.title) + ' ' + str(article.body) + ' ' + tags.join(' ')).toLowerCase().slice(0, 400);
@@ -271,6 +278,45 @@ function pickAssetIds(v) {
   for (const raw of v) {
     const id = trimStr(raw);
     if (id && out.indexOf(id) < 0) out.push(id);
+  }
+  return out;
+}
+
+// 图文混排块：按作者排布顺序保存 [{ type:'text', text }] / [{ type:'image', assetId }]
+// 图片块的 assetId 必须落在本次提交的图片清单内，否则丢弃（防止引用未上传资源）
+function pickBlocks(v, imageIds) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  for (const raw of v) {
+    if (!raw || typeof raw !== 'object') continue;
+    if (raw.type === 'image') {
+      const aid = trimStr(raw.assetId);
+      if (!aid || imageIds.indexOf(aid) < 0) continue;
+      out.push({ type: 'image', assetId: aid });
+    } else {
+      const text = str(raw.text).replace(/\r\n/g, '\n').replace(/^\s+|\s+$/g, '');
+      if (!text) continue;
+      out.push({ type: 'text', text: text });
+    }
+    if (out.length >= BLOCK_MAX_COUNT) break;
+  }
+  return out;
+}
+
+// 由块结构还原纯文本正文：AI 审核、摘要、站内搜索仍按纯文本处理
+function blocksToText(blocks) {
+  const parts = [];
+  for (const b of blocks) {
+    if (b && b.type === 'text') parts.push(b.text);
+  }
+  return parts.join('\n\n');
+}
+
+// 块内的图片顺序即展示顺序：据此重排 images 参数，保证老逻辑（封面/张数）与块一致
+function blockImageIds(blocks) {
+  const out = [];
+  for (const b of blocks) {
+    if (b && b.type === 'image' && out.indexOf(b.assetId) < 0) out.push(b.assetId);
   }
   return out;
 }
@@ -590,7 +636,13 @@ async function handleSubmit(env, body) {
   if (!authorName) return fail(401, '账号不存在或已失效，请重新登录', 'bad_account');
 
   const title = trimStr(body.title);
-  const bodyText = str(body.body).replace(/^\s+|\s+$/g, '');
+
+  // 图文混排：块级内容优先（新编辑器），无块时退回纯文本正文（旧客户端 / 历史文章编辑）
+  const incomingImages = pickAssetIds(body.images);
+  const hasBlocks = Array.isArray(body.blocks) && body.blocks.length > 0;
+  const blocks = hasBlocks ? pickBlocks(body.blocks, incomingImages) : [];
+  const bodyText = blocks.length ? blocksToText(blocks) : str(body.body).replace(/^\s+|\s+$/g, '');
+
   if (title.length < TITLE_MIN || title.length > TITLE_MAX) {
     return fail(400, '标题需要 ' + TITLE_MIN + '-' + TITLE_MAX + ' 字', 'title_len');
   }
@@ -603,7 +655,9 @@ async function handleSubmit(env, body) {
   const linksRes = pickLinks(body.links);
   if (linksRes.error) return fail(400, linksRes.error, linksRes.code);
 
-  const imageIds = pickAssetIds(body.images);
+  // 图片顺序与块内出现顺序保持一致；纯文本提交沿用 images 参数顺序
+  const blockImgs = blockImageIds(blocks);
+  const imageIds = blockImgs.length ? blockImgs : incomingImages;
   const fileIds = pickAssetIds(body.files);
   if (imageIds.length > IMAGE_MAX_COUNT) {
     return fail(400, '图片最多 ' + IMAGE_MAX_COUNT + ' 张', 'img_max');
@@ -670,6 +724,7 @@ async function handleSubmit(env, body) {
       id: articleId,
       title: title,
       body: bodyText,
+      blocks: blocks,
       tags: tagsRes.tags,
       links: linksRes.links,
       images: images,
