@@ -707,6 +707,7 @@
         <li><a href="notice-admin.html" data-i18n="nav.notice">公告</a></li>
         <li><a href="download.html" data-i18n="nav.download">下载</a></li>
       </ul>
+      <a class="pub-entry" href="write.html" data-i18n="pub.entry">发布</a>
       <a class="avatar" href="settings.html" title="设置" data-i18n-title="nav.settings"></a>
     </div>
   </header>
@@ -859,7 +860,11 @@
           createdAt: a.createdAt,
           views: a.views || 0,
           likes: a.likes || 0,
-          comments: a.comments || 0
+          comments: a.comments || 0,
+          /* 列表接口直接给出播放地址与封面，feed 可免去 detail 往返 */
+          video: a.video || null,
+          cover: a.cover || null,
+          files: Array.isArray(a.files) ? a.files : []
         };
       }
 
@@ -1026,8 +1031,9 @@
         }).then(function (r) { return r.json(); });
       }
 
-      /* 视频 / 音乐类条目一律排除（判定规则与 feed.js、video.html 保持一致） */
-      function isVideoOrMusic(tags) {
+      /* 视频 / 音乐类条目一律排除（kind 为准，标签判定兜底；规则与 feed.js、video.html 保持一致） */
+      function isVideoOrMusic(tags, kind) {
+        if (kind === 'video') return true;
         for (var i = 0; i < tags.length; i++) {
           var t = tags[i];
           if (window.CealinFeed) {
@@ -1044,6 +1050,7 @@
         var tags = Array.isArray(a.tags) ? a.tags : [];
         return {
           id: a.id,
+          kind: a.kind === 'video' ? 'video' : 'article',
           title: a.title || '',
           summary: a.summary || '',
           tags: tags,
@@ -1067,7 +1074,7 @@
             var items = [];
             for (var i = 0; i < raw.length; i++) {
               var it = norm(raw[i]);
-              if (isVideoOrMusic(it.tags)) continue;
+              if (isVideoOrMusic(it.tags, it.kind)) continue;
               if (it.id === undefined || it.id === null) continue;
               if (S.cards[it.id]) continue;
               items.push(it);

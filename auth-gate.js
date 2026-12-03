@@ -39,11 +39,49 @@
     submit: ['auth.submit', '投稿需要登录'],
     dm: ['auth.dm', '私信需要登录'],
     feedback: ['auth.feedback', '提交建议需要登录'],
-    admin: ['auth.admin', '该管理操作需要管理员登录']
+    admin: ['auth.admin', '该管理操作需要管理员登录'],
+    page: ['auth.page', '该页面需要登录才能访问']
   };
 
-  /* 需要登录才能进入的入口页：游客模式下全部放行，仅保留空表以便后续扩展 */
-  var GATED_PAGES = [];
+  /* 公开只读页：只有文章与视频的浏览链路不需要登录 */
+  var OPEN_PAGES = ['index.html', 'articles.html', 'article.html', 'video.html', 'account.html'];
+
+  /* 需要登录才能进入的页面：其余一切页面 */
+  var GATED_PAGES = ['write.html', 'mine.html', 'settings.html', 'chat.html', 'friends.html',
+    'dm.html', 'notice-admin.html', 'project.html', 'platform.html', 'download.html',
+    'admin.html', 'suggestion.html', 'game.html', 'bike.html', 'tender.html',
+    'guest.html', 'client.html'];
+
+  /* 当前页是否已被整页门控（未登录时内容不可见，只能登录或回首页） */
+  var pageLocked = false;
+
+  function pageName() {
+    try {
+      var p = String(w.location.pathname || '');
+      var n = p.substring(p.lastIndexOf('/') + 1);
+      return (n || 'index.html').toLowerCase();
+    } catch (e) {
+      return 'index.html';
+    }
+  }
+
+  function goHome() {
+    try { w.location.replace('index.html'); } catch (e) { /* 忽略 */ }
+  }
+
+  /* 整页门控：未登录访问受限页时隐藏页面内容并弹登录浮层，不静默失败 */
+  function gatePage() {
+    if (logged()) return;
+    var n = pageName();
+    if (OPEN_PAGES.indexOf(n) >= 0) return;
+    pageLocked = true;
+    var root = d.documentElement;
+    if (root) {
+      var cur = String(root.className || '');
+      if (cur.indexOf('ca-page-lock') < 0) root.className = (cur ? cur + ' ' : '') + 'ca-page-lock';
+    }
+    open('page');
+  }
 
   function T(key, fallback) {
     var s = (typeof w.cealinT === 'function') ? w.cealinT(key) : '';
@@ -247,7 +285,11 @@
       + '@media (max-width:359px){#' + MASK_ID + ' .ca-sheet{padding-left:14px;padding-right:14px;}'
       + '#cealinAuthMask .ca-title{font-size:15px;}}'
       + '@media (prefers-reduced-motion:reduce){#' + MASK_ID + ',' + '#' + MASK_ID
-      + ' .ca-sheet{transition:none;}}';
+      + ' .ca-sheet{transition:none;}}'
+      /* 整页门控：未登录访问受限页时隐藏页面内容，只保留登录浮层 */
+      + 'html.ca-page-lock body{overflow:hidden;}'
+      + 'html.ca-page-lock body>*:not(#' + MASK_ID + '){display:none!important;}'
+      + 'html.ca-page-lock #' + MASK_ID + '{display:block!important;opacity:1;}';
 
     var st = d.createElement('style');
     st.id = STYLE_ID;
@@ -292,14 +334,22 @@
     };
 
     nodes.go.addEventListener('click', goLogin);
-    nodes.later.addEventListener('click', close);
+    nodes.later.addEventListener('click', function () {
+      if (pageLocked) { goHome(); return; }
+      close();
+    });
 
     nodes.mask.addEventListener('click', function (ev) {
-      if (ev.target === nodes.mask) close();
+      if (ev.target !== nodes.mask) return;
+      /* 整页门控下浮层不可关闭，只能登录或返回首页 */
+      if (pageLocked) return;
+      close();
     });
 
     d.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' || ev.keyCode === 27) close();
+      if (!(ev.key === 'Escape' || ev.keyCode === 27)) return;
+      if (pageLocked) return;
+      close();
     });
 
     return nodes;
@@ -378,7 +428,9 @@
     }
     lastFocus = d.activeElement;
     n.title.textContent = reasonText(reason);
-    n.sub.textContent = T('auth.sub', '游客可以自由浏览，登录后即可点赞、评论与关注。');
+    n.sub.textContent = (reason === 'page')
+      ? T('auth.pageSub', '登录后即可访问。文章与视频无需登录即可浏览。')
+      : T('auth.sub', '游客可以自由浏览，登录后即可点赞、评论与关注。');
     n.go.textContent = T('auth.go', '登录');
     n.later.textContent = T('auth.later', '取消');
     n.mask.className = 'is-open';
@@ -407,14 +459,41 @@
    * {ok:false}，页面往往静默失败或只提示"失败"。这里在请求发出前统一拦截：
    * 未登录且不是只读动作（list/search/read/detail 等）时，弹统一登录浮层并阻止请求。
    */
-  var READ_ACTIONS = ['list', 'search', 'read', 'messages', 'mine', 'detail', 'stats',
-    'secinfo', 'challenge', 'unread', 'recent', 'check', 'status', 'session', 'query',
-    'load', 'index', 'drafts', 'get', 'info', 'config', 'public', 'tags'];
+  /* 未登录可用的接口动作：仅文章/视频浏览链路（列表、详情、评论列表、附件读取） */
+  var READ_ACTIONS = ['list', 'detail', 'commentlist', 'asset'];
+
+  /* 登录/注册/找回密码等身份类接口本身必须免登录 */
+  var AUTH_ACTIONS = ['login', 'loginbycode', 'register', 'registerstart', 'registerfinish',
+    'resetsendcode', 'resetfinish', 'sendcode', 'challenge', 'official', 'check',
+    'setname', 'search'];
+
+  function actionOf(url, action) {
+    var a = String(action || '').toLowerCase();
+    if (a) return a;
+    var m = /[?&]action=([A-Za-z0-9_]+)/.exec(String(url || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  /* 未登录时是否放行该请求：文章/视频浏览 + 身份接口 + AI 状态探测 */
+  function isOpenRequest(url, action) {
+    var u = String(url || '').toLowerCase();
+    var a = actionOf(u, action);
+    if (AUTH_ACTIONS.indexOf(a) >= 0) return true;
+    if (u.indexOf('/api/ai-status') >= 0) return true;
+    if (u.indexOf('/api/articles') >= 0) {
+      if (u.indexOf('action=asset') >= 0) return true;
+      return READ_ACTIONS.indexOf(a) >= 0;
+    }
+    return false;
+  }
 
   function reasonOfRequest(url, action) {
     var u = String(url || '').toLowerCase();
     var a = String(action || '').toLowerCase();
-    if (/\/api\/(dm|friends)/.test(u)) return a === 'send' || a === 'messages' ? 'dm' : 'follow';
+    if (/\/api\/friends/.test(u)) return 'follow';
+    if (/\/api\/dm/.test(u)) return 'dm';
+    if (/\/api\/rooms/.test(u)) return 'default';
+    if (/\/api\/notice/.test(u)) return 'default';
     if (/\/api\/suggestions/.test(u)) return 'feedback';
     if (/\/api\/reports/.test(u)) return 'feedback';
     if (/\/api\/messages/.test(u)) return 'feedback';
@@ -450,22 +529,16 @@
     if (typeof rawFetch !== 'function' || rawFetch.__cealin) return;
     var wrapped = function (input, init) {
       try {
-        var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-        if (method === 'POST' && !logged()) {
+        if (!logged()) {
           var url = typeof input === 'string' ? input : ((input && input.url) || '');
           var action = parseAction(init && init.body);
-          /* 登录/注册/查重接口本身不拦 */
-          var isAuthApi = (action === 'login' || action === 'register' || action === 'check')
-            || /action=(login|register|check)/.test(url);
-          if (!isAuthApi) {
-            if (!action || READ_ACTIONS.indexOf(action) < 0) {
-              if (!nodes || nodes.mask.className !== 'is-open') {
-                open(reasonOfRequest(url, action));
-              }
-              var err = new Error('cealin_login_required');
-              err.cealinLoginRequired = true;
-              return Promise.reject(err);
+          if (!isOpenRequest(url, action)) {
+            if (!nodes || nodes.mask.className !== 'is-open') {
+              open(reasonOfRequest(url, action));
             }
+            var err = new Error('cealin_login_required');
+            err.cealinLoginRequired = true;
+            return Promise.reject(err);
           }
         }
       } catch (e1) { /* 守卫异常时放行，不影响正常请求 */ }
@@ -489,7 +562,7 @@
       if (GATED_PAGES.indexOf(path) < 0) return;
       ev.preventDefault();
       ev.stopPropagation();
-      open(path === 'dm.html' ? 'dm' : 'publish');
+      open('page');
     }, true);
   }
 
@@ -504,16 +577,23 @@
     onResume: onResume,
     stash: stash,
     take: take,
-    resume: resume
+    resume: resume,
+    gatePage: gatePage
   };
 
   bindEntryGuard();
   installWriteGuard();
 
-  /* 登录回跳后：恢复滚动位置 + 自动续做被拦截的动作 */
-  if (d.readyState === 'loading') {
-    d.addEventListener('DOMContentLoaded', function () { w.setTimeout(resume, 60); });
-  } else {
+  /* 整页门控：未登录访问受限页立即锁定页面；已登录则正常放行
+     登录回跳后恢复滚动位置并自动续做被拦截的动作 */
+  function boot() {
+    gatePage();
     w.setTimeout(resume, 60);
+  }
+
+  if (d.readyState === 'loading') {
+    d.addEventListener('DOMContentLoaded', boot);
+  } else {
+    w.setTimeout(boot, 0);
   }
 })(window, document);

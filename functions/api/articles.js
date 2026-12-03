@@ -59,6 +59,14 @@ const FILE_MAX_BYTES = 2 * 1024 * 1024;
 const FILE_TOTAL_BYTES = 3 * 1024 * 1024;
 const ASSET_DATA_MAX = 4 * 1024 * 1024; // 单次上传的 base64 原始串上限
 
+// 视频约束：KV 单值上限 25MB，base64 后膨胀约 4/3，这里按 8MB 原始体积控量
+const VIDEO_MAX_COUNT = 1;
+const VIDEO_MAX_BYTES = 8 * 1024 * 1024;
+const VIDEO_TOTAL_BYTES = 8 * 1024 * 1024;
+const VIDEO_DATA_MAX = 12 * 1024 * 1024; // 视频 base64 串上限（8MB * 4/3 ≈ 10.7MB）
+const KIND_VIDEO = 'video';
+const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogv)$/i;
+
 // 分页
 const PAGE_SIZE_DEFAULT = 12;
 const PAGE_SIZE_MAX = 50;
@@ -145,6 +153,13 @@ function bytesOfBase64(b64) {
   return Math.floor(s.length * 3 / 4) - pad;
 }
 
+// 视频类型判定：优先看 MIME，退回扩展名
+function isVideoAsset(type, name) {
+  const t = String(type || '').toLowerCase();
+  if (t.indexOf('video/') === 0) return true;
+  return VIDEO_EXT_RE.test(String(name || ''));
+}
+
 function base64ToBytes(b64) {
   const bin = atob(String(b64 || ''));
   const len = bin.length;
@@ -208,6 +223,47 @@ async function lookupAuthor(env, authorId) {
   return out;
 }
 
+// 列表/索引共用的媒体摘要：只保留播放与封面所需的最小字段，
+// 绝不把 base64 或完整附件数组写进 article:index（该键是全站唯一索引，属写入热点）
+function slimVideoMeta(it) {
+  if (!it || typeof it !== 'object') return null;
+  const assetId = trimStr(it.assetId);
+  if (!assetId) return null;
+  return {
+    assetId: assetId,
+    name: trimStr(it.name) || 'video.mp4',
+    type: trimStr(it.type) || 'video/mp4',
+    size: typeof it.size === 'number' ? it.size : 0
+  };
+}
+
+// 从附件列表里挑默认播放视频：优先显式 kind=video，其次按 MIME/扩展名判定
+function pickVideoMeta(list) {
+  const arr = Array.isArray(list) ? list : [];
+  for (const it of arr) {
+    if (!it || typeof it !== 'object') continue;
+    if (it.kind === KIND_VIDEO || isVideoAsset(it.type, it.name)) return slimVideoMeta(it);
+  }
+  return null;
+}
+
+function slimCoverMeta(it) {
+  if (!it || typeof it !== 'object') return null;
+  const assetId = trimStr(it.assetId);
+  if (!assetId) return null;
+  return {
+    assetId: assetId,
+    name: trimStr(it.name) || 'cover.jpg',
+    type: trimStr(it.type) || 'image/jpeg'
+  };
+}
+
+// 附件播放地址：GET /api/articles?action=asset 不支持 POST body，只能用查询参数
+function assetUrl(id, assetId) {
+  return '/api/articles?action=asset&id=' + encodeURIComponent(String(id || '')) +
+    '&assetId=' + encodeURIComponent(String(assetId || ''));
+}
+
 function makeSummary(article) {
   // 图文混排：摘要只取第一段文字块，避免图片穿插后摘要从中间截断
   const blocks0 = Array.isArray(article.blocks) ? article.blocks : [];
@@ -219,9 +275,15 @@ function makeSummary(article) {
   const summary = body.length > 80 ? body.slice(0, 80) + '…' : body;
   const tags = Array.isArray(article.tags) ? article.tags : [];
   const kw = (str(article.title) + ' ' + str(article.body) + ' ' + tags.join(' ')).toLowerCase().slice(0, 400);
+  // 视频条目：索引里只留默认视频与封面元信息，列表接口可直接拼出播放/封面地址
+  const videoMeta = pickVideoMeta(article.files);
+  const coverMeta = slimCoverMeta((Array.isArray(article.images) ? article.images : [])[0]);
   return {
     id: article.id,
     title: article.title,
+    kind: article.kind === KIND_VIDEO ? KIND_VIDEO : 'article',
+    video: videoMeta,
+    cover: coverMeta,
     tags: tags,
     authorId: article.authorId,
     authorName: article.authorName,
@@ -440,11 +502,41 @@ async function handleList(env, body) {
     }).catch(function () { /* 单篇统计失败按 0 处理 */ });
   }));
 
+  // 改造前发布的视频条目：索引里没有 video/cover 摘要，按当前页逐篇读一次文章键回填。
+  // 不写回 article:index，避免把全站唯一索引键变成写入热点；读放大上限 = pageSize。
+  const needMedia = pageItems.filter(function (it) {
+    return it && it.kind === KIND_VIDEO && !(it.video && it.video.assetId);
+  });
+  const mediaMap = {};
+  await Promise.all(needMedia.map(function (it) {
+    const sid = normArticleId(it && it.id);
+    if (!sid) return Promise.resolve();
+    return env.GUESTBOOK.get(PREFIX_ARTICLE + sid, 'json').then(function (art) {
+      if (!art || typeof art !== 'object') return;
+      mediaMap[sid] = {
+        video: pickVideoMeta(art.files),
+        cover: slimCoverMeta((Array.isArray(art.images) ? art.images : [])[0])
+      };
+    }).catch(function () { /* 回填失败按无媒体处理，不影响列表 */ });
+  }));
+
   const articles = pageItems.map(function (it) {
-    const st = statMap[normArticleId(it.id)] || { likes: 0, comments: 0 };
+    const sid = normArticleId(it.id);
+    const st = statMap[sid] || { likes: 0, comments: 0 };
+    const back = mediaMap[sid] || null;
+    const kind = it.kind === KIND_VIDEO ? KIND_VIDEO : 'article';
+    const videoMeta = (it.video && it.video.assetId)
+      ? slimVideoMeta(it.video)
+      : (back && back.video ? back.video : null);
+    const coverMeta = (it.cover && it.cover.assetId)
+      ? slimCoverMeta(it.cover)
+      : (back && back.cover ? back.cover : null);
+    const coverUrl = coverMeta ? assetUrl(it.id, coverMeta.assetId) : '';
     return {
       id: it.id,
       title: it.title,
+      // kind 是视频条目的权威标记：前端不应再靠中文标签猜测类型
+      kind: kind,
       tags: Array.isArray(it.tags) ? it.tags : [],
       authorId: it.authorId,
       authorName: it.authorName,
@@ -455,7 +547,27 @@ async function handleList(env, body) {
       fileCount: it.fileCount || 0,
       views: it.views || 0,
       likes: st.likes || 0,
-      comments: st.comments || 0
+      comments: st.comments || 0,
+      // files 与详情页保持同构，feed.js 的 parseMedia 可直接识别 video/*
+      files: videoMeta ? [{
+        assetId: videoMeta.assetId,
+        name: videoMeta.name,
+        type: videoMeta.type,
+        size: videoMeta.size,
+        kind: KIND_VIDEO
+      }] : [],
+      video: videoMeta ? {
+        assetId: videoMeta.assetId,
+        name: videoMeta.name,
+        type: videoMeta.type,
+        size: videoMeta.size,
+        url: assetUrl(it.id, videoMeta.assetId)
+      } : null,
+      cover: coverMeta ? {
+        assetId: coverMeta.assetId,
+        name: coverMeta.name,
+        url: coverUrl
+      } : null
     };
   });
 
@@ -580,37 +692,65 @@ async function handleUploadAsset(env, body) {
   const draft = trimStr(body.draft).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
   if (!draft) return fail(400, '缺少投稿草稿标识', 'draft_required');
 
-  const kind = body.kind === 'file' ? 'file' : 'image';
-  const name = trimStr(body.name).slice(0, 120) || (kind === 'image' ? 'image' : 'file');
-  const type = trimStr(body.type).slice(0, 100) || (kind === 'image' ? 'image/jpeg' : 'application/octet-stream');
+  const kind = body.kind === 'file' ? 'file' : (body.kind === KIND_VIDEO ? KIND_VIDEO : 'image');
+  const name = trimStr(body.name).slice(0, 120)
+    || (kind === 'image' ? 'image' : (kind === KIND_VIDEO ? 'video.mp4' : 'file'));
+  const type = trimStr(body.type).slice(0, 100)
+    || (kind === 'image' ? 'image/jpeg' : (kind === KIND_VIDEO ? 'video/mp4' : 'application/octet-stream'));
   const data = str(body.data);
   if (!data) return fail(400, '附件内容为空', 'asset_empty');
-  if (data.length > ASSET_DATA_MAX) return fail(413, '单个附件过大', 'asset_too_large');
+  const dataMax = kind === KIND_VIDEO ? VIDEO_DATA_MAX : ASSET_DATA_MAX;
+  if (data.length > dataMax) return fail(413, '单个附件过大', 'asset_too_large');
+  if (kind === KIND_VIDEO && !isVideoAsset(type, name)) {
+    return fail(415, '只支持 MP4 / WebM / MOV 等视频格式', 'asset_type');
+  }
 
   const size = typeof body.size === 'number' && body.size > 0 ? body.size : bytesOfBase64(data);
-  const limit = kind === 'image' ? IMG_MAX_BYTES : FILE_MAX_BYTES;
+  const limit = kind === 'image' ? IMG_MAX_BYTES : (kind === KIND_VIDEO ? VIDEO_MAX_BYTES : FILE_MAX_BYTES);
   if (size > limit) {
-    return fail(413, kind === 'image' ? '图片不能超过 300KB' : '附件不能超过 2MB', 'asset_size');
+    return fail(413, kind === 'image' ? '图片不能超过 300KB'
+      : (kind === KIND_VIDEO ? '视频不能超过 8MB' : '附件不能超过 2MB'), 'asset_size');
   }
 
   const manifest = await readDraft(env, draft);
   const bucket = kind === 'image' ? manifest.images : manifest.files;
-  const maxCount = kind === 'image' ? IMAGE_MAX_COUNT : FILE_MAX_COUNT;
-  if (bucket.length >= maxCount) {
-    return fail(400, kind === 'image' ? '图片最多 ' + IMAGE_MAX_COUNT + ' 张' : '附件最多 ' + FILE_MAX_COUNT + ' 个', 'asset_count');
+  const isVideoKind = kind === KIND_VIDEO;
+  const sameKind = bucket.filter(function (it) {
+    return !!(it && it.kind === KIND_VIDEO) === isVideoKind;
+  });
+  const maxCount = kind === 'image' ? IMAGE_MAX_COUNT : (isVideoKind ? VIDEO_MAX_COUNT : FILE_MAX_COUNT);
+  if (sameKind.length >= maxCount) {
+    return fail(400, kind === 'image' ? '图片最多 ' + IMAGE_MAX_COUNT + ' 张'
+      : (isVideoKind ? '每条内容最多 ' + VIDEO_MAX_COUNT + ' 个视频' : '附件最多 ' + FILE_MAX_COUNT + ' 个'), 'asset_count');
   }
-  const totalLimit = kind === 'image' ? IMG_TOTAL_BYTES : FILE_TOTAL_BYTES;
-  if (sumBytes(bucket) + size > totalLimit) {
-    return fail(413, kind === 'image' ? '图片合计不能超过 1.2MB' : '附件合计不能超过 3MB', 'asset_total');
+  const totalLimit = kind === 'image' ? IMG_TOTAL_BYTES : (isVideoKind ? VIDEO_TOTAL_BYTES : FILE_TOTAL_BYTES);
+  if (sumBytes(sameKind) + size > totalLimit) {
+    return fail(413, kind === 'image' ? '图片合计不能超过 1.2MB'
+      : (isVideoKind ? '视频合计不能超过 8MB' : '附件合计不能超过 3MB'), 'asset_total');
   }
 
   const assetId = genId();
-  await env.GUESTBOOK.put(
-    PREFIX_DRAFT + draft + ':asset:' + assetId,
-    JSON.stringify({ name: name, type: type, size: size, kind: kind, data: data })
-  );
-  bucket.push({ assetId: assetId, name: name, type: type, size: size });
+  const draftAssetKey = PREFIX_DRAFT + draft + ':asset:' + assetId;
+  const r2Key = 'video/' + draft + '/' + assetId;
+  // 未绑定 R2 时视频以 base64 存 KV（受 25MB 单值上限约束，按 8MB 控量）；绑定后优先走 R2
+  const useR2 = isVideoKind && env.VIDEO_BUCKET && typeof env.VIDEO_BUCKET.put === 'function';
+  if (useR2) {
+    try {
+      await env.VIDEO_BUCKET.put(r2Key, base64ToBytes(data), { httpMetadata: { contentType: type } });
+      await env.GUESTBOOK.put(draftAssetKey, JSON.stringify({
+        name: name, type: type, size: size, kind: kind, r2: true, key: r2Key
+      }));
+    } catch (err) {
+      return fail(500, '视频存储失败，请稍后重试', 'video_put');
+    }
+  } else {
+    await env.GUESTBOOK.put(draftAssetKey, JSON.stringify({ name: name, type: type, size: size, kind: kind, data: data }));
+  }
+  bucket.push({ assetId: assetId, name: name, type: type, size: size, kind: kind });
   await env.GUESTBOOK.put(PREFIX_DRAFT + draft, JSON.stringify(manifest));
+
+  const videoBytes = sumBytes(manifest.files.filter(function (it) { return it && it.kind === KIND_VIDEO; }));
+  const plainFiles = manifest.files.filter(function (it) { return !it || it.kind !== KIND_VIDEO; });
 
   return json({
     ok: true,
@@ -619,10 +759,12 @@ async function handleUploadAsset(env, body) {
     size: size,
     type: type,
     kind: kind,
+    r2: !!useR2,
     images: manifest.images.length,
     files: manifest.files.length,
     imageBytes: sumBytes(manifest.images),
-    fileBytes: sumBytes(manifest.files)
+    fileBytes: sumBytes(plainFiles),
+    videoBytes: videoBytes
   });
 }
 
@@ -636,6 +778,8 @@ async function handleSubmit(env, body) {
   if (!authorName) return fail(401, '账号不存在或已失效，请重新登录', 'bad_account');
 
   const title = trimStr(body.title);
+  // 内容类型：article（图文） / video（视频）。视频条目与文章共用同一套 KV 数据结构
+  const postKind = str(body.kind).toLowerCase() === KIND_VIDEO ? KIND_VIDEO : 'article';
 
   // 图文混排：块级内容优先（新编辑器），无块时退回纯文本正文（旧客户端 / 历史文章编辑）
   const incomingImages = pickAssetIds(body.images);
@@ -643,10 +787,18 @@ async function handleSubmit(env, body) {
   const blocks = hasBlocks ? pickBlocks(body.blocks, incomingImages) : [];
   const bodyText = blocks.length ? blocksToText(blocks) : str(body.body).replace(/^\s+|\s+$/g, '');
 
-  if (title.length < TITLE_MIN || title.length > TITLE_MAX) {
-    return fail(400, '标题需要 ' + TITLE_MIN + '-' + TITLE_MAX + ' 字', 'title_len');
+  const titleMin = postKind === KIND_VIDEO ? 2 : TITLE_MIN;
+  if (title.length < titleMin || title.length > TITLE_MAX) {
+    return fail(400, postKind === KIND_VIDEO
+      ? '标题需要 ' + titleMin + '-' + TITLE_MAX + ' 字'
+      : '标题需要 ' + TITLE_MIN + '-' + TITLE_MAX + ' 字', 'title_len');
   }
-  if (bodyText.length < BODY_MIN || bodyText.length > BODY_MAX) {
+  if (postKind === KIND_VIDEO) {
+    // 视频简介可选，最长沿用正文上限
+    if (bodyText.length > BODY_MAX) {
+      return fail(400, '视频简介不能超过 ' + BODY_MAX + ' 字', 'body_len');
+    }
+  } else if (bodyText.length < BODY_MIN || bodyText.length > BODY_MAX) {
     return fail(400, '正文需要 ' + BODY_MIN + '-' + BODY_MAX + ' 字', 'body_len');
   }
 
@@ -666,6 +818,18 @@ async function handleSubmit(env, body) {
     return fail(400, '附件最多 ' + FILE_MAX_COUNT + ' 个', 'file_max');
   }
 
+  // 视频条目：走 files 桶（feed 据此识别可播放视频），封面走 images
+  const videoIds = pickAssetIds(body.videos);
+  if (postKind === KIND_VIDEO) {
+    if (!videoIds.length) return fail(400, '请先选择要发布的视频', 'video_required');
+    if (videoIds.length > VIDEO_MAX_COUNT) {
+      return fail(400, '每条内容最多 ' + VIDEO_MAX_COUNT + ' 个视频', 'video_max');
+    }
+  } else if (videoIds.length) {
+    return fail(400, '图文内容不支持视频文件，请切换到「发视频」', 'video_not_allowed');
+  }
+  const fileAllIds = fileIds.concat(videoIds.filter(function (v) { return fileIds.indexOf(v) < 0; }));
+
   // 编辑既有文章：必须本人，且沿用原 id / createdAt / views
   const editId = trimStr(body.id);
   let existing = null;
@@ -678,17 +842,18 @@ async function handleSubmit(env, body) {
   const draft = trimStr(body.draft).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
   const manifest = draft ? await readDraft(env, draft) : { images: [], files: [] };
   const newImages = manifest.images.filter(function (it) { return imageIds.indexOf(it.assetId) >= 0; });
-  const newFiles = manifest.files.filter(function (it) { return fileIds.indexOf(it.assetId) >= 0; });
+  const newFiles = manifest.files.filter(function (it) { return fileAllIds.indexOf(it.assetId) >= 0; });
 
   // 编辑时保留仍然引用的旧附件（其二进制已在 article:{id}:asset: 下）
   const keptImages = (existing && Array.isArray(existing.images) ? existing.images : []).filter(function (it) {
     return imageIds.indexOf(it.assetId) >= 0;
   });
   const keptFiles = (existing && Array.isArray(existing.files) ? existing.files : []).filter(function (it) {
-    return fileIds.indexOf(it.assetId) >= 0;
+    return fileAllIds.indexOf(it.assetId) >= 0;
   });
 
-  const missing = imageIds.length + fileIds.length - newImages.length - newFiles.length - keptImages.length - keptFiles.length;
+  const missing = imageIds.length + fileIds.length + videoIds.length
+    - newImages.length - newFiles.length - keptImages.length - keptFiles.length;
   if (missing > 0) return fail(400, '有附件未能上传成功，请重新选择后再提交', 'asset_missing');
 
   const articleId = existing ? existing.id : genId();
@@ -699,14 +864,35 @@ async function handleSubmit(env, body) {
     for (const it of newImages.concat(newFiles)) {
       const payload = await env.GUESTBOOK.get(PREFIX_DRAFT + draft + ':asset:' + it.assetId);
       if (payload === null) continue;
-      await env.GUESTBOOK.put(PREFIX_ARTICLE + articleId + ':asset:' + it.assetId, payload);
+      let nextPayload = payload;
+      // R2 分支：把草稿下的视频对象复制到正式文章路径，避免草稿目录被清理后失效
+      try {
+        const obj = JSON.parse(payload);
+        if (obj && obj.r2 && obj.key && env.VIDEO_BUCKET && typeof env.VIDEO_BUCKET.get === 'function') {
+          const targetKey = 'video/' + articleId + '/' + it.assetId;
+          const src = await env.VIDEO_BUCKET.get(obj.key);
+          if (src) {
+            const buf = await src.arrayBuffer();
+            await env.VIDEO_BUCKET.put(targetKey, buf, { httpMetadata: { contentType: obj.type || 'video/mp4' } });
+            obj.key = targetKey;
+            nextPayload = JSON.stringify(obj);
+          }
+        }
+      } catch (e) { /* 解析失败则原样迁移 */ }
+      await env.GUESTBOOK.put(PREFIX_ARTICLE + articleId + ':asset:' + it.assetId, nextPayload);
     }
 
     const images = keptImages.concat(newImages.map(function (it) {
       return { assetId: it.assetId, name: it.name, type: it.type, size: it.size };
     }));
     const files = keptFiles.concat(newFiles.map(function (it) {
-      return { assetId: it.assetId, name: it.name, type: it.type, size: it.size };
+      return {
+        assetId: it.assetId,
+        name: it.name,
+        type: it.type,
+        size: it.size,
+        kind: it.kind === KIND_VIDEO ? KIND_VIDEO : undefined
+      };
     }));
 
     // 编辑后被移除的旧附件：一并删除其二进制，避免 KV 残留
@@ -715,7 +901,7 @@ async function handleSubmit(env, body) {
         .concat(Array.isArray(existing.files) ? existing.files : []);
       for (const it of oldAssets) {
         if (!it || !it.assetId) continue;
-        if (imageIds.indexOf(it.assetId) >= 0 || fileIds.indexOf(it.assetId) >= 0) continue;
+        if (imageIds.indexOf(it.assetId) >= 0 || fileAllIds.indexOf(it.assetId) >= 0) continue;
         await env.GUESTBOOK.delete(PREFIX_ARTICLE + articleId + ':asset:' + it.assetId);
       }
     }
@@ -723,12 +909,14 @@ async function handleSubmit(env, body) {
     const article = {
       id: articleId,
       title: title,
+      kind: postKind,
       body: bodyText,
       blocks: blocks,
       tags: tagsRes.tags,
       links: linksRes.links,
       images: images,
       files: files,
+      videos: videoIds,
       authorId: authorId,
       authorName: authorName,
       authorEmail: authorEmail,
@@ -1426,7 +1614,7 @@ async function handleDelete(env, body) {
 }
 
 // 附件读取：图片 inline 展示、文件 attachment 下载；非公开文章需作者或管理员身份
-async function handleAsset(env, params) {
+async function handleAsset(env, params, rangeHeader) {
   const id = trimStr(params.get('id'));
   const assetId = trimStr(params.get('assetId'));
   if (!id || !assetId) return fail(400, '缺少文章或附件标识', 'id_required');
@@ -1444,25 +1632,71 @@ async function handleAsset(env, params) {
   }
 
   const raw = await env.GUESTBOOK.get(PREFIX_ARTICLE + id + ':asset:' + assetId, 'json');
-  if (!raw || typeof raw !== 'object' || !raw.data) {
-    return fail(404, '附件不存在', 'asset_not_found');
+  if (!raw || typeof raw !== 'object') return fail(404, '附件不存在', 'asset_not_found');
+
+  const kind = raw.kind === 'file' ? 'file' : (raw.kind === KIND_VIDEO ? KIND_VIDEO : 'image');
+  const type = str(raw.type) || (kind === 'image' ? 'image/jpeg' : (kind === KIND_VIDEO ? 'video/mp4' : 'application/octet-stream'));
+  const name = str(raw.name) || (kind === 'image' ? 'image' : (kind === KIND_VIDEO ? 'video.mp4' : 'file'));
+  const disposition = kind === 'file' ? 'attachment' : 'inline';
+  const meta = { type: type, name: name, disposition: disposition };
+
+  // R2 分支：env.VIDEO_BUCKET 存在时视频二进制存 R2，KV 只留元信息
+  if (raw.r2 && raw.key) {
+    const bucket = env.VIDEO_BUCKET;
+    if (!bucket || typeof bucket.get !== 'function') return fail(500, '视频存储未配置', 'no_r2');
+    const obj = await bucket.get(str(raw.key));
+    if (!obj) return fail(404, '附件不存在', 'asset_not_found');
+    const buf = await obj.arrayBuffer();
+    return buildAssetResponse(new Uint8Array(buf), meta, rangeHeader);
   }
 
-  const kind = raw.kind === 'file' ? 'file' : 'image';
-  const type = str(raw.type) || (kind === 'image' ? 'image/jpeg' : 'application/octet-stream');
-  const name = str(raw.name) || (kind === 'image' ? 'image' : 'file');
-  const disposition = kind === 'image' ? 'inline' : 'attachment';
-  const bytes = base64ToBytes(raw.data);
+  if (!raw.data) return fail(404, '附件不存在', 'asset_not_found');
+  return buildAssetResponse(base64ToBytes(raw.data), meta, rangeHeader);
+}
 
-  return new Response(bytes, {
-    status: 200,
-    headers: {
-      'Content-Type': type,
-      'Content-Length': String(bytes.length),
-      'Content-Disposition': disposition + "; filename*=UTF-8''" + encodeURIComponent(name),
-      'Cache-Control': 'public, max-age=86400'
-    }
-  });
+// 解析 Range 请求头（仅支持单区间）
+function parseRangeHeader(value, total) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(str(value).trim());
+  if (!m) return null;
+  if (m[1] === '' && m[2] === '') return null;
+  let start;
+  let end;
+  if (m[1] === '') {
+    const len = parseInt(m[2], 10);
+    if (!isFinite(len) || len <= 0) return null;
+    start = Math.max(total - len, 0);
+    end = total - 1;
+  } else {
+    start = parseInt(m[1], 10);
+    end = m[2] === '' ? total - 1 : parseInt(m[2], 10);
+  }
+  if (!isFinite(start) || !isFinite(end) || start > end || start >= total) return { invalid: true };
+  if (end >= total) end = total - 1;
+  return { start: start, end: end };
+}
+
+// 统一附件响应：视频支持 Range（206），图片/文件保持原样
+function buildAssetResponse(bytes, meta, rangeHeader) {
+  const total = bytes.length;
+  const headers = {
+    'Content-Type': meta.type,
+    'Accept-Ranges': 'bytes',
+    'Content-Disposition': meta.disposition + "; filename*=UTF-8''" + encodeURIComponent(meta.name),
+    'Cache-Control': 'public, max-age=86400'
+  };
+  const range = parseRangeHeader(rangeHeader, total);
+  if (range && range.invalid) {
+    headers['Content-Range'] = 'bytes */' + total;
+    return new Response(null, { status: 416, headers: headers });
+  }
+  if (range) {
+    const chunk = bytes.subarray(range.start, range.end + 1);
+    headers['Content-Range'] = 'bytes ' + range.start + '-' + range.end + '/' + total;
+    headers['Content-Length'] = String(range.end - range.start + 1);
+    return new Response(chunk, { status: 206, headers: headers });
+  }
+  headers['Content-Length'] = String(total);
+  return new Response(bytes, { status: 200, headers: headers });
 }
 
 /* ================= 点赞 / 评论 ================= */
@@ -1695,7 +1929,7 @@ export async function onRequest(context) {
     const action = trimStr(url.searchParams.get('action')) || 'asset';
     if (action !== 'asset') return fail(400, 'GET 仅支持 action=asset', 'method_bad');
     try {
-      return await handleAsset(env, url.searchParams);
+      return await handleAsset(env, url.searchParams, request.headers.get('Range'));
     } catch (err) {
       return fail(500, '附件读取失败', 'server');
     }

@@ -131,7 +131,11 @@
         svg(icon) + '<span class="sn-text">' + (it.text || '') + '</span></a>';
     }
 
-    html += '</nav><div class="sn-foot"><a class="sn-item" href="index.html">' + svg(ICONS['index.html']) + '<span class="sn-text">返回首页</span></a></div>';
+    var pubOn = (cur === 'write.html') ? ' on' : '';
+    html += '</nav><div class="sn-foot">' +
+      '<a class="sn-item sn-pub' + pubOn + '" href="write.html">' +
+      svg('M12 5v14M5 12h14') + '<span class="sn-text">\u53d1\u5e03</span></a>' +
+      '<a class="sn-item" href="index.html">' + svg(ICONS['index.html']) + '<span class="sn-text">\u8fd4\u56de\u9996\u9875</span></a></div>';
     aside.innerHTML = html;
 
     var backdrop = d.createElement('div');

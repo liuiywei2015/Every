@@ -12,7 +12,7 @@
 <script src="theme.js"></script>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="float-label.css">
-<title data-i18n="title.articles">文章 - Cealin</title>
+<title data-i18n="title.video">视频 - Cealin</title>
 <style>
   /* 主题变量统一由 theme.css 提供（含明亮模式），此处不再覆盖 */
 
@@ -414,8 +414,8 @@
         <li><a href="index.html" data-i18n="nav.home">首页</a></li>
         <li><a href="chat.html" data-i18n="nav.chat">聊天室</a></li>
         <li><a href="friends.html" data-i18n="nav.friends">朋友</a></li>
-        <li><a href="articles.html" class="active" data-i18n="nav.articles">文章</a></li>
-        <li><a href="video.html" data-i18n="nav.video">视频</a></li>
+        <li><a href="articles.html" data-i18n="nav.articles">文章</a></li>
+        <li><a href="video.html" class="active" data-i18n="nav.video">视频</a></li>
         <li><a href="mine.html" data-i18n="nav.mine">我的</a></li>
         <li><a href="settings.html" data-i18n="nav.settings">设置</a></li>
         <li><a href="project.html" data-i18n="nav.project">项目</a></li>
@@ -423,6 +423,7 @@
         <li><a href="notice-admin.html" data-i18n="nav.notice">公告</a></li>
         <li><a href="download.html" data-i18n="nav.download">下载</a></li>
       </ul>
+      <a class="pub-entry" href="write.html" data-i18n="pub.entry">发布</a>
       <a class="avatar" href="settings.html" title="设置" data-i18n-title="nav.settings"></a>
     </div>
   </header>
@@ -501,7 +502,11 @@
           createdAt: a.createdAt,
           views: a.views || 0,
           likes: a.likes || 0,
-          comments: a.comments || 0
+          comments: a.comments || 0,
+          /* 列表接口直接给出播放地址与封面，feed 可免去 detail 往返 */
+          video: a.video || null,
+          cover: a.cover || null,
+          files: Array.isArray(a.files) ? a.files : []
         };
       }
 

@@ -484,6 +484,14 @@
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
   }
+  .art-video { margin: 2px 0 24px; }
+  .art-video video {
+    width: 100%;
+    max-height: 72vh;
+    border-radius: 14px;
+    background: #000;
+    display: block;
+  }
 </style>
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
@@ -516,6 +524,7 @@
         <li><a href="notice-admin.html" data-i18n="nav.notice">公告</a></li>
         <li><a href="download.html" data-i18n="nav.download">下载</a></li>
       </ul>
+      <a class="pub-entry" href="write.html" data-i18n="pub.entry">发布</a>
       <a class="avatar" href="settings.html" title="设置" data-i18n-title="nav.settings"></a>
     </div>
   </header>
@@ -530,6 +539,10 @@
       <div class="art-tags" id="artTags"></div>
 
       <div class="divider"></div>
+
+      <div class="art-video" id="artVideoSec" style="display:none;">
+        <video id="artVideo" controls playsinline preload="metadata"></video>
+      </div>
 
       <div class="art-body" id="artBody"></div>
 
@@ -609,6 +622,8 @@
       var artMeta = document.getElementById('artMeta');
       var artTags = document.getElementById('artTags');
       var artBody = document.getElementById('artBody');
+      var artVideoSec = document.getElementById('artVideoSec');
+      var artVideo = document.getElementById('artVideo');
       var statusBanner = document.getElementById('statusBanner');
       var gallerySec = document.getElementById('gallerySec');
       var gallery = document.getElementById('gallery');
@@ -782,11 +797,39 @@
           gallerySec.style.display = 'none';
         }
 
+        // 视频条目：正文上方渲染播放器，封面作为 poster，且不把封面当作画廊图片
+        var videoEntry = null;
+        var allFiles = Array.isArray(article.files) ? article.files : [];
+        for (var vf = 0; vf < allFiles.length; vf++) {
+          var fo = allFiles[vf] || {};
+          if (fo.kind === 'video' || String(fo.type || '').indexOf('video/') === 0) { videoEntry = fo; break; }
+        }
+        var videoIdList = Array.isArray(article.videos) ? article.videos : [];
+        if (!videoEntry && videoIdList.length) {
+          for (var vg = 0; vg < allFiles.length; vg++) {
+            if (allFiles[vg] && videoIdList.indexOf(allFiles[vg].assetId) >= 0) { videoEntry = allFiles[vg]; break; }
+          }
+        }
+        if (videoEntry && videoEntry.assetId) {
+          artVideo.src = assetUrl(article.id, videoEntry.assetId);
+          if (images.length && images[0] && images[0].assetId) {
+            artVideo.poster = assetUrl(article.id, images[0].assetId);
+          }
+          artVideoSec.style.display = 'block';
+          // 封面仅在播放器上展示，下方画廊不再重复
+          gallerySec.style.display = 'none';
+          gallery.innerHTML = '';
+        } else {
+          artVideo.removeAttribute('src');
+          artVideoSec.style.display = 'none';
+        }
+
         // 附件列表
         var files = Array.isArray(article.files) ? article.files : [];
         if (files.length) {
           var fHtml = '';
           for (var m = 0; m < files.length; m++) {
+            if (files[m] && videoEntry && files[m].assetId === videoEntry.assetId) continue;
             var furl = assetUrl(article.id, files[m].assetId);
             fHtml += '<a class="file-item" href="' + esc(furl) + '" download>'
               + '<span>' + esc(files[m].name || cealinT('artd.download')) + '</span>'

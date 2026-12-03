@@ -128,3 +128,40 @@ html.light .login-gate-card {
 html.light ::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
 }
+
+/* 统一发布入口：发文章 / 发视频同一界面（导航、首页、我的、文章页、视频页共用） */
+.pub-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  color: #1a1408;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  box-shadow: 0 8px 22px rgba(200, 169, 110, 0.26);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pub-entry:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(200, 169, 110, 0.34);
+}
+
+.pub-entry::before {
+  content: "+";
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+html.light .pub-entry { color: #fff; }
+
+@media (max-width: 720px) {
+  .pub-entry { padding: 7px 13px; font-size: 12px; }
+}

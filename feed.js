@@ -174,6 +174,21 @@
     return out;
   }
 
+  /* 列表接口（handleList）已带 video/cover 字段时，直接合成媒体，省掉一次 detail 请求；
+     详情请求失败或视频条目处于待审状态也不影响首屏播放。仅有视频条目会命中，图文条目仍走 detail。 */
+  function inlineMedia(item) {
+    if (!item) return null;
+    var v = item.video;
+    if (!v || !v.url) return null;
+    var out = { video: null, audio: null, cover: null, images: [] };
+    out.video = { url: v.url, name: v.name || '', type: String(v.type || 'video/mp4') };
+    if (item.cover && item.cover.url) {
+      out.cover = item.cover.url;
+      out.images.push({ url: out.cover, name: item.cover.name || '' });
+    }
+    return out;
+  }
+
   function detailOf(id) {
     return fetch('/api/articles', {
       method: 'POST',
@@ -623,6 +638,10 @@
     }
 
     if (item && item._media) { paint(item._media); return; }
+
+    /* 视频条目：列表已给出播放地址与封面，直接渲染，不再等 detail 往返 */
+    var inline = inlineMedia(item);
+    if (inline) { if (item) item._media = inline; paint(inline); return; }
 
     var loader = (typeof this.opts.fetchMedia === 'function')
       ? this.opts.fetchMedia(item)
