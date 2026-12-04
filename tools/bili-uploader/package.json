@@ -1,0 +1,21 @@
+{
+  "name": "bili-uploader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cealin → B站 全自动投稿本机执行器：Playwright 驱动本机真实 Chromium，复用本机登录态完成创作中心投稿并回写站点队列",
+  "main": "src/runner.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "login": "node src/login.js",
+    "start": "node src/runner.js",
+    "once": "node src/runner.js --once",
+    "dry": "node src/runner.js --once --dry",
+    "mock": "node scripts/mock-server.js",
+    "selftest": "node scripts/selftest.js"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

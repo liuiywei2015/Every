@@ -1,0 +1,9 @@
+# 本机私有目录与产物，全部不入库
+.env
+node_modules/
+profile/
+drop/
+logs/
+shots/
+state.json
+package-lock.json
