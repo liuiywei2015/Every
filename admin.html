@@ -851,6 +851,12 @@
       function askLogin() {
         try { window.postMessage({ cealin: 'open-login', reason: 'admin' }, '*'); } catch (e) {}
       }
+      // 供页面内各写操作入口直接调用：未登录时原地请求管理员登录
+      window.cealinAdminGate = function () {
+        if (signedIn()) return false;
+        askLogin();
+        return true;
+      };
       var nativeFetch = window.fetch;
       if (typeof nativeFetch !== 'function') return;
       window.fetch = function (input, init) {
@@ -901,7 +907,7 @@
   <!-- 页面主体 -->
   <main class="main">
     <h1 class="page-title" data-i18n="ad.title">管理员界面</h1>
-    <p class="page-sub" data-i18n="ad.sub">欢迎回来，管理员</p>
+    <p class="page-sub" id="adminPageSub" data-i18n="ad.sub">欢迎回来，管理员</p>
 
     <!-- 概览面板（管理面板首位） -->
     <section class="notice-card" id="ovCard" style="display:none;">
@@ -961,6 +967,10 @@
     <section class="notice-card" id="noticeCard">
       <h2 class="notice-title" data-i18n="ad.noticeTitle">编辑公告</h2>
       <p class="notice-tip" id="noticeAuthTip" style="display:none;" data-i18n="ad.authTip">管理员会话已过期，请返回首页重新登录。</p>
+      <div class="notice-meta" id="adminLoginRow" style="display:none;">
+        <span class="notice-count"></span>
+        <button type="button" class="save-btn" id="adminLoginBtn" onclick="requestAdminLogin()" data-i18n="ad.loginBtn">管理员登录</button>
+      </div>
       <textarea id="noticeInput" class="notice-input" maxlength="2000" placeholder="输入公告内容…" data-i18n-ph="ad.textPh"></textarea>
       <div class="notice-meta">
         <span class="notice-count" id="noticeCount">0 / 2000</span>
@@ -1226,6 +1236,7 @@
       function adminRoomOp(action, code, confirmText, extra) {
         if (!pwd || !adminFlag) {
           roomMsgEl.textContent = cealinT('ad.relogin');
+          if (window.cealinAdminGate) window.cealinAdminGate();
           return;
         }
         if (!window.confirm(confirmText)) return;
@@ -1367,6 +1378,7 @@
       window.deleteSuggestion = function (id) {
         if (!pwd || !adminFlag) {
           sugMsgEl.textContent = cealinT('ad.relogin');
+          if (window.cealinAdminGate) window.cealinAdminGate();
           return;
         }
         if (!window.confirm(cealinT('ad.confirmDelSug'))) return;
@@ -1673,6 +1685,7 @@
       function setOfficial(id, on) {
         if (!pwd || !adminFlag) {
           offMsgEl.textContent = cealinT('ad.relogin');
+          if (window.cealinAdminGate) window.cealinAdminGate();
           return;
         }
         offMsgEl.textContent = '';
@@ -2199,7 +2212,7 @@
         cmtPendList.addEventListener('click', function (ev) {
           var btn = ev.target.closest ? ev.target.closest('[data-cact]') : null;
           if (!btn) return;
-          if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); return; }
+          if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
           var act = btn.getAttribute('data-cact');
           var artId = btn.getAttribute('data-id');
           var cid = btn.getAttribute('data-cid');
@@ -2231,7 +2244,7 @@
       }
 
       window.artApprove = function (id) {
-        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         artMsg('');
         artReview('approve', id).then(function (ok) {
           if (!ok) return;
@@ -2241,7 +2254,7 @@
       };
 
       window.artReject = function (id) {
-        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         var reason = window.prompt(cealinT('ad.artRejectPrompt'), '');
         if (reason === null) return;
         reason = String(reason).replace(/^\s+|\s+$/g, '');
@@ -2256,7 +2269,7 @@
 
       // AI 预审：对待审文章逐篇串行判定（正文 + 图片/附件），每篇一次请求
       window.aiReviewArticles = function () {
-        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         var btn = document.getElementById('artAiBtn');
         var list = artPendData || [];
         var queue = [];
@@ -2318,7 +2331,7 @@
 
       // 采纳 AI 建议：按 AI 判定直接通过或驳回，驳回理由写入 AI 依据
       window.artAdoptAi = function (id) {
-        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         var target = null;
         var list = artPendData || [];
         for (var i = 0; i < list.length; i++) {
@@ -2342,7 +2355,7 @@
       };
 
       window.artRevoke = function (id) {
-        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         if (!window.confirm(cealinT('ad.artRevokeConfirm'))) return;
         artMsg('');
         artReview('revoke', id).then(function (ok) {
@@ -2353,7 +2366,7 @@
       };
 
       window.artDelete = function (id) {
-        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { artMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         if (!window.confirm(cealinT('ad.artDelConfirm1'))) return;
         if (!window.confirm(cealinT('ad.artDelConfirm2'))) return;
         artMsg('');
@@ -2502,7 +2515,7 @@
 
       // 通过 / 驳回：通过时后端按对象类型联动（文章下架 / 房间封禁 / 账号仅记录）
       window.handleReport = function (id, decision) {
-        if (!pwd || !adminFlag) { rpMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { rpMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         var isPass = decision === 'pass';
         if (!window.confirm(isPass ? cealinT('rp.confirmPass') : cealinT('rp.confirmReject'))) return;
         var note = window.prompt(cealinT('rp.notePrompt'), '');
@@ -2529,7 +2542,7 @@
 
       // AI 预审：对待处理举报逐条串行判定（每次一条，避免函数超时）
       window.aiReviewReports = function () {
-        if (!pwd || !adminFlag) { rpMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { rpMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         var btn = document.getElementById('aiReviewBtn');
         var list = (rpData && rpData.reports) || [];
         var queue = [];
@@ -2586,7 +2599,7 @@
 
       // 采纳 AI 建议：直接按 AI 判定走 pass / reject，备注写入 AI 理由
       window.adoptAi = function (id) {
-        if (!pwd || !adminFlag) { rpMsg(cealinT('ad.relogin'), false); return; }
+        if (!pwd || !adminFlag) { rpMsg(cealinT('ad.relogin'), false); if (window.cealinAdminGate) window.cealinAdminGate(); return; }
         var list = (rpData && rpData.reports) || [];
         var target = null;
         for (var i = 0; i < list.length; i++) {
@@ -2630,10 +2643,33 @@
 
       // 未登录 / 旧会话：提示重新登录并禁用编辑（不加载公告内容，避免未授权观看公告）
       if (!pwd || !adminFlag) {
+        // 游客浏览模式：管理界面结构可见可浏览，数据读取与所有写操作统一要求管理员登录
+        var guestTip = cealinT('ad.guestTip');
+        var guestHold = cealinT('ad.guestNeedLogin');
+        tipEl.textContent = guestTip;
         tipEl.style.display = 'block';
         input.disabled = true;
-        saveBtn.disabled = true;
-        showMsg(cealinT('ad.relogin'), false);
+        // 保存按钮保持可点击：点击后由 saveNotice 的未登录分支弹出管理员登录浮层，而不是静默无反应
+        saveBtn.disabled = false;
+        saveBtn.setAttribute('aria-disabled', 'true');
+        showMsg(guestHold, false);
+        var loginRowEl = document.getElementById('adminLoginRow');
+        if (loginRowEl) loginRowEl.style.display = 'flex';
+        ovCard.style.display = 'block';
+        roomCard.style.display = 'block';
+        sugCard.style.display = 'block';
+        offCard.style.display = 'block';
+        artCard.style.display = 'block';
+        reportCard.style.display = 'block';
+        renderQuota();
+        ['roomList', 'sugList', 'offList', 'artPendList', 'artAllList', 'cmtPendList', 'reportList'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.innerHTML = '<div style="padding:14px;opacity:.66;font-size:13px;">' + guestHold + '</div>';
+        });
+        ['noticeCount', 'roomCount', 'sugCount', 'offCount', 'artPendCount', 'artAllCount', 'cmtPendCount', 'reportCount'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.textContent = '\u2014';
+        });
       } else {
         // 仅管理员会话有效时读取当前公告并预填（供编辑使用）
         ovCard.style.display = 'block';
@@ -2674,6 +2710,7 @@
       window.saveNotice = function () {
         if (!pwd || !adminFlag) {
           showMsg(cealinT('ad.relogin'), false);
+          if (window.cealinAdminGate) window.cealinAdminGate();
           return;
         }
         var notice = input.value.trim();
