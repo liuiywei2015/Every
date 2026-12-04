@@ -299,39 +299,98 @@ function normalizeBiliCover(u) {
   return s;
 }
 
+// B站对数据中心出口 IP 会以 412 风控；先用官方 spi 接口换一个 buvid3 作为 Cookie 再请求
+let biliBuvid = '';
+async function ensureBiliBuvid() {
+  if (biliBuvid) return biliBuvid;
+  const grab = function (cookieText) {
+    const m = /(?:^|[;,\s])buvid3=([^;,\s]+)/i.exec(cookieText || '');
+    return m ? m[1] : '';
+  };
+  // 1) 官方指纹接口直接下发 b_3 / b_4
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, BILI_TIMEOUT_MIRROR_MS);
+    try {
+      const resp = await fetch('https://api.bilibili.com/x/frontend/finger/spi', {
+        headers: { 'User-Agent': BILI_UA, 'Referer': BILI_REFERER, 'Accept': 'application/json, text/plain, */*' },
+        signal: ctrl.signal
+      });
+      if (resp && resp.ok) {
+        let j = null;
+        try { j = await resp.json(); } catch (e0) { j = null; }
+        const b3 = j && j.data ? (j.data.b_3 || j.data.buvid3) : '';
+        if (b3) { biliBuvid = String(b3); return biliBuvid; }
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (e1) { /* 继续尝试首页 Set-Cookie */ }
+  // 2) 退一步读首页响应的 Set-Cookie
+  try {
+    const ctrl2 = new AbortController();
+    const timer2 = setTimeout(function () { ctrl2.abort(); }, BILI_TIMEOUT_MIRROR_MS);
+    try {
+      const resp2 = await fetch(BILI_REFERER, {
+        headers: { 'User-Agent': BILI_UA, 'Accept': 'text/html,application/xhtml+xml' },
+        signal: ctrl2.signal
+      });
+      if (resp2) {
+        const ck = typeof resp2.headers.get === 'function' ? (resp2.headers.get('set-cookie') || '') : '';
+        const got = grab(ck);
+        if (resp2.body && typeof resp2.body.cancel === 'function') { try { await resp2.body.cancel(); } catch (e2) { /* 只要 Cookie */ } }
+        if (got) { biliBuvid = got; return biliBuvid; }
+      }
+    } finally {
+      clearTimeout(timer2);
+    }
+  } catch (e3) { /* 取不到就按无 Cookie 请求 */ }
+  return biliBuvid;
+}
+
 // 代理 api.bilibili.com/x/web-interface/view：B站接口对缺少 Referer/UA 的请求直接拒绝
 async function fetchBiliView(ref) {
   const qs = ref && ref.bvid ? ('bvid=' + encodeURIComponent(ref.bvid)) : (ref && ref.aid ? ('aid=' + encodeURIComponent(String(ref.aid))) : '');
   if (!qs) return null;
   const urls = [BILI_VIEW_API].concat(BILI_VIEW_MIRRORS);
   const notes = [];
-  for (let i = 0; i < urls.length; i++) {
-    const host = urls[i].split('/')[2];
-    const ctrl = new AbortController();
-    const budget = i === 0 ? BILI_TIMEOUT_MS : BILI_TIMEOUT_MIRROR_MS;
-    const timer = setTimeout(function () { ctrl.abort(); }, budget);
-    try {
-      const resp = await fetch(urls[i] + '?' + qs, {
-        headers: {
+  const attempt = async function (cookie) {
+    for (let i = 0; i < urls.length; i++) {
+      const host = urls[i].split('/')[2];
+      const ctrl = new AbortController();
+      const budget = i === 0 ? BILI_TIMEOUT_MS : BILI_TIMEOUT_MIRROR_MS;
+      const timer = setTimeout(function () { ctrl.abort(); }, budget);
+      try {
+        const headers = {
           'User-Agent': BILI_UA,
           'Referer': BILI_REFERER,
           'Accept': 'application/json, text/plain, */*',
           'Accept-Language': 'zh-CN,zh;q=0.9'
-        },
-        signal: ctrl.signal
-      });
-      if (!resp || !resp.ok) { notes.push(host + ':http_' + (resp ? resp.status : 'none')); continue; }
-      let j = null;
-      try { j = await resp.json(); } catch (e1) { notes.push(host + ':bad_json'); continue; }
-      if (!j || j.code !== 0 || !j.data) { notes.push(host + ':code_' + (j ? j.code : 'null')); continue; }
-      lastBiliDiag = '';
-      return j.data;
-    } catch (err) {
-      notes.push(host + ':' + ((err && err.name) || 'error'));
-    } finally {
-      clearTimeout(timer);
+        };
+        if (cookie) headers['Cookie'] = cookie;
+        const resp = await fetch(urls[i] + '?' + qs, { headers: headers, signal: ctrl.signal });
+        if (!resp || !resp.ok) { notes.push(host + ':http_' + (resp ? resp.status : 'none')); continue; }
+        let j = null;
+        try { j = await resp.json(); } catch (e1) { notes.push(host + ':bad_json'); continue; }
+        if (!j || j.code !== 0 || !j.data) { notes.push(host + ':code_' + (j ? j.code : 'null')); continue; }
+        return j.data;
+      } catch (err) {
+        notes.push(host + ':' + ((err && err.name) || 'error'));
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  };
+  let data = await attempt('');
+  if (!data) {
+    const bv = await ensureBiliBuvid();
+    if (bv) {
+      notes.push('retry_with_buvid');
+      data = await attempt('buvid3=' + bv + '; b_nut=' + Math.floor(Date.now() / 1000));
     }
   }
+  if (data) { lastBiliDiag = ''; return data; }
   lastBiliDiag = notes.join(' | ');
   return null;
 }
