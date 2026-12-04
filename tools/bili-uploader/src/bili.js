@@ -21,9 +21,9 @@ function sleep(ms) {
 
 async function launch(cfg, log) {
   if (!cfg.browserPath || !fs.existsSync(cfg.browserPath)) {
-    throw uploadError('launch', '未找到可用 Chromium 浏览器，请安装 Chrome 或设置 BROWSER_PATH', 'browser_missing');
+    throw uploadError('launch', '未找到可用 Chromium 内核浏览器：装 Chrome 或 Edge 任一即可（用 Edge 也能跑，不是必须装 Chrome），也可用 BROWSER_PATH 指定', 'browser_missing');
   }
-  log.info('启动浏览器：' + cfg.browserPath);
+  log.info('启动浏览器：' + cfg.browserPath + '（Chromium 内核；Chrome/Edge 均可，用 Edge 也能跑）');
   log.info('登录态目录：' + cfg.profileDir);
   const context = await chromium.launchPersistentContext(cfg.profileDir, {
     executablePath: cfg.browserPath,

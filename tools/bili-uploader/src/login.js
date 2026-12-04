@@ -15,7 +15,7 @@ async function main() {
   log.info('B站 登录助手启动');
   log.info('配置：\n  ' + config.describe(cfg));
   if (!cfg.browserPath) {
-    log.error('未找到可用浏览器，请安装 Chrome 或设置 BROWSER_PATH');
+    log.error('未找到可用浏览器：装 Chrome 或 Edge 任一即可（用 Edge 也能跑，不是必须装 Chrome），也可用 BROWSER_PATH 指定');
     process.exitCode = 2;
     log.close();
     return;

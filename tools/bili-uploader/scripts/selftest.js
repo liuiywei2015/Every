@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 const { createServer } = require('./mock-server');
+const config = require('../src/config');
 
 const ROOT = path.resolve(__dirname, '..');
 const WORK = path.join(ROOT, 'shots', 'selftest');
@@ -104,6 +105,23 @@ async function main() {
 
   const browser = findBrowser();
   check('找到本机 Chromium 内核浏览器', !!browser, browser || '未找到 Chrome/Edge');
+
+  // 配置解析回归：.env 里未加引号的行内 ` #` 必须剥除（否则令牌会变成注释文本导致 401），
+  // 引号包裹的值保留原文；浏览器探测在 Chrome 缺失时自动落 Edge。
+  const envProbe = path.join(WORK, 'env-probe.env');
+  fs.writeFileSync(envProbe, [
+    'UPLOAD_TOKEN=  # 站点上传文件生成',
+    'OWNER_UID=B2   # 尾部注释',
+    'QUOTED="ab#cd"  # 引号内 # 保留'
+  ].join('\n'), 'utf8');
+  const parsed = config.parseEnvFile(envProbe);
+  try { fs.unlinkSync(envProbe); } catch (e) { /* 忽略 */ }
+  check('行内注释不污染令牌值（剥除后为空）', parsed.UPLOAD_TOKEN === '', JSON.stringify(parsed.UPLOAD_TOKEN));
+  check('未加引号值剥除行内注释', parsed.OWNER_UID === 'B2', JSON.stringify(parsed.OWNER_UID));
+  check('引号包裹值保留 # 原文', parsed.QUOTED === 'ab#cd', JSON.stringify(parsed.QUOTED));
+  const cfgProbe = config.load();
+  check('配置模块探测到可用浏览器（Chrome 缺失自动落 Edge）', !!cfgProbe.browserPath && fs.existsSync(cfgProbe.browserPath), cfgProbe.browserPath || '未探测到');
+  check('启动日志标注「用 Edge 也能跑」', config.describe(cfgProbe).indexOf('用 Edge 也能跑') >= 0, '');
 
   const api1 = createServer();
   await new Promise(function (r) { api1.server.listen(0, '127.0.0.1', r); });

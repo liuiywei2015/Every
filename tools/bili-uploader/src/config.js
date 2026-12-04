@@ -8,6 +8,23 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 
+// 取值清洗：未加引号的值剥掉行内 ` #`（或 tab + #）之后的注释；
+// 引号包裹的值原样保留（引号内的 # 是正文，例如令牌/口令里带 #）。
+function cleanValue(raw) {
+  const s = String(raw).trim();
+  const q = s.charAt(0);
+  if (q === '"' || q === "'") {
+    const end = s.indexOf(q, 1);
+    if (end > 0) return s.slice(1, end);
+  }
+  for (let i = 0; i < s.length; i++) {
+    if (s.charAt(i) === '#' && (i === 0 || s.charAt(i - 1) === ' ' || s.charAt(i - 1) === '\t')) {
+      return s.slice(0, i).trim();
+    }
+  }
+  return s;
+}
+
 function parseEnvFile(file) {
   const out = {};
   if (!fs.existsSync(file)) return out;
@@ -18,12 +35,8 @@ function parseEnvFile(file) {
     const eq = s.indexOf('=');
     if (eq < 0) return;
     const key = s.slice(0, eq).trim();
-    let val = s.slice(eq + 1).trim();
-    if ((val.charAt(0) === '"' && val.charAt(val.length - 1) === '"') ||
-        (val.charAt(0) === "'" && val.charAt(val.length - 1) === "'")) {
-      val = val.slice(1, -1);
-    }
-    out[key] = val;
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return;
+    out[key] = cleanValue(s.slice(eq + 1));
   });
   return out;
 }
@@ -66,13 +79,22 @@ function ensureDir(dir) {
   return dir;
 }
 
-// 浏览器候选：优先用户指定，其次 Chrome，最后 Edge（同为 Chromium 内核）
+// 浏览器候选：优先用户指定（BROWSER_PATH），其次 Chrome，最后 Edge。
+// Chrome 与 Edge 同为 Chromium 内核，装哪一个都能跑，**不是必须装 Chrome**：
+// Chrome 缺失（或 BROWSER_PATH 指向不存在的路径）时会自动落到 Edge。
 const BROWSER_CANDIDATES = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
 ];
+
+function browserName(p) {
+  const s = String(p || '').toLowerCase();
+  if (s.indexOf('msedge') >= 0) return 'Edge';
+  if (s.indexOf('chrome') >= 0) return 'Chrome';
+  return 'Chromium';
+}
 
 function resolveBrowser() {
   const want = get('BROWSER_PATH', '');
@@ -123,13 +145,16 @@ function load() {
 
 // 只暴露不泄密的信息用于启动自检
 function describe(cfg) {
+  const tip = cfg.browserPath
+    ? '（' + browserName(cfg.browserPath) + '，Chromium 内核；用 Edge 也能跑，不是必须装 Chrome）'
+    : '（未找到：装 Chrome 或 Edge 任一即可，用 Edge 也能跑；也可用 BROWSER_PATH 指定）';
   return [
     '站点: ' + cfg.siteBase,
     '作者 uid: ' + (cfg.ownerUid || '(未配置)'),
     '上传令牌: ' + (cfg.uploadToken ? '已配置(' + cfg.uploadToken.length + ' 位)' : '(未配置)'),
     'drop 目录: ' + cfg.dropDir,
     'profile 目录: ' + cfg.profileDir,
-    '浏览器: ' + (cfg.browserPath || '(未找到，请安装 Chrome 或改 BROWSER_PATH)'),
+    '浏览器: ' + (cfg.browserPath || '(未找到)') + tip,
     '投稿地址: ' + (cfg.biliMockUploadUrl || cfg.biliUploadUrl),
     '干跑模式: ' + (cfg.dryRun ? '开启' : '关闭'),
     '有头模式: ' + (cfg.headless ? '关闭' : '开启')
@@ -140,7 +165,7 @@ function requireReady(cfg, needToken) {
   const errs = [];
   if (!cfg.ownerUid) errs.push('缺少 OWNER_UID（站点 settings/登录后可见的账号 ID）');
   if (needToken && !cfg.uploadToken) errs.push('缺少 UPLOAD_TOKEN（在站点 upload.html 生成）');
-  if (!cfg.browserPath) errs.push('未找到可用浏览器，请设置 BROWSER_PATH（Chrome/Edge 可执行文件路径）');
+  if (!cfg.browserPath) errs.push('未找到可用浏览器：装 Chrome 或 Edge 任一即可（用 Edge 也能跑，不是必须装 Chrome），或用 BROWSER_PATH 指定可执行文件');
   if (errs.length) {
     const e = new Error('配置不完整：\n - ' + errs.join('\n - '));
     e.code = 'config';
@@ -148,4 +173,4 @@ function requireReady(cfg, needToken) {
   }
 }
 
-module.exports = { load, describe, requireReady, ROOT };
+module.exports = { load, describe, requireReady, parseEnvFile, cleanValue, browserName, ROOT };

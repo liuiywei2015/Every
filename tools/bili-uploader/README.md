@@ -1,6 +1,7 @@
 # Cealin → B站 自动投稿（本机上传器）
 
-站点（Cloudflare Pages）侧只负责**排队与状态**，本机侧用 Playwright 驱动本机真实 Chrome 完成**投稿表单**。
+站点（Cloudflare Pages）侧只负责**排队与状态**，本机侧用 Playwright 驱动本机真实浏览器（Chrome 或 Edge，Chromium 内核）完成**投稿表单**。
+**用 Edge 也能跑，不是必须装 Chrome**：本机未安装 Chrome，实测由 Edge 完整跑通自测与投稿流程。
 B站 登录态只存在于本机 `profile/` 目录，站点、KV、日志、代码里都不会出现任何 B站 凭据。
 
 ```
@@ -8,15 +9,37 @@ B站 登录态只存在于本机 `profile/` 目录，站点、KV、日志、代�
                                       ▲            │
                          回写状态/BV号│            │领取（本站令牌鉴权）
                                       │            ▼
-本机 tools/bili-uploader ── Playwright + 本机 Chrome（持久 profile）──▶ B站创作中心
+本机 tools/bili-uploader ── Playwright + 本机浏览器 Chrome/Edge（持久 profile）──▶ B站创作中心
                                       └──▶ 投稿成功自动创建站内 B站嵌入视频条目
 ```
+
+## 0. 最小上手路径（本机实测，照抄可跑）
+
+以下五步即完整可用闭环，本机环境：Windows 11 + Edge（Chromium 内核）+ Node v22.12.0。
+
+| 步骤 | 操作 | 判定成功的样子 |
+| --- | --- | --- |
+| 准备 | 装依赖：`cd E:\cealin.pages.dev\every\tools\bili-uploader && npm install` | 生成 `node_modules/`，无报错 |
+| 1 | **初始化白名单**：登录站点打开 `https://cealin.pages.dev/upload.html`，「初始化」填**站点管理员口令** + **自己的账号 uid**，点初始化 | 提示初始化成功，此后只有本人能建任务 |
+| 2 | **生成令牌**：同页「本机上传令牌」点生成，复制一次性明文 | 拿到 51 位十六进制串（只显示这一次） |
+| 3 | **写 .env 并扫码**：`Copy-Item .env.example .env`，填 `OWNER_UID` 与 `UPLOAD_TOKEN`（`BROWSER_PATH` 可留空自动探测），然后 `npm run login` 用手机 B站 App 扫码 | 日志出现登录成功、浏览器自动关闭，`profile/` 生成 |
+| 4 | **干跑核对**：`npm run dry` | 视频与封面已上传、表单已填、任务停在「待提交」不点提交，`shots/` 有截图 |
+| 5 | **正式常驻**：`npm start` | 领取任务 → 投稿 → 回写 BV 号 → 站内自动生成可播放条目 |
+
+补充说明：
+
+- **Node 位置**：本机 Node 在 `E:\marvis\Marvis\MarvisHost\1.60.3700.87\binaries\node\current\node.exe`（自带 npm 10.9.0）。若终端里 `npm` 不在 PATH，直接用这个完整路径调用，例如
+  `& "E:\marvis\Marvis\MarvisHost\1.60.3700.87\binaries\node\current\npm.cmd" run dry`。
+- **浏览器**：只需 Chrome 或 Edge 任一。本机无 Chrome，自动用 Edge（`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`），**不必为了本项目装 Chrome**；启动日志会打印实际使用的浏览器并标注「用 Edge 也能跑，不是必须装 Chrome」。
+- **不影响日常浏览器**：脚本用独立 user-data-dir `tools\bili-uploader\profile\`，与你日常用的 Chrome/Edge 配置、书签、登录态完全隔离，可同时开着日常浏览器；该目录含 B站 Cookie，勿提交、勿拷贝给他人。
+- **投视频**：把视频与封面文件放进 `drop/`，文件名与站点任务里填写的 `videoFile` / `coverFile` 一致（大小写不敏感）。
 
 ## 1. 前置条件
 
 - Node.js 18+（本机实测 v22.12.0）
-- 本机已安装 Chrome 或 Edge（Chromium 内核）；默认按以下顺序自动探测：
-  `C:\Program Files\Google\Chrome\Application\chrome.exe` → `Chrome (x86)` → `Edge (x86)` → `Edge`
+- 本机已安装 Chrome **或** Edge 任一（Chromium 内核即可）。**用 Edge 也能跑，不是必须装 Chrome**，默认按以下顺序自动探测，Chrome 缺失时自动落到 Edge：
+  `C:\Program Files\Google\Chrome\Application\chrome.exe` → `Chrome (x86)` → `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe` → `Edge`
+  本机实测：两个 Chrome 路径均不存在，实际使用 `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`
 - 有一个可用的 Cealin 账号（作者本人），且该账号的 uid 会写进站点白名单
 
 ## 2. 安装
@@ -48,12 +71,18 @@ notepad .env
 | `OWNER_UID` | 作者本人 uid（与 3.1 白名单一致） | `B2` |
 | `UPLOAD_TOKEN` | 3.1 生成的上传令牌 | `a1b2…`（51 位） |
 | `DROP_DIR` | 本机视频投放目录 | `D:\bili-drop` |
-| `BROWSER_PATH` | 浏览器可执行文件（留空自动探测） | `C:\Program Files\Google\Chrome\Application\chrome.exe` |
+| `BROWSER_PATH` | 浏览器可执行文件；**留空即自动探测 Chrome → Edge**（用 Edge 也能跑） | `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe` |
 | `POLL_MS` | 轮询间隔（毫秒） | `15000` |
 | `DRY_RUN` | 干跑：只填表上传，不点提交 | `false` |
 | `HEADLESS` | 无头模式（首次登录必须 `false`） | `false` |
 
 `.env`、`profile/`、`drop/`、`logs/`、`shots/`、`state.json` 均已在 `.gitignore` 中忽略，不会进仓库。
+
+`.env` 写法约定（解析器已按此实现，`npm run selftest` 有对应回归断言）：
+
+- 一个键一行，注释单独成行；未加引号的值里出现 ` #`（或 tab + `#`）会被当作**行内注释剥掉**，例如 `UPLOAD_TOKEN=  # 站点上传文件生成` 解析为空串
+- 值本身含 `#`（令牌、口令、带 `#` 的路径）请用引号包裹：`UPLOAD_TOKEN="ab#cd"`，引号内一律按原文取值
+- 同名键后者覆盖前者，模板已去重；键名非法（含空格/连字符等）的行会被忽略
 
 ### 3.3 首次 B站 扫码登录（只做一次）
 
@@ -61,7 +90,7 @@ notepad .env
 npm run login
 ```
 
-- 会打开一个**有头** Chrome（独立 `profile/` 目录），停在 B站 扫码登录页
+- 会打开一个**有头**浏览器（自动选用 Chrome 或 Edge，独立 `profile/` 目录），停在 B站 扫码登录页
 - 用手机 B站 App 扫码并确认登录，脚本检测到登录成功后自动关闭浏览器
 - 登录态（Cookie）保存在 `profile/`，后续每次运行直接复用，无需再次扫码
 - 若登录态失效（B站 会周期性让 Cookie 过期），重跑 `npm run login` 即可
@@ -92,7 +121,9 @@ npm run dry        # 干跑一轮：上传+填表+设封面，停在「待提交
 npm run selftest
 ```
 
-会用内置 mock 队列（本地 HTTP）+ mock 投稿页跑完整流程：创建任务 → 干跑停在待提交 → 正式投稿回写 BV 号与站内条目 → 缺视频任务回写失败 → 台账去重 → 日志脱敏，并在 `shots/selftest/` 留截图与 `selftest-report.json`。实测 35 项断言全部通过。
+会用内置 mock 队列（本地 HTTP）+ mock 投稿页跑完整流程：创建任务 → 干跑停在待提交 → 正式投稿回写 BV 号与站内条目 → 缺视频任务回写失败 → 台账去重 → 日志脱敏，并在 `shots/selftest/` 留截图与 `selftest-report.json`。实测 40 项断言全部通过（末尾 5 项为配置解析与浏览器回退回归）。
+
+自测同样按 Chrome → Edge 顺序探测浏览器，**本机无 Chrome，实际由 Edge 跑通全部断言**（`findBrowser()` 与 `src/config.js` 的候选顺序一致），因此 CI/新机器上不装 Chrome 也能做回归。
 
 ## 6. 断点重试与失败排查
 
