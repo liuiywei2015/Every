@@ -485,6 +485,29 @@
     to { opacity: 1; transform: translateY(0); }
   }
   .art-video { margin: 2px 0 24px; }
+  .art-bili { margin: 2px 0 24px; }
+  .art-bili-box {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+  }
+  .art-bili-box iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .art-bili-tip {
+    margin: 8px 2px 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.55);
+  }
   .art-video video {
     width: 100%;
     max-height: 72vh;
@@ -542,6 +565,13 @@
 
       <div class="art-video" id="artVideoSec" style="display:none;">
         <video id="artVideo" controls playsinline preload="metadata"></video>
+      </div>
+
+      <div class="art-bili" id="artBiliSec" style="display:none;">
+        <div class="art-bili-box" id="artBiliBox">
+          <iframe id="artBili" frameborder="0" scrolling="no" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
+        </div>
+        <div class="art-bili-tip" data-i18n="art.biliTip">该视频由 B站 提供，播放与弹幕均在站内进行</div>
       </div>
 
       <div class="art-body" id="artBody"></div>
@@ -624,6 +654,8 @@
       var artBody = document.getElementById('artBody');
       var artVideoSec = document.getElementById('artVideoSec');
       var artVideo = document.getElementById('artVideo');
+      var artBiliSec = document.getElementById('artBiliSec');
+      var artBili = document.getElementById('artBili');
       var statusBanner = document.getElementById('statusBanner');
       var gallerySec = document.getElementById('gallerySec');
       var gallery = document.getElementById('gallery');
@@ -700,6 +732,19 @@
           }
         }
         return url;
+      }
+
+      /* B站官方外链播放器地址：弹幕默认开、详情页不自动播放 */
+      function biliPlayerUrl(b) {
+        var q = [];
+        if (b.bvid) q.push('bvid=' + encodeURIComponent(b.bvid));
+        else if (b.aid) q.push('aid=' + encodeURIComponent(String(b.aid)));
+        q.push('page=' + (Number(b.p) || 1));
+        if (b.cid) q.push('cid=' + encodeURIComponent(String(b.cid)));
+        q.push('autoplay=0');
+        q.push('danmaku=1');
+        q.push('high_quality=1');
+        return 'https://player.bilibili.com/player.html?' + q.join('&');
       }
 
       function render(article) {
@@ -797,7 +842,22 @@
           gallerySec.style.display = 'none';
         }
 
-        // 视频条目：正文上方渲染播放器，封面作为 poster，且不把封面当作画廊图片
+        // 视频条目：B站嵌入优先（官方外链播放器，站内播放不跳转）
+        var bili = article.bili && (article.bili.bvid || article.bili.aid) ? article.bili : null;
+        if (bili) {
+          artBili.src = biliPlayerUrl(bili);
+          artBili.setAttribute('title', bili.title || article.title || 'Bilibili');
+          artBiliSec.style.display = 'block';
+          artVideo.removeAttribute('src');
+          artVideoSec.style.display = 'none';
+          gallerySec.style.display = 'none';
+          gallery.innerHTML = '';
+        } else {
+          artBili.removeAttribute('src');
+          artBiliSec.style.display = 'none';
+        }
+
+        // 历史本地上传的视频条目：仍按原方式用 <video> 播放
         var videoEntry = null;
         var allFiles = Array.isArray(article.files) ? article.files : [];
         for (var vf = 0; vf < allFiles.length; vf++) {
@@ -809,6 +869,9 @@
           for (var vg = 0; vg < allFiles.length; vg++) {
             if (allFiles[vg] && videoIdList.indexOf(allFiles[vg].assetId) >= 0) { videoEntry = allFiles[vg]; break; }
           }
+        }
+        if (bili) {
+          videoEntry = null;
         }
         if (videoEntry && videoEntry.assetId) {
           artVideo.src = assetUrl(article.id, videoEntry.assetId);

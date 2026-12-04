@@ -708,3 +708,86 @@ body.feed-mode.has-feed-tags .feed-top {
 }
 .feed-bottom .b-author[data-act]:active { opacity: 0.72; }
 .feed-bottom .b-author[data-act]:focus-visible { outline: 2px solid rgba(255,255,255,0.55); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- B站嵌入播放卡（站外视频用官方外链播放器） ---------- */
+.feed-bili {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  overflow: hidden;
+}
+
+.feed-bili-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.92;
+  display: block;
+}
+
+.feed-bili-mask {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 42%, rgba(0, 0, 0, 0.55));
+}
+
+.feed-bili-play {
+  position: relative;
+  z-index: 2;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(251, 114, 153, 0.92);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition: transform 0.16s ease;
+}
+
+.feed-bili-play svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+.feed-bili:active .feed-bili-play {
+  transform: scale(0.94);
+}
+
+.feed-bili-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.3px;
+}
+
+.feed-bili-frame {
+  position: relative;
+  z-index: 1;
+  display: block;
+  border: 0;
+  background: #000;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.feed-bili.is-mounted .feed-bili-cover,
+.feed-bili.is-mounted .feed-bili-mask,
+.feed-bili.is-mounted .feed-bili-play,
+.feed-bili.is-mounted .feed-bili-badge {
+  display: none;
+}

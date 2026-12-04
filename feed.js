@@ -116,9 +116,87 @@
     return url;
   }
 
+  /* ---------- B站嵌入：站内用官方外链播放器，点击即播、不跳转 ---------- */
+  function biliOf(o) {
+    if (!o || typeof o !== 'object') return null;
+    var bvid = String(o.bvid || '').replace(/\s+/g, '');
+    var aid = Number(o.aid) || 0;
+    if (!bvid && !aid) return null;
+    return {
+      bvid: bvid,
+      aid: aid,
+      cid: Number(o.cid) || 0,
+      p: Math.max(1, Number(o.p) || 1),
+      pageCount: Math.max(1, Number(o.pageCount) || 1),
+      title: String(o.title || ''),
+      cover: String(o.cover || ''),
+      duration: Number(o.duration) || 0
+    };
+  }
+
+  /* 官方播放器参数：弹幕默认开，autoplay 由调用方按用户手势决定 */
+  function biliPlayerUrl(b, auto) {
+    if (!b) return '';
+    var q = [];
+    if (b.bvid) q.push('bvid=' + encodeURIComponent(b.bvid));
+    else if (b.aid) q.push('aid=' + encodeURIComponent(String(b.aid)));
+    q.push('page=' + (b.p || 1));
+    if (b.cid) q.push('cid=' + encodeURIComponent(String(b.cid)));
+    q.push('autoplay=' + (auto ? '1' : '0'));
+    q.push('danmaku=1');
+    q.push('high_quality=1');
+    q.push('muted=0');
+    return 'https://player.bilibili.com/player.html?' + q.join('&');
+  }
+
+  function biliIframeEl(b, auto) {
+    var f = d.createElement('iframe');
+    f.className = 'feed-bili-frame';
+    f.src = biliPlayerUrl(b, auto);
+    f.setAttribute('frameborder', '0');
+    f.setAttribute('scrolling', 'no');
+    f.setAttribute('allowfullscreen', 'true');
+    f.setAttribute('webkitallowfullscreen', 'true');
+    f.setAttribute('mozallowfullscreen', 'true');
+    f.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
+    f.setAttribute('title', b && b.title ? b.title : 'Bilibili');
+    return f;
+  }
+
+  /* 16:9 自适应：容器宽度优先，超过容器高度时按高度反推宽度，始终居中不变形 */
+  function fitBiliStage(stage) {
+    if (!stage) return;
+    var frame = stage.querySelector('iframe');
+    if (!frame) return;
+    var cw = stage.clientWidth || 0;
+    var ch = stage.clientHeight || 0;
+    if (!cw || !ch) return;
+    var fw = cw;
+    var fh = Math.round(cw * 9 / 16);
+    if (fh > ch) {
+      fh = ch;
+      fw = Math.round(ch * 16 / 9);
+    }
+    frame.style.width = fw + 'px';
+    frame.style.height = fh + 'px';
+  }
+
+  function bindBiliResize() {
+    if (w.__cealinBiliResize) return;
+    w.__cealinBiliResize = 1;
+    var timer = 0;
+    w.addEventListener('resize', function () {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () {
+        var nodes = d.querySelectorAll('.feed-bili.is-mounted');
+        for (var i = 0; i < nodes.length; i++) fitBiliStage(nodes[i]);
+      }, 120);
+    });
+  }
+
   /* 从 detail 返回的 article 中解析出可播放媒体 */
   function parseMedia(article) {
-    var out = { video: null, audio: null, cover: null, images: [] };
+    var out = { video: null, audio: null, cover: null, images: [], bili: null };
     if (!article) return out;
     var images = Array.isArray(article.images) ? article.images : [];
     var files = Array.isArray(article.files) ? article.files : [];
@@ -171,6 +249,11 @@
         out.audio = { url: furl, name: name, type: type || 'audio/mpeg' };
       }
     }
+    out.bili = biliOf(article.bili);
+    if (out.bili && out.bili.cover && !out.cover) {
+      out.cover = out.bili.cover;
+      out.images.push({ url: out.bili.cover, name: out.bili.title || '' });
+    }
     return out;
   }
 
@@ -178,9 +261,20 @@
      详情请求失败或视频条目处于待审状态也不影响首屏播放。仅有视频条目会命中，图文条目仍走 detail。 */
   function inlineMedia(item) {
     if (!item) return null;
+    var out = { video: null, audio: null, cover: null, images: [], bili: null };
+    /* B站条目：列表已带 bvid/封面，直接合成媒体，滚动首屏零额外请求 */
+    var b = biliOf(item.bili);
+    if (b) {
+      out.bili = b;
+      var bc = b.cover || (item.cover && item.cover.url ? item.cover.url : '');
+      if (bc) {
+        out.cover = bc;
+        out.images.push({ url: bc, name: b.title || '' });
+      }
+      return out;
+    }
     var v = item.video;
     if (!v || !v.url) return null;
-    var out = { video: null, audio: null, cover: null, images: [] };
     out.video = { url: v.url, name: v.name || '', type: String(v.type || 'video/mp4') };
     if (item.cover && item.cover.url) {
       out.cover = item.cover.url;
@@ -548,6 +642,38 @@
 
     function paint(media) {
       slide.setAttribute('data-loaded', '1');
+
+      /* B站条目：先渲染封面 + 播放键，点按时才注入官方外链播放器（避免滚动时堆叠 iframe） */
+      var biliMeta = kind === 'music' ? null : biliOf(media.bili);
+      if (biliMeta) {
+        mediaEl.style.overflow = 'hidden';
+        var stage = d.createElement('div');
+        stage.className = 'feed-bili';
+        stage.setAttribute('data-role', 'bili');
+        if (biliMeta.cover) {
+          var bimg = d.createElement('img');
+          bimg.className = 'feed-bili-cover';
+          bimg.src = biliMeta.cover;
+          bimg.alt = biliMeta.title || (item && item.title) || '';
+          bimg.setAttribute('referrerpolicy', 'no-referrer');
+          bimg.setAttribute('loading', 'lazy');
+          stage.appendChild(bimg);
+        }
+        var bmask = d.createElement('div');
+        bmask.className = 'feed-bili-mask';
+        stage.appendChild(bmask);
+        var bplay = d.createElement('div');
+        bplay.className = 'feed-bili-play';
+        bplay.innerHTML = SVG_PLAY;
+        stage.appendChild(bplay);
+        var bbadge = d.createElement('div');
+        bbadge.className = 'feed-bili-badge';
+        bbadge.textContent = T('feed.bili', 'B站');
+        stage.appendChild(bbadge);
+        mediaEl.appendChild(stage);
+        return;
+      }
+
       var isMusic = (kind === 'music') || (!media.video && media.audio);
       if (kind === 'video' && !media.video && media.audio) isMusic = false;
 
@@ -672,13 +798,40 @@
   };
 
   Feed.prototype.pauseMedia = function (slide) {
+    /* B站播放器跨域无法暂停：离开该屏时卸载 iframe，回到封面态，避免后台串音 */
+    var bstage = slide.querySelector('.feed-bili.is-mounted');
+    if (bstage) {
+      var bframe = bstage.querySelector('iframe');
+      if (bframe && bframe.parentNode) bframe.parentNode.removeChild(bframe);
+      bstage.removeAttribute('data-mounted');
+      bstage.classList.remove('is-mounted');
+    }
     var v = slide.querySelector('video');
     if (v && !v.paused) v.pause();
     var a = slide.querySelector('audio');
     if (a && !a.paused) a.pause();
   };
 
+  /* 用户手势触发：注入 B站官方播放器（autoplay=1 属于显式点击播放，不算自动播放） */
+  Feed.prototype.mountBili = function (slide, stage) {
+    if (!slide || !stage) return;
+    if (stage.getAttribute('data-mounted') === '1') return;
+    var id = slide.getAttribute('data-id');
+    var item = null;
+    for (var i = 0; i < this.items.length; i++) if (String(this.items[i].id) === String(id)) item = this.items[i];
+    var b = biliOf(item && item.bili) || (item && item._media ? biliOf(item._media.bili) : null);
+    if (!b) return;
+    stage.setAttribute('data-mounted', '1');
+    stage.classList.add('is-mounted');
+    stage.appendChild(biliIframeEl(b, true));
+    slide.classList.remove('is-paused');
+    bindBiliResize();
+    fitBiliStage(stage);
+  };
+
   Feed.prototype.togglePlay = function (slide) {
+    var bstage = slide.querySelector('[data-role="bili"]');
+    if (bstage) { this.mountBili(slide, bstage); return; }
     var v = slide.querySelector('video');
     var a = slide.querySelector('audio');
     if (!v && !a) return;

@@ -259,6 +259,19 @@ async function handleWorks(env, body) {
   const items = list.slice(start, start + pageSize).map(function (it) {
     const video = it.video && it.video.assetId ? it.video : null;
     const cover = it.cover && it.cover.assetId ? it.cover : null;
+    /* B站嵌入条目：索引里只存标识与展示元数据，不占 KV 视频资产 */
+    const bili = it.bili && (it.bili.bvid || it.bili.aid)
+      ? {
+        bvid: it.bili.bvid || '',
+        aid: Number(it.bili.aid) || 0,
+        cid: Number(it.bili.cid) || 0,
+        p: Number(it.bili.p) || 1,
+        pageCount: Number(it.bili.pageCount) || 1,
+        title: it.bili.title || '',
+        cover: it.bili.cover || '',
+        duration: Number(it.bili.duration) || 0
+      }
+      : null;
     const base = '/api/articles?action=asset&id=' + encodeURIComponent(it.id) + '&assetId=';
     return {
       id: it.id,
@@ -271,6 +284,7 @@ async function handleWorks(env, body) {
       authorId: it.authorId || '',
       authorName: it.authorName || '',
       official: !!it.official,
+      bili: bili,
       cover: cover ? { assetId: cover.assetId, url: base + encodeURIComponent(cover.assetId) } : null,
       video: video
         ? {

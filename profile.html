@@ -498,7 +498,9 @@
     flex-direction: column;
     background: #000;
   }
-  .pf-player-body video { width: 100%; max-height: 78vh; background: #000; display: block; }
+  .pf-player-body .pf-bili { width:100%; aspect-ratio:16 / 9; height:auto; max-height:78vh; border:0; background:#000; display:none; }
+    .pf-player-body .pf-bili.is-on { display:block; }
+    .pf-player-body video { width: 100%; max-height: 78vh; background: #000; display: block; }
   .pf-player-bar {
     display: flex;
     align-items: center;
@@ -621,6 +623,7 @@
     <div class="pf-player-mask" data-pf="closePlayer"></div>
     <div class="pf-player-body">
       <video id="pfVideo" controls playsinline webkit-playsinline preload="metadata"></video>
+      <iframe id="pfBili" class="pf-bili" frameborder="0" scrolling="no" allowfullscreen webkitallowfullscreen mozallowfullscreen allow="autoplay; encrypted-media; fullscreen; picture-in-picture" title="Bilibili" style="display:none"></iframe>
       <div class="pf-player-bar">
         <span class="pf-player-title" id="pfPlayerTitle"></span>
         <button type="button" class="pf-player-close" data-pf="closePlayer" aria-label="关闭" data-i18n-aria="common.close">×</button>
@@ -840,7 +843,7 @@
 
     function cardHtml(it) {
       var isVideo = it.kind === 'video';
-      var cover = it.cover && it.cover.url ? it.cover.url : '';
+      var cover = it.cover && it.cover.url ? it.cover.url : (it.bili && it.bili.cover ? it.bili.cover : '');
       var h = '';
       h += '<article class="pf-card" role="button" tabindex="0" data-pf="card" data-kind="' + (isVideo ? 'video' : 'article') + '" data-id="' + esc(it.id) + '">';
       h += '<span class="pf-cover">';
@@ -1098,22 +1101,51 @@
     }
 
     /* ---------------- 视频播放 ---------------- */
+    /* B站官方外链播放器：16:9 自适应，弹幕默认开，站内点播放不跳转 */
+    function biliPlayerUrl(b) {
+      if (!b) return '';
+      var q = [];
+      if (b.bvid) q.push('bvid=' + encodeURIComponent(b.bvid));
+      else if (b.aid) q.push('aid=' + encodeURIComponent(String(b.aid)));
+      q.push('page=' + (Number(b.p) || 1));
+      if (b.cid) q.push('cid=' + encodeURIComponent(String(b.cid)));
+      q.push('autoplay=1');
+      q.push('danmaku=1');
+      q.push('high_quality=1');
+      return 'https://player.bilibili.com/player.html?' + q.join('&');
+    }
     function openPlayer(item) {
-      if (!item || !item.video || !item.video.url) { toast(T('profile.videoMissing', '这个视频暂时无法播放')); return; }
+      if (!item) { toast(T('profile.videoMissing', '这个视频暂时无法播放')); return; }
+      var b = item.bili && (item.bili.bvid || item.bili.aid) ? item.bili : null;
+      if (!b && (!item.video || !item.video.url)) { toast(T('profile.videoMissing', '这个视频暂时无法播放')); return; }
       var layer = $('pfPlayer');
       var video = $('pfVideo');
+      var frame = $('pfBili');
       $('pfPlayerTitle').textContent = item.title || T('profile.untitled', '未命名');
-      video.src = item.video.url;
+      if (b) {
+        try { video.pause(); } catch (e0) {}
+        video.removeAttribute('src');
+        video.style.display = 'none';
+        frame.src = biliPlayerUrl(b);
+        frame.classList.add('is-on');
+      } else {
+        frame.removeAttribute('src');
+        frame.classList.remove('is-on');
+        video.style.display = '';
+        video.src = item.video.url;
+        try { video.currentTime = 0; video.play(); } catch (e) { /* 自动播放被拦截时由用户点播放 */ }
+      }
       layer.classList.add('is-open');
       layer.setAttribute('aria-hidden', 'false');
-      try { video.currentTime = 0; video.play(); } catch (e) { /* 自动播放被拦截时由用户点播放 */ }
     }
     function closePlayer() {
       var layer = $('pfPlayer');
       var video = $('pfVideo');
+      var frame = $('pfBili');
       try { video.pause(); } catch (e) {}
       video.removeAttribute('src');
       try { video.load(); } catch (e2) {}
+      if (frame) { frame.removeAttribute('src'); frame.classList.remove('is-on'); }
       layer.classList.remove('is-open');
       layer.setAttribute('aria-hidden', 'true');
     }

@@ -223,6 +223,216 @@ async function lookupAuthor(env, authorId) {
   return out;
 }
 
+// ---- B站嵌入：站外视频标识与展示元数据 ----
+// 站点不再保存视频文件本体：视频条目只记录 BV/av 标识、分 P 与展示元数据，
+// 播放交给 B站官方外链播放器（player.bilibili.com），绕开 KV 容量与 R2 绑定限制。
+const BILI_VIEW_API = 'https://api.bilibili.com/x/web-interface/view';
+const BILI_REFERER = 'https://www.bilibili.com/';
+const BILI_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const BILI_TIMEOUT_MS = 9000;
+const BILI_PAGE_MAX = 200;
+const BILI_TITLE_MAX = 200;
+
+function biliTrim(v) { return trimStr(v).replace(/\s+/g, ' '); }
+
+// 把用户粘贴的任意形式（BV 号 / av 号 / 完整链接 / b23.tv 短链）解析成标识
+function parseBiliRef(raw) {
+  const s = trimStr(raw);
+  const out = { bvid: '', aid: 0, p: 0, shortUrl: '' };
+  if (!s) return out;
+  const mShort = s.match(/(?:https?:\/\/)?(?:b23\.tv|bili2233\.cn)\/[0-9A-Za-z]+/i);
+  if (mShort) out.shortUrl = mShort[0].indexOf('http') === 0 ? mShort[0] : 'https://' + mShort[0];
+  const mBv = s.match(/BV[0-9A-Za-z]{10}/);
+  if (mBv) out.bvid = mBv[0];
+  if (!out.bvid) {
+    const mAv = s.match(/(?:^|[^0-9A-Za-z])av(\d{1,12})(?:[^0-9]|$)/i);
+    if (mAv) out.aid = Number(mAv[1]) || 0;
+    if (!out.aid) {
+      const mNum = s.match(/[?&]aid=(\d{1,12})/i);
+      if (mNum) out.aid = Number(mNum[1]) || 0;
+    }
+  }
+  const mP = s.match(/[?&]p=(\d{1,6})(?:[^0-9]|$)/i);
+  if (mP) out.p = Math.min(BILI_PAGE_MAX, Math.max(1, Number(mP[1]) || 1));
+  return out;
+}
+
+// 短链跟 302 取最终地址（b23.tv 会跳回 bilibili.com/video/BV...）
+async function resolveBiliShort(url) {
+  if (!url) return '';
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, BILI_TIMEOUT_MS);
+  try {
+    const resp = await fetch(url, {
+      method: 'GET',
+      redirect: 'follow',
+      headers: { 'User-Agent': BILI_UA, 'Referer': BILI_REFERER },
+      signal: ctrl.signal
+    });
+    const finalUrl = (resp && resp.url) || '';
+    if (resp && resp.body && typeof resp.body.cancel === 'function') {
+      try { await resp.body.cancel(); } catch (e0) { /* 只关心跳转地址 */ }
+    }
+    return finalUrl;
+  } catch (err) {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function normalizeBiliCover(u) {
+  const s = trimStr(u);
+  if (!s) return '';
+  if (s.indexOf('//') === 0) return 'https:' + s;
+  if (/^http:\/\//i.test(s)) return s.replace(/^http:/i, 'https:');
+  return s;
+}
+
+// 代理 api.bilibili.com/x/web-interface/view：B站接口对缺少 Referer/UA 的请求直接拒绝
+async function fetchBiliView(ref) {
+  const qs = ref && ref.bvid ? ('bvid=' + encodeURIComponent(ref.bvid)) : (ref && ref.aid ? ('aid=' + encodeURIComponent(String(ref.aid))) : '');
+  if (!qs) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, BILI_TIMEOUT_MS);
+  try {
+    const resp = await fetch(BILI_VIEW_API + '?' + qs, {
+      headers: {
+        'User-Agent': BILI_UA,
+        'Referer': BILI_REFERER,
+        'Accept': 'application/json, text/plain, */*',
+        'Accept-Language': 'zh-CN,zh;q=0.9'
+      },
+      signal: ctrl.signal
+    });
+    if (!resp || !resp.ok) return null;
+    let j = null;
+    try { j = await resp.json(); } catch (e1) { return null; }
+    if (!j || j.code !== 0 || !j.data) return null;
+    return j.data;
+  } catch (err) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 压成站点需要的展示元数据（多 P 默认第 1 P，允许指定）
+function biliMetaFromView(data, wantP) {
+  if (!data || typeof data !== 'object') return null;
+  const bvid = trimStr(data.bvid);
+  const aid = Number(data.aid) || 0;
+  if (!bvid && !aid) return null;
+  const pages = Array.isArray(data.pages) ? data.pages : [];
+  const pageList = [];
+  for (let i = 0; i < pages.length && pageList.length < BILI_PAGE_MAX; i++) {
+    const pg = pages[i] || {};
+    pageList.push({
+      page: Number(pg.page) || (i + 1),
+      cid: Number(pg.cid) || 0,
+      part: biliTrim(pg.part).slice(0, 120),
+      duration: Number(pg.duration) || 0
+    });
+  }
+  let p = Number(wantP) || 1;
+  if (p < 1) p = 1;
+  if (pageList.length && p > pageList.length) p = 1;
+  const cur = pageList[p - 1] || null;
+  return {
+    source: 'bilibili',
+    bvid: bvid,
+    aid: aid,
+    cid: cur ? cur.cid : (Number(data.cid) || 0),
+    p: p,
+    pageCount: pageList.length || 1,
+    part: cur ? cur.part : '',
+    title: biliTrim(data.title).slice(0, BILI_TITLE_MAX),
+    cover: normalizeBiliCover(data.pic),
+    duration: Number(data.duration) || 0,
+    pages: pageList
+  };
+}
+
+// 索引与接口返回共用：只留播放与展示必需字段，避免写入热点键膨胀
+function slimBiliMeta(v) {
+  if (!v || typeof v !== 'object') return null;
+  const bvid = trimStr(v.bvid);
+  const aid = Number(v.aid) || 0;
+  if (!bvid && !aid) return null;
+  return {
+    source: 'bilibili',
+    bvid: bvid,
+    aid: aid,
+    cid: Number(v.cid) || 0,
+    p: Math.max(1, Number(v.p) || 1),
+    pageCount: Math.max(1, Number(v.pageCount) || 1),
+    title: biliTrim(v.title).slice(0, BILI_TITLE_MAX),
+    cover: normalizeBiliCover(v.cover),
+    duration: Number(v.duration) || 0
+  };
+}
+
+// 客户端提交的 bili 对象同样清洗：字段类型、长度、分 P 数量全部兜住
+function pickBiliMeta(v) {
+  const slim = slimBiliMeta(v);
+  if (!slim) return null;
+  const pages = Array.isArray(v.pages) ? v.pages.slice(0, BILI_PAGE_MAX) : [];
+  const list = [];
+  for (let i = 0; i < pages.length; i++) {
+    const pg = pages[i] || {};
+    list.push({
+      page: Number(pg.page) || (i + 1),
+      cid: Number(pg.cid) || 0,
+      part: biliTrim(pg.part).slice(0, 120),
+      duration: Number(pg.duration) || 0
+    });
+  }
+  return {
+    source: 'bilibili',
+    bvid: slim.bvid,
+    aid: slim.aid,
+    cid: slim.cid,
+    p: slim.p,
+    pageCount: list.length || slim.pageCount,
+    part: biliTrim(v.part).slice(0, 120),
+    title: slim.title,
+    cover: slim.cover,
+    duration: slim.duration,
+    pages: list
+  };
+}
+
+// 统一入口：短链跟跳转 → 解析标识 → 抓接口。任一步失败返回 null，由调用方退回手填
+async function resolveBiliMeta(rawInput, wantP) {
+  const s = trimStr(rawInput);
+  if (!s) return null;
+  let ref = parseBiliRef(s);
+  if (!ref.bvid && !ref.aid) {
+    const seed = ref.shortUrl || (/^[0-9A-Za-z.-]+\//.test(s) ? 'https://' + s : '');
+    if (!seed) return null;
+    const finalUrl = await resolveBiliShort(seed);
+    if (!finalUrl) return null;
+    ref = parseBiliRef(finalUrl);
+  }
+  if (!ref.bvid && !ref.aid) return null;
+  const wantedP = Number(wantP) > 0 ? Number(wantP) : ref.p;
+  const data = await fetchBiliView(ref);
+  if (!data) return null;
+  return biliMetaFromView(data, wantedP);
+}
+
+async function handleBiliMeta(env, body) {
+  const raw = trimStr(body.url) || trimStr(body.biliUrl) || trimStr(body.bvid)
+    || (Number(body.aid) > 0 ? 'av' + String(Number(body.aid)) : '');
+  const p = Number(body.p) || 0;
+  const meta = await resolveBiliMeta(raw, p);
+  if (!meta) {
+    // 抓取失败不算错误：前端改为手填标题/封面后照常发布
+    return json({ ok: false, code: 'bili_fetch_failed', message: '暂时无法获取该视频信息，可以手动填写标题后继续发布' });
+  }
+  return json({ ok: true, bili: meta });
+}
+
 // 列表/索引共用的媒体摘要：只保留播放与封面所需的最小字段，
 // 绝不把 base64 或完整附件数组写进 article:index（该键是全站唯一索引，属写入热点）
 function slimVideoMeta(it) {
@@ -277,12 +487,14 @@ function makeSummary(article) {
   const kw = (str(article.title) + ' ' + str(article.body) + ' ' + tags.join(' ')).toLowerCase().slice(0, 400);
   // 视频条目：索引里只留默认视频与封面元信息，列表接口可直接拼出播放/封面地址
   const videoMeta = pickVideoMeta(article.files);
+  const biliMeta = slimBiliMeta(article.bili);
   const coverMeta = slimCoverMeta((Array.isArray(article.images) ? article.images : [])[0]);
   return {
     id: article.id,
     title: article.title,
     kind: article.kind === KIND_VIDEO ? KIND_VIDEO : 'article',
     video: videoMeta,
+    bili: biliMeta,
     cover: coverMeta,
     tags: tags,
     authorId: article.authorId,
@@ -514,7 +726,10 @@ async function handleList(env, body) {
   // 改造前发布的视频条目：索引里没有 video/cover 摘要，按当前页逐篇读一次文章键回填。
   // 不写回 article:index，避免把全站唯一索引键变成写入热点；读放大上限 = pageSize。
   const needMedia = pageItems.filter(function (it) {
-    return it && it.kind === KIND_VIDEO && !(it.video && it.video.assetId);
+    if (!it || it.kind !== KIND_VIDEO) return false;
+    if (it.video && it.video.assetId) return false;
+    if (it.bili && (it.bili.bvid || it.bili.aid)) return false;
+    return true;
   });
   const mediaMap = {};
   await Promise.all(needMedia.map(function (it) {
@@ -524,6 +739,7 @@ async function handleList(env, body) {
       if (!art || typeof art !== 'object') return;
       mediaMap[sid] = {
         video: pickVideoMeta(art.files),
+        bili: slimBiliMeta(art.bili),
         cover: slimCoverMeta((Array.isArray(art.images) ? art.images : [])[0])
       };
     }).catch(function () { /* 回填失败按无媒体处理，不影响列表 */ });
@@ -537,6 +753,9 @@ async function handleList(env, body) {
     const videoMeta = (it.video && it.video.assetId)
       ? slimVideoMeta(it.video)
       : (back && back.video ? back.video : null);
+    const biliMeta = (it.bili && (it.bili.bvid || it.bili.aid))
+      ? slimBiliMeta(it.bili)
+      : (back && back.bili ? back.bili : null);
     const coverMeta = (it.cover && it.cover.assetId)
       ? slimCoverMeta(it.cover)
       : (back && back.cover ? back.cover : null);
@@ -576,7 +795,9 @@ async function handleList(env, body) {
         assetId: coverMeta.assetId,
         name: coverMeta.name,
         url: coverUrl
-      } : null
+      } : null,
+      // B站条目：前端据此渲染官方外链播放器；历史本地上传条目该字段为 null
+      bili: biliMeta
     };
   });
 
@@ -827,10 +1048,34 @@ async function handleSubmit(env, body) {
     return fail(400, '附件最多 ' + FILE_MAX_COUNT + ' 个', 'file_max');
   }
 
-  // 视频条目：走 files 桶（feed 据此识别可播放视频），封面走 images
+  // 视频条目：默认 B站嵌入（只存站外标识与展示元数据，不占 KV 视频资产）；
+  // videos 资产仅用于兼容早期本地上传的历史视频条目，编辑旧条目时原样保留。
   const videoIds = pickAssetIds(body.videos);
+  let biliMeta = null;
   if (postKind === KIND_VIDEO) {
-    if (!videoIds.length) return fail(400, '请先选择要发布的视频', 'video_required');
+    const biliRaw = trimStr(body.biliUrl) || (body.bili && typeof body.bili === 'object' ? trimStr(body.bili.url) : '');
+    const biliHint = body.bili && typeof body.bili === 'object' ? body.bili : null;
+    if (biliRaw) {
+      // 服务端再抓一次：成功以服务端数据为准，失败退回前端已抓取/手填的元数据，绝不阻断发布
+      const fresh = await resolveBiliMeta(biliRaw, biliHint ? biliHint.p : 0);
+      biliMeta = pickBiliMeta(fresh || biliHint);
+      if (!biliMeta) {
+        // 抓取失败且前端只给了链接：仍保留能从链接解析出的标识，标题用投稿标题兜底
+        const ref = parseBiliRef(biliRaw);
+        if (ref.bvid || ref.aid) {
+          biliMeta = pickBiliMeta({ bvid: ref.bvid, aid: ref.aid, p: ref.p || 1, title: title });
+        }
+      }
+    } else if (biliHint) {
+      biliMeta = pickBiliMeta(biliHint);
+    }
+    if (videoIds.length && biliMeta) {
+      // 一条视频只能有一个来源：B站标识优先，丢弃遗留的本地视频资产
+      videoIds.length = 0;
+    }
+    if (!videoIds.length && !biliMeta) {
+      return fail(400, '请填写 B站视频链接', 'video_required');
+    }
     if (videoIds.length > VIDEO_MAX_COUNT) {
       return fail(400, '每条内容最多 ' + VIDEO_MAX_COUNT + ' 个视频', 'video_max');
     }
@@ -926,6 +1171,7 @@ async function handleSubmit(env, body) {
       images: images,
       files: files,
       videos: videoIds,
+      bili: biliMeta,
       authorId: authorId,
       authorName: authorName,
       authorEmail: authorEmail,
@@ -1962,7 +2208,8 @@ export async function onRequest(context) {
     if (action === 'list') return await handleList(env, body);
     if (action === 'detail') return await handleDetail(env, body);
     if (action === 'mine') return await handleMine(env, body);
-    if (action === 'uploadAsset') return await handleUploadAsset(env, body);
+    if (action === 'biliMeta') return await handleBiliMeta(env, body);
+  if (action === 'uploadAsset') return await handleUploadAsset(env, body);
     if (action === 'submit') return await handleSubmit(env, body);
     if (action === 'review') return await handleReview(env, body);
     if (action === 'delete') return await handleDelete(env, body);

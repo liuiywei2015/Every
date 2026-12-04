@@ -610,6 +610,16 @@
     background: rgba(0, 0, 0, 0.2);
   }
 
+  .bili-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .bili-row .input { flex: 1 1 320px; min-width: 0; }
+  .bili-row .u-btn { flex: 0 0 auto; white-space: nowrap; }
+  .bili-part { margin-top: 12px; }
+
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
@@ -681,15 +691,36 @@
         <div class="chip-list" id="tagList"></div>
       </div>
 
-      <!-- 视频文件（仅发视频模式） -->
+      <!-- B站视频（仅发视频模式）：粘贴链接即可，不再上传本地视频文件 -->
       <div class="field" id="videoField" style="display:none;">
-        <div class="field-label">
-          <span data-i18n="wr.videoLabel">视频文件</span>
-          <span class="hint" data-i18n="wr.videoHint">支持 MP4 / WebM / MOV，单个不超过 8MB</span>
+        <div id="biliBox">
+          <div class="field-label">
+            <span data-i18n="wr.biliLabel">B站视频链接</span>
+            <span class="hint" data-i18n="wr.biliHint">粘贴 B站视频链接、BV / av 号或 b23.tv 短链，自动抓取标题与封面</span>
+          </div>
+          <div class="bili-row">
+            <input id="biliUrl" class="input" type="text" spellcheck="false" autocomplete="off"
+                   placeholder="https://www.bilibili.com/video/BV…" data-i18n-ph="wr.biliPh">
+            <button type="button" class="u-btn" id="biliFetchBtn" onclick="fetchBiliMeta()" data-i18n="wr.biliFetch">解析</button>
+          </div>
+          <div class="hint" id="biliHint" style="margin-top:8px;"></div>
+          <div class="video-row" id="biliRow" style="margin-top:10px;"></div>
+          <div class="field bili-part" id="biliPartField" style="display:none;">
+            <div class="field-label">
+              <span data-i18n="wr.biliPart">分P</span>
+              <span class="hint" data-i18n="wr.biliPartHint">多 P 视频默认第 1 P，可在此切换</span>
+            </div>
+            <select id="biliPart" class="input"></select>
+          </div>
+          <div class="video-row" id="biliCoverRow" style="margin-top:10px;"></div>
         </div>
-        <div class="video-row" id="videoRow"></div>
-        <div class="block-tools">
-          <button type="button" class="u-btn" onclick="document.getElementById('videoInput').click()" data-i18n="wr.pickVideo">+ 选择视频</button>
+
+        <!-- 历史本地上传条目：仅回显原视频，播放方式保持不变 -->
+        <div id="legacyVideoBox" style="display:none;">
+          <div class="field-label">
+            <span data-i18n="wr.biliHistory">该条目是历史本地上传视频，播放方式保持不变</span>
+          </div>
+          <div class="video-row" id="videoRow"></div>
           <input id="videoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg,video/*" style="display:none;">
         </div>
       </div>
@@ -806,7 +837,10 @@
       var VIDEO_MAX_BYTES = 8 * 1024 * 1024;
       var VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/ogg', 'video/x-m4v'];
       var mode = 'article';
-      var videoAsset = null;   // { assetId, name, size, type, preview }
+      var videoAsset = null;   // { assetId, name, size, type, preview }：仅历史本地上传条目使用
+      var biliMeta = null;     // 服务端抓取的 B站元数据 { bvid, aid, cid, p, pageCount, title, cover, duration, pages }
+      var biliTitleAuto = '';  // 上次自动写入标题框的值，用于判断用户是否手动改过标题
+      var biliBusy = false;
       var coverAsset = null;   // { assetId, preview }
       var uploadingVideo = false;
 
@@ -824,6 +858,12 @@ var replaceInput = document.getElementById('replaceInput');
 var blockEditor = document.getElementById('blockEditor');
       var fileInput = document.getElementById('fileInput');
       var videoInput = document.getElementById('videoInput');
+      var biliUrlInput = document.getElementById('biliUrl');
+      var biliRow = document.getElementById('biliRow');
+      var biliHintEl = document.getElementById('biliHint');
+      var biliCoverRow = document.getElementById('biliCoverRow');
+      var biliBox = document.getElementById('biliBox');
+      var legacyVideoBox = document.getElementById('legacyVideoBox');
       var coverInput = document.getElementById('coverInput');
       var videoRow = document.getElementById('videoRow');
       var coverRow = document.getElementById('coverRow');
@@ -1421,6 +1461,199 @@ var blockEditor = document.getElementById('blockEditor');
         return false;
       }
 
+      // ---------- B站视频（发视频模式不再上传本地视频，改为粘贴链接） ----------
+      function fmtDur(sec) {
+        var n = Math.max(0, Number(sec) || 0);
+        var h = Math.floor(n / 3600);
+        var m = Math.floor((n % 3600) / 60);
+        var s = Math.floor(n % 60);
+        var p2 = function (v) { return (v < 10 ? '0' : '') + v; };
+        return (h > 0 ? h + ':' + p2(m) : String(m)) + ':' + p2(s);
+      }
+
+      // 手输容错：完整链接 / BV 号 / av 号 / 短链（短链由服务端跟 302 解析）
+      function biliRefOf(v) {
+        var s = String(v || '').replace(/^\s+|\s+$/g, '');
+        if (!s) return '';
+        var m = s.match(/BV[0-9A-Za-z]{10}/);
+        if (m) return m[0];
+        m = s.match(/(?:^|[^0-9A-Za-z])av(\d{1,12})/i);
+        if (m) return 'av' + m[1];
+        if (/^https?:\/\//i.test(s)) return s;
+        if (/^(?:[0-9A-Za-z-]+\.)+[A-Za-z]{2,}\/\S*$/.test(s)) return 'https://' + s;
+        return '';
+      }
+
+      function biliFromRef(ref) {
+        if (!ref) return null;
+        if (/^BV[0-9A-Za-z]{10}$/.test(ref)) return { bvid: ref, aid: 0 };
+        var m = String(ref).match(/^av(\d{1,12})$/i);
+        if (m) return { bvid: '', aid: Number(m[1]) };
+        return null;
+      }
+
+      // 抓取成功才自动填标题；用户手改过标题后不再覆盖
+      function fillBiliTitle(t) {
+        var v = String(t || '').replace(/^\s+|\s+$/g, '').slice(0, TITLE_MAX);
+        if (!v) return;
+        var cur = (titleInput.value || '').replace(/^\s+|\s+$/g, '');
+        if (!cur || cur === biliTitleAuto) {
+          titleInput.value = v;
+          biliTitleAuto = v;
+          refreshCount();
+        }
+      }
+
+      // 抓取失败兜底：只要能解析出 BV / av 号即可手填标题与封面后继续发布
+      function biliFallbackMeta(ref) {
+        var id = biliFromRef(ref);
+        if (!id) return null;
+        return {
+          source: 'bilibili', bvid: id.bvid, aid: id.aid, cid: 0,
+          p: 1, pageCount: 1, title: '', cover: '', duration: 0, pages: []
+        };
+      }
+
+      function renderBiliRow() {
+        if (!biliRow) return;
+        var pf = document.getElementById('biliPartField');
+        var ps = document.getElementById('biliPart');
+        if (!biliMeta) {
+          biliRow.innerHTML = '';
+          if (pf) pf.style.display = 'none';
+          if (ps) ps.innerHTML = '';
+          return;
+        }
+        var cov = biliMeta.cover || '';
+        var bits = [];
+        if (biliMeta.pageCount > 1) bits.push(cealinT('wr.biliPartCount', { n: biliMeta.pageCount }));
+        if (biliMeta.duration) bits.push(fmtDur(biliMeta.duration));
+        biliRow.innerHTML = '<div class="video-pick">'
+          + (cov ? '<img class="cover-thumb" src="' + esc(cov) + '" alt="cover" referrerpolicy="no-referrer">' : '')
+          + '<div><div class="vp-name">' + esc(biliMeta.title || cealinT('wr.biliTitleManual')) + '</div>'
+          + '<div>' + esc(bits.join(' · ')) + '</div></div>'
+          + '<button type="button" class="u-btn vp-act" onclick="removeBili()">' + esc(cealinT('wr.removeVideo')) + '</button>'
+          + '</div>';
+        var pages = Array.isArray(biliMeta.pages) ? biliMeta.pages : [];
+        if (pages.length > 1 && ps && pf) {
+          var html = '';
+          for (var i = 0; i < pages.length; i++) {
+            var pg = pages[i] || {};
+            var no = Number(pg.page) || (i + 1);
+            html += '<option value="' + no + '"' + (no === (Number(biliMeta.p) || 1) ? ' selected' : '') + '>P' + no
+              + (pg.part ? ' ' + esc(pg.part) : '') + '</option>';
+          }
+          ps.innerHTML = html;
+          pf.style.display = '';
+        } else {
+          if (ps) ps.innerHTML = '';
+          if (pf) pf.style.display = 'none';
+        }
+      }
+
+      // 抓到封面时展示缩略预览；抓不到封面时给一个可选地址输入，避免封面空白
+      function renderBiliCoverRow() {
+        if (!biliCoverRow) return;
+        if (biliMeta && biliMeta.cover) {
+          biliCoverRow.innerHTML = '<div class="bili-row">'
+            + '<img id="biliCoverPreview" alt="" src="' + esc(biliMeta.cover) + '" '
+            + 'style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none;">'
+            + '<span class="hint">' + esc(cealinT('wr.biliCoverAuto')) + '</span></div>';
+          return;
+        }
+        if (!biliMeta) { biliCoverRow.innerHTML = ''; return; }
+        biliCoverRow.innerHTML = '<div class="bili-row"><span class="hint">'
+          + esc(cealinT('wr.biliCoverManual')) + '</span>'
+          + '<input id="biliCover" class="input" type="text" spellcheck="false" autocomplete="off" '
+          + 'placeholder="https://i0.hdslb.com/..."></div>';
+      }
+
+      window.removeBili = function () {
+        biliMeta = null;
+        if (biliHintEl) biliHintEl.textContent = '';
+        renderBiliRow();
+        renderBiliCoverRow();
+      };
+
+      window.fetchBiliMeta = function () {
+        if (biliBusy) return;
+        var raw = (biliUrlInput.value || '').replace(/^\s+|\s+$/g, '');
+        if (!raw) { showMsg(cealinT('wr.errBiliRequired'), false); return; }
+        var ref = biliRefOf(raw);
+        if (!ref) { showMsg(cealinT('wr.errBiliBad'), false); return; }
+        var wantP = 0;
+        var ps = document.getElementById('biliPart');
+        if (biliMeta && ps && ps.value) wantP = Number(ps.value) || 0;
+        biliBusy = true;
+        var btn = document.getElementById('biliFetchBtn');
+        if (btn) { btn.disabled = true; btn.textContent = cealinT('wr.biliFetching'); }
+        if (biliHintEl) biliHintEl.textContent = cealinT('wr.biliFetching');
+        showMsg('');
+        fetch('/api/articles', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'biliMeta', url: raw, p: wantP })
+        })
+          .then(function (resp) { return resp.json(); })
+          .then(function (data) {
+            biliBusy = false;
+            if (btn) { btn.disabled = false; btn.textContent = cealinT('wr.biliFetch'); }
+            data = data || {};
+            if (data.ok && data.bili) {
+              biliMeta = data.bili;
+              if (biliHintEl) biliHintEl.textContent = '';
+              fillBiliTitle(biliMeta.title);
+              renderBiliRow();
+              renderBiliCoverRow();
+              showMsg(cealinT('wr.biliOk'), true);
+              return;
+            }
+            // 抓取失败：标题与封面退回手填，发布不被阻断
+            var fb = biliFallbackMeta(ref);
+            if (!fb) {
+              biliMeta = null;
+              if (biliHintEl) biliHintEl.textContent = '';
+              renderBiliRow();
+              renderBiliCoverRow();
+              showMsg(cealinT('wr.errBiliBad'), false);
+              return;
+            }
+            biliMeta = fb;
+            if (biliHintEl) biliHintEl.textContent = cealinT('wr.biliFail');
+            renderBiliRow();
+            renderBiliCoverRow();
+            showMsg('', false);
+          })
+          .catch(function () {
+            biliBusy = false;
+            if (btn) { btn.disabled = false; btn.textContent = cealinT('wr.biliFetch'); }
+            var fb = biliFallbackMeta(ref);
+            biliMeta = fb;
+            if (biliHintEl) biliHintEl.textContent = fb ? cealinT('wr.biliFail') : '';
+            renderBiliRow();
+            renderBiliCoverRow();
+          });
+      };
+
+      // 提交用的 B站元数据：手填的封面地址优先，标题回退投稿标题
+      function biliPayloadMeta() {
+        if (!biliMeta) return null;
+        var covEl = document.getElementById('biliCover');
+        var cover = (covEl && (covEl.value || '').replace(/^\s+|\s+$/g, '')) || biliMeta.cover || '';
+        return {
+          source: 'bilibili',
+          bvid: biliMeta.bvid || '',
+          aid: Number(biliMeta.aid) || 0,
+          cid: Number(biliMeta.cid) || 0,
+          p: Number(biliMeta.p) || 1,
+          pageCount: Number(biliMeta.pageCount) || 1,
+          title: biliMeta.title || (titleInput.value || '').replace(/^\s+|\s+$/g, ''),
+          cover: cover,
+          duration: Number(biliMeta.duration) || 0,
+          pages: Array.isArray(biliMeta.pages) ? biliMeta.pages : []
+        };
+      }
+
       function renderVideoRow() {
         if (!videoAsset) { videoRow.innerHTML = ''; return; }
         videoRow.innerHTML = '<div class="video-pick">'
@@ -1523,6 +1756,15 @@ var blockEditor = document.getElementById('blockEditor');
         });
       }
 
+      (function bindBiliPart() {
+        var ps = document.getElementById('biliPart');
+        if (!ps) return;
+        ps.addEventListener('change', function () {
+          if (!biliMeta || !ps.value) return;
+          window.fetchBiliMeta();
+        });
+      })();
+
       videoInput.addEventListener('change', function () {
         var file = videoInput.files && videoInput.files[0];
         videoInput.value = '';
@@ -1568,7 +1810,9 @@ var blockEditor = document.getElementById('blockEditor');
             titleInput.focus();
             return cealinT('wr.errTitleVideo');
           }
-          if (!videoAsset) return cealinT('wr.errVideoRequired');
+          // 历史本地上传条目按原资产校验；新投稿必须是 B站链接
+    if (!videoAsset && !biliMeta) return cealinT('wr.errBiliRequired');
+    if (!videoAsset && biliMeta && !biliMeta.bvid && !biliMeta.aid) return cealinT('wr.errBiliBad');
           var desc = descInput.value || '';
           if (desc.length > BODY_MAX) { descInput.focus(); return cealinT('wr.errDescMax'); }
           if (tags.length > TAG_MAX) return cealinT('wr.errTagMax');
@@ -1634,6 +1878,8 @@ var blockEditor = document.getElementById('blockEditor');
             : imgBlocks().map(function (it) { return it.assetId; }),
           files: isVideo ? [] : files.map(function (it) { return it.assetId; }),
           videos: isVideo && videoAsset ? [videoAsset.assetId] : [],
+          biliUrl: isVideo && biliMeta ? (biliUrlInput.value || '').replace(/^\s+|\s+$/g, '') : '',
+          bili: isVideo ? biliPayloadMeta() : null,
           draft: draft
         };
         if (editId) payload.id = editId;
@@ -1810,6 +2056,28 @@ var blockEditor = document.getElementById('blockEditor');
               if (tabsEl) tabsEl.style.display = 'none';
               descInput.value = a.body || '';
               descHint.textContent = (a.body || '').length + ' / ' + BODY_MAX;
+              if (a.bili && (a.bili.bvid || a.bili.aid)) {
+                biliMeta = {
+                  source: 'bilibili',
+                  bvid: a.bili.bvid || '',
+                  aid: Number(a.bili.aid) || 0,
+                  cid: Number(a.bili.cid) || 0,
+                  p: Number(a.bili.p) || 1,
+                  pageCount: Number(a.bili.pageCount) || 1,
+                  title: a.bili.title || '',
+                  cover: a.bili.cover || '',
+                  duration: Number(a.bili.duration) || 0,
+                  pages: Array.isArray(a.bili.pages) ? a.bili.pages.slice() : []
+                };
+                biliTitleAuto = biliMeta.title;
+                biliUrlInput.value = biliMeta.bvid
+                  ? ('https://www.bilibili.com/video/' + biliMeta.bvid)
+                  : ('https://www.bilibili.com/video/av' + biliMeta.aid);
+                if (biliBox) biliBox.style.display = '';
+                if (legacyVideoBox) legacyVideoBox.style.display = 'none';
+                renderBiliRow();
+                renderBiliCoverRow();
+              }
               if (videoMeta && videoMeta.assetId) {
                 videoAsset = {
                   assetId: videoMeta.assetId,
@@ -1821,6 +2089,11 @@ var blockEditor = document.getElementById('blockEditor');
                     + '&authorId=' + encodeURIComponent(authorId)
                 };
                 renderVideoRow();
+                if (!biliMeta) {
+                  if (biliBox) biliBox.style.display = 'none';
+                  if (legacyVideoBox) legacyVideoBox.style.display = 'block';
+                  if (biliHintEl) biliHintEl.textContent = '';
+                }
               }
               if (imgOrder.length && imgMeta[imgOrder[0]]) {
                 coverAsset = {
