@@ -44,7 +44,7 @@
   };
 
   /* 公开只读页：只有文章与视频的浏览链路不需要登录 */
-  var OPEN_PAGES = ['index.html', 'articles.html', 'article.html', 'video.html', 'account.html'];
+  var OPEN_PAGES = ['index.html', 'articles.html', 'article.html', 'video.html', 'account.html', 'profile.html'];
 
   /* 需要登录才能进入的页面：其余一切页面 */
   var GATED_PAGES = ['write.html', 'mine.html', 'settings.html', 'chat.html', 'friends.html',
@@ -480,6 +480,11 @@
     var a = actionOf(u, action);
     if (AUTH_ACTIONS.indexOf(a) >= 0) return true;
     if (u.indexOf('/api/ai-status') >= 0) return true;
+    /* 个人主页：浏览资料 / 作品 / 关注粉丝列表属只读，未登录放行；
+       关注、取关、改简介仍走登录闸门 */
+    if (u.indexOf('/api/profile') >= 0) {
+      return ['view', 'works', 'following', 'followers'].indexOf(a) >= 0;
+    }
     if (u.indexOf('/api/articles') >= 0) {
       if (u.indexOf('action=asset') >= 0) return true;
       return READ_ACTIONS.indexOf(a) >= 0;
@@ -491,6 +496,7 @@
     var u = String(url || '').toLowerCase();
     var a = String(action || '').toLowerCase();
     if (/\/api\/friends/.test(u)) return 'follow';
+    if (/\/api\/profile/.test(u)) return a === 'bio' ? 'default' : 'follow';
     if (/\/api\/dm/.test(u)) return 'dm';
     if (/\/api\/rooms/.test(u)) return 'default';
     if (/\/api\/notice/.test(u)) return 'default';

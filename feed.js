@@ -448,7 +448,7 @@
       + '  </div>'
       + '  <div class="feed-play-hint">' + SVG_PLAY + '</div>'
       + '  <div class="feed-bottom">'
-      + '    <div class="b-author"><span>' + esc(author) + '</span>' + (it.official ? '<span class="b-crown">' + esc(T('feed.official', '官方')) + '</span>' : '') + '</div>'
+      + '    <div class="b-author"' + (it.authorId ? ' data-act="author" role="button" tabindex="0"' : '') + '><span>' + esc(author) + '</span>' + (it.official ? '<span class="b-crown">' + esc(T('feed.official', '官方')) + '</span>' : '') + '</div>'
       + '    <div class="b-title" data-act="open">' + esc(it.title || T('mc.untitled', '未命名')) + '</div>'
       + '    <div class="b-desc">' + esc(it.summary || '') + '</div>'
       + (tagHtml ? '<div class="b-tags">' + tagHtml + '</div>' : '')
@@ -856,7 +856,13 @@
       this.openComments(item, slide);
       return;
     }
-    if (act === 'open' || act === 'author') { this.open(item); return; }
+    /* 点头像 / 作者名：进该用户的抖音式主页，不再跳设置页 */
+    if (act === 'author') {
+      if (!item || !item.authorId) { this.toast(T('profile.noAuthor', '该内容没有作者信息')); return; }
+      w.location.href = 'profile.html?id=' + encodeURIComponent(item.authorId);
+      return;
+    }
+    if (act === 'open') { this.open(item); return; }
     if (act === 'follow') {
       if (!needLogin('follow')) return;
       if (typeof this.opts.onFollow === 'function') { this.opts.onFollow(item, btn); return; }

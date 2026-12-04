@@ -391,6 +391,7 @@
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
 <script src="feed.js"></script>
+<script src="zone-tabs.js"></script>
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="feed.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -510,7 +511,8 @@
       }
 
       function fetchPage(page) {
-        return post({ action: 'list', tags: state.tags, sort: state.sort, page: page, pageSize: PAGE_SIZE })
+        /* kind: 'article' 让服务端只返回图文条目，与视频区形成互斥分区 */
+        return post({ action: 'list', kind: 'article', tags: state.tags, sort: state.sort, page: page, pageSize: PAGE_SIZE })
           .then(function (data) {
             if (!data || !data.ok) throw new Error('list_fail');
             if (Array.isArray(data.tags) && data.tags.length) {

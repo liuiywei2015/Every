@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<!-- 运行环境识别（客户端 / 浏览器），必须最先执行 -->
+<script src="client-detect.js"></script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+<!-- 登录闸门：本页属公开只读页，浏览放行，关注与简介写入时才弹登录 -->
+<script src="auth-gate.js"></script>
+<!-- 主题引导 + 全站共享主题样式（明亮模式在 <head> 最早应用，避免闪烁） -->
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="float-label.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1117">
+<title data-i18n="title.profile">个人主页 - Cealin</title>
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    min-height: 100%;
+    color: var(--fg);
+    background: var(--page-bg);
+    font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-y: auto;
+  }
+
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- 主容器 ---------- */
+  .pf-main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 52px 0 72px;
+    padding-top: calc(52px + env(safe-area-inset-top, 0px));
+  }
+
+  /* ---------- 封面 ---------- */
+  .pf-hero {
+    position: relative;
+    height: 132px;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 160% at 12% 0%, rgba(232, 192, 122, 0.30), rgba(232, 192, 122, 0) 58%),
+      radial-gradient(120% 160% at 88% 12%, rgba(120, 168, 255, 0.26), rgba(120, 168, 255, 0) 60%),
+      linear-gradient(160deg, rgba(var(--panel-rgb), 0.92), rgba(var(--panel-rgb), 0.96));
+    border-bottom: 1px solid rgba(var(--line-rgb), 0.5);
+  }
+  .pf-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0.34));
+    pointer-events: none;
+  }
+
+  /* ---------- 身份卡 ---------- */
+  .pf-head { position: relative; padding: 0 16px 0; }
+
+  .pf-idcard {
+    display: flex;
+    align-items: flex-end;
+    gap: 13px;
+    margin-top: -44px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .pf-avatar {
+    flex: none;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0;
+    border: 3px solid var(--page-bg);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.36);
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .pf-names { flex: 1 1 auto; min-width: 0; padding-bottom: 4px; }
+
+  .pf-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .pf-name > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+  .pf-crown {
+    flex: none;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #f2d9a8;
+    border: 1px solid rgba(232, 192, 122, 0.55);
+    border-radius: 999px;
+    padding: 1px 7px;
+  }
+
+  .pf-uid {
+    margin-top: 5px;
+    font-size: 12.5px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .pf-actions { flex: none; padding-bottom: 4px; }
+
+  .pf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 84px;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border: 1px solid rgba(var(--line-rgb), 0.9);
+    background: rgba(var(--panel-rgb), 0.86);
+    color: var(--fg);
+    transition: transform 0.14s ease, opacity 0.14s ease, background 0.14s ease;
+  }
+  .pf-btn:active { transform: scale(0.96); }
+  .pf-btn.is-primary { background: #e8c07a; border-color: #e8c07a; color: #1a1c16; }
+  .pf-btn.is-following { background: rgba(var(--panel-rgb), 0.7); color: var(--muted); border-color: rgba(var(--line-rgb), 0.9); }
+  .pf-btn[disabled] { opacity: 0.55; pointer-events: none; }
+
+  /* ---------- 统计 ---------- */
+  .pf-stats {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    margin-top: 16px;
+  }
+  .pf-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 0;
+    border-radius: 8px;
+  }
+  .pf-stat b { font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
+  .pf-stat span { font-size: 12px; color: var(--muted); }
+  .pf-stat.is-click:active { opacity: 0.6; }
+  .pf-stat.is-click { cursor: pointer; }
+
+  /* ---------- 简介 ---------- */
+  .pf-bio {
+    margin-top: 12px;
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: rgba(var(--fg-rgb), 0.9);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .pf-bio.is-empty { color: var(--muted); }
+
+  /* ---------- 分区切换（文章 / 视频） ---------- */
+  .pf-tabs {
+    position: sticky;
+    top: 52px;
+    top: calc(52px + env(safe-area-inset-top, 0px));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    height: 46px;
+    margin-top: 14px;
+    background: linear-gradient(180deg, rgba(var(--panel-rgb), 0.96) 62%, rgba(var(--panel-rgb), 0));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .pf-tab {
+    position: relative;
+    padding: 6px 4px 10px;
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    transition: color 0.18s ease;
+  }
+  .pf-tab.is-on { color: var(--fg); font-weight: 700; }
+  .pf-tab-ink {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--fg);
+    box-shadow: 0 0 10px rgba(var(--hl-rgb), 0.55);
+    transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* ---------- 作品网格 ---------- */
+  .pf-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 14px 0;
+  }
+  @media (min-width: 620px) {
+    .pf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  }
+
+  .pf-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    text-align: left;
+    border-radius: 13px;
+    overflow: hidden;
+    border: 1px solid rgba(var(--line-rgb), 0.72);
+    background: rgba(var(--panel-rgb), 0.9);
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  .pf-card:active { transform: scale(0.982); border-color: rgba(var(--hl-rgb), 0.5); }
+  .pf-card:focus-visible { outline: 2px solid rgba(var(--hl-rgb), 0.7); outline-offset: 2px; }
+
+  .pf-cover {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: linear-gradient(150deg, rgba(232, 192, 122, 0.26), rgba(120, 168, 255, 0.2));
+  }
+  .pf-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .pf-cover-ph {
+    position: absolute;
+    inset: 0;
+    padding: 14px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.9);
+    text-align: center;
+    background: linear-gradient(150deg, rgba(232, 192, 122, 0.3), rgba(120, 168, 255, 0.24));
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .pf-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .pf-play svg { width: 17px; height: 17px; margin-left: 2px; fill: #ffffff; }
+
+  .pf-views {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #ffffff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+  }
+  .pf-views svg { width: 12px; height: 12px; fill: currentColor; }
+
+  .pf-card-body { display: block; padding: 8px 10px 10px; }
+  .pf-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 12.5px;
+    line-height: 1.42;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .pf-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ---------- 状态 / 更多 ---------- */
+  .pf-state {
+    padding: 26px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .pf-state button {
+    margin-top: 12px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--line-rgb), 0.9);
+    font-size: 12.5px;
+    color: var(--fg);
+  }
+
+  .pf-more { padding: 16px 14px 8px; display: flex; justify-content: center; }
+  .pf-more button {
+    padding: 9px 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--line-rgb), 0.9);
+    background: rgba(var(--panel-rgb), 0.86);
+    font-size: 12.5px;
+    color: var(--fg);
+  }
+  .pf-more[hidden] { display: none; }
+
+  /* ---------- 抽屉（关注 / 粉丝） ---------- */
+  .pf-drawer { position: fixed; inset: 0; z-index: 90; display: none; }
+  .pf-drawer.is-open { display: block; }
+  .pf-drawer-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.58); }
+  .pf-drawer-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 76vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 18px 18px 0 0;
+    background: var(--page-bg);
+    border-top: 1px solid rgba(var(--line-rgb), 0.8);
+    box-shadow: 0 -18px 44px rgba(0, 0, 0, 0.44);
+    animation: pfUp 0.22s ease;
+  }
+  @keyframes pfUp { from { transform: translateY(18px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+  .pf-drawer-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 10px;
+    font-size: 14px;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(var(--line-rgb), 0.6);
+  }
+  .pf-drawer-head button { font-size: 20px; line-height: 1; color: var(--muted); padding: 0 4px; }
+  .pf-drawer-list { flex: 1 1 auto; overflow-y: auto; padding: 6px 0 10px; }
+  .pf-drawer-more { flex: none; padding: 8px 16px 18px; text-align: center; }
+  .pf-drawer-more button {
+    padding: 8px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--line-rgb), 0.9);
+    font-size: 12.5px;
+    color: var(--fg);
+  }
+  .pf-drawer-more[hidden] { display: none; }
+
+  .pf-user {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 16px;
+  }
+  .pf-user-avatar {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    text-transform: uppercase;
+  }
+  .pf-user-body { flex: 1 1 auto; min-width: 0; }
+  .pf-user-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .pf-user-id { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+  .pf-user-bio {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--muted);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .pf-user-act { flex: none; }
+  .pf-user-act button {
+    height: 28px;
+    padding: 0 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid rgba(var(--line-rgb), 0.9);
+  }
+  .pf-user-act button.is-on { color: var(--muted); }
+  .pf-user-act button.is-primary { background: #e8c07a; border-color: #e8c07a; color: #1a1c16; }
+
+  /* ---------- 简介编辑弹窗 ---------- */
+  .pf-modal { position: fixed; inset: 0; z-index: 95; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .pf-modal.is-open { display: flex; }
+  .pf-modal-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
+  .pf-modal-panel {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    padding: 18px 18px 16px;
+    border-radius: 16px;
+    background: var(--page-bg);
+    border: 1px solid rgba(var(--line-rgb), 0.85);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48);
+  }
+  .pf-modal-panel h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+  .pf-modal-panel textarea {
+    width: 100%;
+    min-height: 104px;
+    max-height: 220px;
+    resize: vertical;
+    padding: 11px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(var(--line-rgb), 0.9);
+    background: rgba(var(--input-bg), 0.9);
+    color: var(--fg);
+    font-size: 13.5px;
+    line-height: 1.6;
+    outline: none;
+  }
+  .pf-modal-panel textarea:focus { border-color: rgba(232, 192, 122, 0.75); }
+  .pf-modal-tip { margin-top: 7px; text-align: right; font-size: 11.5px; color: var(--muted); }
+  .pf-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  .pf-modal-actions button {
+    height: 34px;
+    min-width: 78px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid rgba(var(--line-rgb), 0.9);
+  }
+  .pf-modal-actions button.is-primary { background: #e8c07a; border-color: #e8c07a; color: #1a1c16; }
+  .pf-modal-actions button[disabled] { opacity: 0.55; pointer-events: none; }
+
+  /* ---------- 视频播放层 ---------- */
+  .pf-player { position: fixed; inset: 0; z-index: 100; display: none; }
+  .pf-player.is-open { display: flex; align-items: center; justify-content: center; }
+  .pf-player-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.86); }
+  .pf-player-body {
+    position: relative;
+    width: min(560px, 100%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+  }
+  .pf-player-body video { width: 100%; max-height: 78vh; background: #000; display: block; }
+  .pf-player-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    background: rgba(0, 0, 0, 0.9);
+    color: #ffffff;
+  }
+  .pf-player-title {
+    flex: 1 1 auto;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .pf-player-close { flex: none; font-size: 22px; line-height: 1; color: rgba(255, 255, 255, 0.82); padding: 0 4px; }
+
+  /* ---------- 骨架 ---------- */
+  .pf-skel { padding: 22px 16px 0; }
+  .pf-skel i {
+    display: block;
+    height: 14px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    background: rgba(var(--line-rgb), 0.5);
+    animation: pfPulse 1.3s ease-in-out infinite;
+  }
+  .pf-skel i:nth-child(1) { width: 46%; height: 20px; }
+  .pf-skel i:nth-child(2) { width: 30%; }
+  .pf-skel i:nth-child(3) { width: 82%; }
+  @keyframes pfPulse { 0%, 100% { opacity: 0.42; } 50% { opacity: 0.85; } }
+
+  @media (max-width: 380px) {
+    .pf-avatar { width: 74px; height: 74px; font-size: 28px; }
+    .pf-idcard { margin-top: -38px; }
+    .pf-stats { gap: 20px; }
+    .pf-btn { min-width: 74px; padding: 0 13px; }
+  }
+</style>
+</head>
+<body class="pf-page">
+
+  <!-- 顶部导航 -->
+  <header class="topbar">
+    <a class="logo" href="index.html"><img class="logo-mark" src="assets/brand/logo-mark.svg" alt="Cealin" width="26" height="26"><span data-i18n="brand.name">新林元素网</span></a>
+    <div class="nav-right">
+      <ul class="menu">
+        <li><a href="index.html" data-i18n="nav.home">首页</a></li>
+        <li><a href="chat.html" data-i18n="nav.chat">聊天室</a></li>
+        <li><a href="friends.html" data-i18n="nav.friends">朋友</a></li>
+        <li><a href="articles.html" data-i18n="nav.articles">文章</a></li>
+        <li><a href="video.html" data-i18n="nav.video">视频</a></li>
+        <li><a href="mine.html" data-i18n="nav.mine">我的</a></li>
+        <li><a href="settings.html" data-i18n="nav.settings">设置</a></li>
+        <li><a href="project.html" data-i18n="nav.project">项目</a></li>
+        <li><a href="platform.html" data-i18n="nav.platform">平台</a></li>
+        <li><a href="notice-admin.html" data-i18n="nav.notice">公告</a></li>
+        <li><a href="download.html" data-i18n="nav.download">下载</a></li>
+      </ul>
+      <a class="pub-entry" href="write.html" data-i18n="pub.entry">发布</a>
+      <a class="avatar" href="settings.html" title="设置" data-i18n-title="nav.settings"></a>
+    </div>
+  </header>
+
+  <main class="pf-main">
+    <div class="pf-hero"></div>
+
+    <!-- 身份区 -->
+    <section class="pf-head" id="pfHead" aria-live="polite">
+      <div class="pf-skel"><i></i><i></i><i></i></div>
+    </section>
+
+    <!-- 内容分区：文章 / 视频 -->
+    <nav class="pf-tabs" id="pfTabs" role="tablist" aria-label="内容分区" data-i18n-aria="profile.tabsAria">
+      <button type="button" class="pf-tab is-on" data-tab="article" role="tab" aria-selected="true"><span data-i18n="idx.tabArticle">文章</span><i class="pf-tab-ink" id="pfTabInk"></i></button>
+      <button type="button" class="pf-tab" data-tab="video" role="tab" aria-selected="false"><span data-i18n="idx.tabVideo">视频</span></button>
+    </nav>
+
+    <!-- 作品网格 -->
+    <section class="pf-grid" id="pfGrid" aria-live="polite"></section>
+    <div class="pf-state" id="pfState" hidden></div>
+    <div class="pf-more" id="pfMore" hidden>
+      <button type="button" data-pf="more" data-i18n="profile.loadMore">加载更多</button>
+    </div>
+  </main>
+
+  <!-- 关注 / 粉丝抽屉 -->
+  <div class="pf-drawer" id="pfDrawer" aria-hidden="true">
+    <div class="pf-drawer-mask" data-pf="closeDrawer"></div>
+    <div class="pf-drawer-panel" role="dialog" aria-modal="true">
+      <div class="pf-drawer-head">
+        <span id="pfDrawerTitle"></span>
+        <button type="button" data-pf="closeDrawer" aria-label="关闭" data-i18n-aria="common.close">×</button>
+      </div>
+      <div class="pf-drawer-list" id="pfDrawerList"></div>
+      <div class="pf-drawer-more" id="pfDrawerMore" hidden>
+        <button type="button" data-pf="moreUsers" data-i18n="profile.loadMore">加载更多</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 简介编辑 -->
+  <div class="pf-modal" id="pfBioModal" aria-hidden="true">
+    <div class="pf-modal-mask" data-pf="closeBio"></div>
+    <div class="pf-modal-panel" role="dialog" aria-modal="true">
+      <h2 data-i18n="profile.bioTitle">编辑简介</h2>
+      <textarea id="pfBioInput" maxlength="120" rows="4" placeholder="介绍一下自己" data-i18n-ph="profile.bioPh"></textarea>
+      <div class="pf-modal-tip"><span id="pfBioCount">0</span>/120</div>
+      <div class="pf-modal-actions">
+        <button type="button" data-pf="closeBio" data-i18n="common.cancel">取消</button>
+        <button type="button" class="is-primary" id="pfBioSave" data-pf="saveBio" data-i18n="profile.bioSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 视频播放层 -->
+  <div class="pf-player" id="pfPlayer" aria-hidden="true">
+    <div class="pf-player-mask" data-pf="closePlayer"></div>
+    <div class="pf-player-body">
+      <video id="pfVideo" controls playsinline webkit-playsinline preload="metadata"></video>
+      <div class="pf-player-bar">
+        <span class="pf-player-title" id="pfPlayerTitle"></span>
+        <button type="button" class="pf-player-close" data-pf="closePlayer" aria-label="关闭" data-i18n-aria="common.close">×</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="float-label.js"></script>
+  <script src="nav.js"></script>
+  <script src="shell.js"></script>
+
+  <script>
+  /* =====================================================================
+   * Cealin 抖音式个人主页
+   * - 数据全部走 POST /api/profile（view / works / follow / unfollow / following / followers / bio）
+   * - 浏览放行；关注、取关、简介写入需登录，由 auth-gate.js 统一拦截
+   * - 与 friends / dm 完全隔离，只读写 follow:following:{id} 与 follow:followers:{id}
+   * ===================================================================== */
+  (function (w, d) {
+    'use strict';
+
+    var API = '/api/profile';
+    var PS = 12;
+    var state = {
+      id: '',
+      me: '',
+      tab: 'article',
+      pages: 0,
+      totalPages: 1,
+      loading: false,
+      list: [],
+      store: {},
+      profile: null,
+      drawer: { mode: '', page: 0, totalPages: 1, loading: false }
+    };
+
+    /* ---------------- 工具 ---------------- */
+    function T(key, fallback) {
+      var s = (typeof w.cealinT === 'function') ? w.cealinT(key) : '';
+      if (!s || s === key) return fallback || key;
+      return s;
+    }
+    function esc(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function $(id) { return d.getElementById(id); }
+    function trim(v) { return String(v == null ? '' : v).replace(/^\s+|\s+$/g, ''); }
+    function firstChar(s) {
+      var t = trim(s);
+      return t ? t.charAt(0) : '?';
+    }
+    function fmtNum(n) {
+      n = Number(n) || 0;
+      if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + T('profile.unitYi', '亿');
+      if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + T('profile.unitWan', '万');
+      return String(n);
+    }
+    function fmtDay(ts) {
+      if (!ts) return '';
+      var t = new Date(Number(ts));
+      if (isNaN(t.getTime())) return '';
+      var m = t.getMonth() + 1, day = t.getDate();
+      return t.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+    }
+    function meId() {
+      var v = '';
+      try { v = w.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { v = ''; }
+      if (!v && w.CealinAuth && typeof w.CealinAuth.uid === 'function') {
+        try { v = w.CealinAuth.uid() || ''; } catch (e2) { v = ''; }
+      }
+      return trim(v);
+    }
+    function needLogin(reason) {
+      if (meId()) return true;
+      if (w.CealinAuth && typeof w.CealinAuth.require === 'function') return !!w.CealinAuth.require(reason || 'default');
+      return false;
+    }
+    function post(body) {
+      if (body.uid === undefined) body.uid = meId();
+      return w.fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(body)
+      }).then(function (r) {
+        return r.json().then(null, function () { return { ok: false, code: 'bad_json' }; });
+      });
+    }
+    function toast(text) {
+      if (!text) return;
+      var box = $('pfToast');
+      if (!box) {
+        box = d.createElement('div');
+        box.id = 'pfToast';
+        box.style.cssText = 'position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:120;' +
+          'max-width:80vw;padding:9px 18px;border-radius:999px;background:rgba(0,0,0,0.82);color:#fff;' +
+          'font-size:12.5px;line-height:1.4;text-align:center;pointer-events:none;opacity:0;' +
+          'transition:opacity 0.2s ease;';
+        d.body.appendChild(box);
+      }
+      box.textContent = text;
+      box.style.opacity = '1';
+      w.clearTimeout(box._t);
+      box._t = w.setTimeout(function () { box.style.opacity = '0'; }, 2000);
+    }
+    function errText(code) {
+      var map = {
+        id_required: 'profile.notFound',
+        no_user: 'profile.notFound',
+        login_required: 'profile.loginNeeded',
+        following_full: 'profile.followFull',
+        bio_too_long: 'profile.bioTooLong',
+        not_self: 'profile.notSelf',
+        self_follow: 'profile.notSelf'
+      };
+      var key = map[code];
+      return key ? T(key, '操作失败') : '';
+    }
+
+    /* ---------------- 分区 tab ---------------- */
+    function paintTabs() {
+      var tabs = $('pfTabs');
+      if (!tabs) return;
+      var btns = tabs.querySelectorAll('.pf-tab');
+      var ink = $('pfTabInk');
+      var active = null;
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute('data-tab') === state.tab;
+        if (on) btns[i].classList.add('is-on'); else btns[i].classList.remove('is-on');
+        btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+        if (on) active = btns[i];
+      }
+      if (active && ink) {
+        var host = active.parentNode;
+        if (ink.parentNode !== host) host.appendChild(ink);
+        ink.style.left = active.offsetLeft + 'px';
+        ink.style.width = active.offsetWidth + 'px';
+      }
+    }
+
+    function setTab(tab, silent) {
+      tab = tab === 'video' ? 'video' : 'article';
+      if (tab === state.tab && state.pages > 0) { paintTabs(); return; }
+      state.tab = tab;
+      state.pages = 0;
+      state.totalPages = 1;
+      state.list = [];
+      state.store = {};
+      $('pfGrid').innerHTML = '';
+      paintTabs();
+      try {
+        var base = 'profile.html?id=' + encodeURIComponent(state.id);
+        w.history.replaceState(null, '', base + '#' + tab);
+      } catch (e) { /* 忽略 */ }
+      loadWorks(true);
+    }
+
+    /* ---------------- 身份区渲染 ---------------- */
+    function renderHead(p) {
+      var head = $('pfHead');
+      var name = p.name || T('common.anonymous', '匿名');
+      var isSelf = !!p.isSelf;
+      var html = '';
+
+      html += '<div class="pf-idcard">';
+      html += '<div class="pf-avatar" style="background:' + esc(p.avatarColor || '#5a6b7c') + '">' + esc(firstChar(name)) + '</div>';
+      html += '<div class="pf-names">';
+      html += '<h1 class="pf-name"><span>' + esc(name) + '</span>' + (p.official ? '<span class="pf-crown">' + esc(T('feed.official', '官方')) + '</span>' : '') + '</h1>';
+      html += '<div class="pf-uid">@' + esc(p.id) + '</div>';
+      html += '</div>';
+      html += '<div class="pf-actions">';
+      if (isSelf) {
+        html += '<button type="button" class="pf-btn" data-pf="editBio">' + esc(T('profile.editBio', '编辑简介')) + '</button>';
+      } else {
+        html += '<button type="button" class="pf-btn ' + (p.isFollowing ? 'is-following' : 'is-primary') + '" data-pf="follow">' +
+          esc(p.isFollowing ? T('profile.followed', '已关注') : T('profile.follow', '关注')) + '</button>';
+      }
+      html += '</div>';
+      html += '</div>';
+
+      html += '<div class="pf-stats">';
+      html += '<div class="pf-stat" data-pf="count" data-kind="' + esc(state.tab) + '"><b>' + esc(fmtNum(p.works)) + '</b><span>' + esc(T('profile.works', '作品')) + '</span></div>';
+      html += '<div class="pf-stat is-click" data-pf="list" data-mode="following"><b>' + esc(fmtNum(p.following)) + '</b><span>' + esc(T('profile.following', '关注')) + '</span></div>';
+      html += '<div class="pf-stat is-click" data-pf="list" data-mode="followers"><b>' + esc(fmtNum(p.followers)) + '</b><span>' + esc(T('profile.followers', '粉丝')) + '</span></div>';
+      html += '</div>';
+
+      var bio = trim(p.bio);
+      html += '<div class="pf-bio' + (bio ? '' : ' is-empty') + '" id="pfBioText">' +
+        esc(bio || T('profile.bioEmpty', '这个人很神秘，还没有填写简介')) + '</div>';
+
+      head.innerHTML = html;
+      paintTabs();
+    }
+
+    function renderHeadFail(msg, code) {
+      var head = $('pfHead');
+      var html = '';
+      html += '<div class="pf-idcard">';
+      html += '<div class="pf-avatar" style="background:#5a6b7c">?</div>';
+      html += '<div class="pf-names"><h1 class="pf-name"><span>' + esc(msg || T('profile.notFound', '用户不存在')) + '</span></h1>';
+      html += '<div class="pf-uid">@' + esc(state.id || '—') + '</div></div>';
+      html += '</div>';
+      html += '<div class="pf-bio is-empty">' + esc(T('profile.notFoundTip', '这个主页不存在，或对方还没有公开作品。')) + '</div>';
+      head.innerHTML = html;
+    }
+
+    /* ---------------- 作品加载 ---------------- */
+    function showState(text, retry) {
+      var box = $('pfState');
+      if (!text) { box.hidden = true; box.innerHTML = ''; return; }
+      box.hidden = false;
+      box.innerHTML = esc(text) + (retry ? '<br><button type="button" data-pf="retry">' + esc(T('profile.retry', '重试')) + '</button>' : '');
+    }
+
+    function cardHtml(it) {
+      var isVideo = it.kind === 'video';
+      var cover = it.cover && it.cover.url ? it.cover.url : '';
+      var h = '';
+      h += '<article class="pf-card" role="button" tabindex="0" data-pf="card" data-kind="' + (isVideo ? 'video' : 'article') + '" data-id="' + esc(it.id) + '">';
+      h += '<span class="pf-cover">';
+      if (cover) {
+        h += '<img src="' + esc(cover) + '" alt="" loading="lazy" decoding="async">';
+      } else {
+        h += '<span class="pf-cover-ph">' + esc(it.title || T('profile.untitled', '未命名')) + '</span>';
+      }
+      if (isVideo) {
+        h += '<span class="pf-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>';
+      }
+      h += '<span class="pf-views"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7zm0 11a4 4 0 110-8 4 4 0 010 8z"/></svg>' + esc(fmtNum(it.views)) + '</span>';
+      h += '</span>';
+      h += '<span class="pf-card-body">';
+      h += '<span class="pf-card-title">' + esc(it.title || T('profile.untitled', '未命名')) + '</span>';
+      h += '<span class="pf-card-meta">' + esc(fmtDay(it.createdAt)) + '</span>';
+      h += '</span>';
+      h += '</article>';
+      return h;
+    }
+
+    function appendItems(items) {
+      var grid = $('pfGrid');
+      var html = '';
+      for (var i = 0; i < items.length; i++) {
+        state.store[items[i].id] = items[i];
+        html += cardHtml(items[i]);
+      }
+      grid.insertAdjacentHTML('beforeend', html);
+    }
+
+    function paintMore() {
+      var more = $('pfMore');
+      if (state.pages < state.totalPages && state.list.length) more.hidden = false;
+      else more.hidden = true;
+    }
+
+    function loadWorks(reset) {
+      if (!state.id || state.loading) return;
+      if (!reset && state.pages >= state.totalPages && state.pages > 0) { paintMore(); return; }
+      state.loading = true;
+      var page = reset ? 1 : state.pages + 1;
+      if (reset) {
+        $('pfGrid').innerHTML = '';
+        $('pfMore').hidden = true;
+        state.list = [];
+        state.store = {};
+        showState(T('common.loading', '加载中…'));
+      } else {
+        showState(T('common.loading', '加载中…'));
+      }
+      post({ action: 'works', id: state.id, kind: state.tab, page: page, pageSize: PS })
+        .then(function (res) {
+          state.loading = false;
+          if (!res || !res.ok) {
+            showState(errText(res && res.code) || T('profile.fail', '加载失败，请稍后重试'), true);
+            return;
+          }
+          var items = Array.isArray(res.items) ? res.items : [];
+          state.pages = Number(res.page) || page;
+          state.totalPages = Number(res.totalPages) || 1;
+          state.list = state.list.concat(items);
+          showState('');
+          appendItems(items);
+          paintMore();
+          if (!state.list.length) {
+            showState(state.tab === 'video' ? T('profile.emptyVideo', '还没有发布视频') : T('profile.emptyArticle', '还没有发布文章'));
+          }
+        }, function () {
+          state.loading = false;
+          showState(T('profile.fail', '加载失败，请稍后重试'), true);
+        });
+    }
+
+    /* ---------------- 关注 / 取关 ---------------- */
+    function toggleFollow(btn, targetId) {
+      if (!needLogin('follow')) return;
+      var wasFollowing = !!(state.profile && state.profile.isFollowing);
+      var act = wasFollowing ? 'unfollow' : 'follow';
+      if (btn) btn.setAttribute('disabled', 'disabled');
+      post({ action: act, id: targetId })
+        .then(function (res) {
+          if (btn) btn.removeAttribute('disabled');
+          if (!res || !res.ok) { toast(errText(res && res.code) || T('profile.fail', '操作失败')); return; }
+          var nowFollowing = typeof res.following === 'boolean' ? res.following : !wasFollowing;
+          if (state.profile && String(state.profile.id) === String(targetId)) {
+            state.profile.isFollowing = nowFollowing;
+            if (typeof res.followersCount === 'number') state.profile.followers = res.followersCount;
+            paintFollowBtn(nowFollowing);
+            paintStats();
+          }
+          syncDrawerRows(targetId, nowFollowing);
+          toast(nowFollowing ? T('profile.followOk', '已关注') : T('profile.unfollowOk', '已取消关注'));
+        }, function () {
+          if (btn) btn.removeAttribute('disabled');
+          toast(T('profile.fail', '操作失败'));
+        });
+    }
+
+    function paintFollowBtn(isFollowing) {
+      var head = $('pfHead');
+      if (!head) return;
+      var btn = head.querySelector('[data-pf="follow"]');
+      if (!btn) return;
+      btn.className = 'pf-btn ' + (isFollowing ? 'is-following' : 'is-primary');
+      btn.textContent = isFollowing ? T('profile.followed', '已关注') : T('profile.follow', '关注');
+    }
+
+    function paintStats() {
+      var p = state.profile;
+      if (!p) return;
+      var head = $('pfHead');
+      if (!head) return;
+      var items = head.querySelectorAll('.pf-stat');
+      for (var i = 0; i < items.length; i++) {
+        var hv = items[i].getAttribute('data-pf');
+        var mode = items[i].getAttribute('data-mode');
+        var b = items[i].querySelector('b');
+        if (!b) continue;
+        if (hv === 'count') b.textContent = fmtNum(p.works);
+        else if (mode === 'following') b.textContent = fmtNum(p.following);
+        else if (mode === 'followers') b.textContent = fmtNum(p.followers);
+      }
+    }
+
+    function syncDrawerRows(targetId, isFollowing) {
+      var list = $('pfDrawerList');
+      if (!list) return;
+      var rows = list.querySelectorAll('.pf-user');
+      for (var i = 0; i < rows.length; i++) {
+        if (String(rows[i].getAttribute('data-uid')) !== String(targetId)) continue;
+        var btn = rows[i].querySelector('[data-pf="followUser"]');
+        if (!btn) continue;
+        btn.className = isFollowing ? 'is-on' : 'is-primary';
+        btn.textContent = isFollowing ? T('profile.followed', '已关注') : T('profile.follow', '关注');
+      }
+    }
+
+    /* ---------------- 关注 / 粉丝列表 ---------------- */
+    function openDrawer(mode) {
+      var drawer = $('pfDrawer');
+      state.drawer = { mode: mode, page: 0, totalPages: 1, loading: false };
+      $('pfDrawerTitle').textContent = mode === 'followers' ? T('profile.listFollowers', '粉丝') : T('profile.listFollowing', '关注');
+      $('pfDrawerList').innerHTML = '<div class="pf-state">' + esc(T('common.loading', '加载中…')) + '</div>';
+      $('pfDrawerMore').hidden = true;
+      drawer.classList.add('is-open');
+      drawer.setAttribute('aria-hidden', 'false');
+      loadUsers(true);
+    }
+    function closeDrawer() {
+      var drawer = $('pfDrawer');
+      drawer.classList.remove('is-open');
+      drawer.setAttribute('aria-hidden', 'true');
+    }
+    function userRow(u) {
+      var name = u.name || T('common.anonymous', '匿名');
+      var isSelf = String(u.id) === String(state.me);
+      var h = '';
+      h += '<div class="pf-user" data-uid="' + esc(u.id) + '">';
+      h += '<div class="pf-user-avatar" style="background:' + esc(u.avatarColor || '#5a6b7c') + '">' + esc(firstChar(name)) + '</div>';
+      h += '<div class="pf-user-body">';
+      h += '<div class="pf-user-name"><span>' + esc(name) + '</span>' + (u.official ? '<span class="pf-crown">' + esc(T('feed.official', '官方')) + '</span>' : '') + '</div>';
+      h += '<div class="pf-user-id">@' + esc(u.id) + '</div>';
+      if (trim(u.bio)) h += '<div class="pf-user-bio">' + esc(trim(u.bio)) + '</div>';
+      h += '</div>';
+      h += '<div class="pf-user-act">';
+      if (isSelf) h += '';
+      else h += '<button type="button" class="' + (u.isFollowing ? 'is-on' : 'is-primary') + '" data-pf="followUser" data-uid="' + esc(u.id) + '">' +
+        esc(u.isFollowing ? T('profile.followed', '已关注') : T('profile.follow', '关注')) + '</button>';
+      h += '</div>';
+      h += '</div>';
+      return h;
+    }
+    function loadUsers(reset) {
+      var dstate = state.drawer;
+      if (!state.id || dstate.loading) return;
+      if (!reset && dstate.page >= dstate.totalPages) return;
+      dstate.loading = true;
+      if (reset) {
+        dstate.page = 0;
+        $('pfDrawerList').innerHTML = '<div class="pf-state">' + esc(T('common.loading', '加载中…')) + '</div>';
+      }
+      var page = reset ? 1 : dstate.page + 1;
+      post({ action: dstate.mode, id: state.id, page: page, pageSize: 20 })
+        .then(function (res) {
+          dstate.loading = false;
+          var host = $('pfDrawerList');
+          if (reset) host.innerHTML = '';
+          if (!res || !res.ok) {
+            if (reset) host.innerHTML = '<div class="pf-state">' + esc(T('profile.fail', '加载失败，请稍后重试')) + '</div>';
+            return;
+          }
+          var users = Array.isArray(res.users) ? res.users : [];
+          dstate.page = Number(res.page) || page;
+          dstate.totalPages = Number(res.totalPages) || 1;
+          var html = '';
+          for (var i = 0; i < users.length; i++) html += userRow(users[i]);
+          host.insertAdjacentHTML('beforeend', html);
+          if (!host.querySelector('.pf-user')) {
+            host.innerHTML = '<div class="pf-state">' + esc(T('profile.listEmpty', '还没有人')) + '</div>';
+          }
+          var more = $('pfDrawerMore');
+          more.hidden = !(dstate.page < dstate.totalPages);
+        }, function () {
+          dstate.loading = false;
+          if (reset) $('pfDrawerList').innerHTML = '<div class="pf-state">' + esc(T('profile.fail', '加载失败，请稍后重试')) + '</div>';
+        });
+    }
+
+    /* ---------------- 简介编辑 ---------------- */
+    function openBio() {
+      if (!needLogin('default')) return;
+      if (!state.profile || !state.profile.isSelf) return;
+      var box = $('pfBioModal');
+      var input = $('pfBioInput');
+      input.value = trim(state.profile.bio);
+      $('pfBioCount').textContent = String(charLen(input.value));
+      box.classList.add('is-open');
+      box.setAttribute('aria-hidden', 'false');
+      w.setTimeout(function () { try { input.focus(); } catch (e) {} }, 60);
+    }
+    function closeBio() {
+      var box = $('pfBioModal');
+      box.classList.remove('is-open');
+      box.setAttribute('aria-hidden', 'true');
+    }
+    function charLen(s) {
+      var t = String(s == null ? '' : s);
+      try { return Array.from(t).length; } catch (e) { return t.length; }
+    }
+    function saveBio() {
+      var input = $('pfBioInput');
+      var btn = $('pfBioSave');
+      var val = trim(input.value);
+      if (charLen(val) > 120) { toast(T('profile.bioTooLong', '简介最多 120 个字符')); return; }
+      if (!needLogin('default')) return;
+      btn.setAttribute('disabled', 'disabled');
+      post({ action: 'bio', id: state.id, bio: val })
+        .then(function (res) {
+          btn.removeAttribute('disabled');
+          if (!res || !res.ok) { toast(errText(res && res.code) || T('profile.fail', '保存失败')); return; }
+          if (state.profile) state.profile.bio = typeof res.bio === 'string' ? res.bio : val;
+          var text = $('pfBioText');
+          if (text) {
+            var bio = trim(state.profile ? state.profile.bio : val);
+            text.textContent = bio || T('profile.bioEmpty', '这个人很神秘，还没有填写简介');
+            if (bio) text.classList.remove('is-empty'); else text.classList.add('is-empty');
+          }
+          closeBio();
+          toast(T('profile.bioSaved', '简介已更新'));
+        }, function () {
+          btn.removeAttribute('disabled');
+          toast(T('profile.fail', '保存失败'));
+        });
+    }
+
+    /* ---------------- 视频播放 ---------------- */
+    function openPlayer(item) {
+      if (!item || !item.video || !item.video.url) { toast(T('profile.videoMissing', '这个视频暂时无法播放')); return; }
+      var layer = $('pfPlayer');
+      var video = $('pfVideo');
+      $('pfPlayerTitle').textContent = item.title || T('profile.untitled', '未命名');
+      video.src = item.video.url;
+      layer.classList.add('is-open');
+      layer.setAttribute('aria-hidden', 'false');
+      try { video.currentTime = 0; video.play(); } catch (e) { /* 自动播放被拦截时由用户点播放 */ }
+    }
+    function closePlayer() {
+      var layer = $('pfPlayer');
+      var video = $('pfVideo');
+      try { video.pause(); } catch (e) {}
+      video.removeAttribute('src');
+      try { video.load(); } catch (e2) {}
+      layer.classList.remove('is-open');
+      layer.setAttribute('aria-hidden', 'true');
+    }
+
+    /* ---------------- 事件 ---------------- */
+    function onDocClick(ev) {
+      var node = ev.target;
+      while (node && node !== d.body && !(node.getAttribute && node.getAttribute('data-pf'))) node = node.parentNode;
+      if (!node || node === d.body || !node.getAttribute) return;
+      var act = node.getAttribute('data-pf');
+
+      if (act === 'card') {
+        var id = node.getAttribute('data-id');
+        var kind = node.getAttribute('data-kind');
+        var item = state.store[id];
+        if (kind === 'video') openPlayer(item);
+        else if (id) w.location.href = 'article.html?id=' + encodeURIComponent(id);
+        return;
+      }
+      if (act === 'follow') { toggleFollow(node, state.id); return; }
+      if (act === 'editBio') { openBio(); return; }
+      if (act === 'closeBio') { closeBio(); return; }
+      if (act === 'saveBio') { saveBio(); return; }
+      if (act === 'list') { openDrawer(node.getAttribute('data-mode') === 'followers' ? 'followers' : 'following'); return; }
+      if (act === 'closeDrawer') { closeDrawer(); return; }
+      if (act === 'moreUsers') { loadUsers(false); return; }
+      if (act === 'followUser') {
+        var uid = node.getAttribute('data-uid');
+        if (!uid) return;
+        if (!needLogin('follow')) return;
+        var on = node.className.indexOf('is-on') >= 0;
+        node.setAttribute('disabled', 'disabled');
+        post({ action: on ? 'unfollow' : 'follow', id: uid }).then(function (res) {
+          node.removeAttribute('disabled');
+          if (!res || !res.ok) { toast(errText(res && res.code) || T('profile.fail', '操作失败')); return; }
+          var nowOn = typeof res.following === 'boolean' ? res.following : !on;
+          node.className = nowOn ? 'is-on' : 'is-primary';
+          node.textContent = nowOn ? T('profile.followed', '已关注') : T('profile.follow', '关注');
+          if (state.profile && String(state.profile.id) === String(uid)) {
+            state.profile.isFollowing = nowOn;
+            if (typeof res.followersCount === 'number') state.profile.followers = res.followersCount;
+            paintFollowBtn(nowOn);
+          }
+          if (state.profile && String(state.profile.id) === String(state.me)) {
+            state.profile.following = typeof res.followingCount === 'number' ? res.followingCount : state.profile.following;
+            paintStats();
+          }
+          toast(nowOn ? T('profile.followOk', '已关注') : T('profile.unfollowOk', '已取消关注'));
+        }, function () {
+          node.removeAttribute('disabled');
+          toast(T('profile.fail', '操作失败'));
+        });
+        return;
+      }
+      if (act === 'closePlayer') { closePlayer(); return; }
+      if (act === 'more') { loadWorks(false); return; }
+      if (act === 'retry') { loadWorks(true); return; }
+      if (act === 'count') return;
+    }
+
+    function onDocKey(ev) {
+      var k = ev.key || ev.keyCode;
+      if (k === 'Escape' || k === 27) {
+        closePlayer(); closeBio(); closeDrawer();
+        return;
+      }
+      if ((k === 'Enter' || k === 13) && ev.target && ev.target.getAttribute && ev.target.getAttribute('data-pf') === 'card') {
+        ev.preventDefault();
+        ev.target.click();
+      }
+    }
+
+    function bind() {
+      d.addEventListener('click', onDocClick, false);
+      d.addEventListener('keydown', onDocKey, false);
+
+      $('pfTabs').addEventListener('click', function (ev) {
+        var t = ev.target;
+        while (t && t !== this && !(t.getAttribute && t.getAttribute('data-tab'))) t = t.parentNode;
+        if (!t || t === this) return;
+        var tab = t.getAttribute('data-tab');
+        if (tab === state.tab) return;
+        setTab(tab);
+      }, false);
+
+      var input = $('pfBioInput');
+      input.addEventListener('input', function () {
+        $('pfBioCount').textContent = String(charLen(this.value));
+      }, false);
+
+      var ticking = false;
+      w.addEventListener('resize', function () {
+        if (ticking) return;
+        ticking = true;
+        w.setTimeout(function () { ticking = false; paintTabs(); }, 120);
+      }, false);
+
+      /* 触底自动加载下一页 */
+      w.addEventListener('scroll', function () {
+        if (state.loading) return;
+        if (state.pages >= state.totalPages) return;
+        var docEl = d.documentElement;
+        var gap = docEl.scrollHeight - docEl.scrollTop - w.innerHeight;
+        if (gap < 260) loadWorks(false);
+      }, { passive: true });
+
+      if (w.cealinOnLangChange) {
+        try {
+          w.cealinOnLangChange(function () {
+            w.requestAnimationFrame(function () {
+              paintTabs();
+              if (state.profile) renderHead(state.profile);
+            });
+          });
+        } catch (e) { /* 忽略 */ }
+      }
+    }
+
+    /* ---------------- 启动 ---------------- */
+    function boot() {
+      state.me = meId();
+      var q = '';
+      try {
+        var m = /[?&]id=([^&#]*)/.exec(w.location.search || '');
+        if (m) q = decodeURIComponent(m[1]);
+      } catch (e) { q = ''; }
+      if (!q) {
+        var m2 = /[?&]uid=([^&#]*)/.exec(w.location.search || '');
+        if (m2) { try { q = decodeURIComponent(m2[1]); } catch (e2) { q = ''; } }
+      }
+      state.id = trim(q) || state.me;
+
+      var hash = String(w.location.hash || '').replace(/^#/, '').toLowerCase();
+      state.tab = hash === 'video' ? 'video' : 'article';
+
+      bind();
+
+      if (!state.id) {
+        renderHeadFail(T('profile.loginNeeded', '请先登录后查看个人主页'), 'login_required');
+        showState(T('profile.loginNeeded', '请先登录后查看个人主页'));
+        $('pfTabs').style.display = 'none';
+        return;
+      }
+
+      post({ action: 'view', id: state.id }).then(function (res) {
+        if (!res || !res.ok) {
+          renderHeadFail(errText(res && res.code) || T('profile.notFound', '用户不存在'), res && res.code);
+          showState(errText(res && res.code) || T('profile.notFound', '用户不存在'));
+          $('pfTabs').style.display = 'none';
+          $('pfMore').hidden = true;
+          return;
+        }
+        var p = res.profile || {};
+        p.works = Number(p.works) || 0;
+        p.following = Number(p.following) || 0;
+        p.followers = Number(p.followers) || 0;
+        state.profile = p;
+        renderHead(p);
+        try { d.title = (p.name || T('title.profile', '个人主页')) + ' · Cealin'; } catch (e) {}
+        paintTabs();
+        loadWorks(true);
+        /* ?edit=1：本人进入时直接打开简介编辑（来自「我的」或「设置」入口） */
+        try {
+          if (/[?&]edit=1(?:&|$)/.test(w.location.search || '') && p.isSelf) {
+            w.setTimeout(function () { openBio(); }, 60);
+          }
+        } catch (e) {}
+      }, function () {
+        renderHeadFail(T('profile.fail', '加载失败，请稍后重试'));
+        showState(T('profile.fail', '加载失败，请稍后重试'), true);
+      });
+    }
+
+    if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  })(window, document);
+  </script>
+</body>
+</html>

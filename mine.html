@@ -558,6 +558,22 @@
       </div>
     </section>
 
+    <!-- 我的主页：抖音式个人主页入口（头像 / 简介 / 作品 / 关注关系） -->
+    <section class="card c1">
+      <h2 class="settings-title" data-i18n="profile.mineTitle">我的主页</h2>
+      <p class="settings-sub" data-i18n="profile.mineHint">头像、简介、作品与关注关系都在这里</p>
+
+      <div class="info-row">
+        <span class="info-k" data-i18n="profile.bioLabel">简介</span>
+        <span class="info-v" id="myBioText">—</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+        <a class="primary-btn" id="entryProfile" href="profile.html" style="text-decoration:none;text-align:center" data-i18n="profile.openMine">进入我的主页</a>
+        <a class="primary-btn" id="entryBio" href="profile.html" style="text-decoration:none;text-align:center" data-i18n="profile.editBio">编辑简介</a>
+      </div>
+    </section>
+
     <!-- 设置名称：注册时若跳过，可在这里补设；名称允许重名 -->
     <section class="card c2">
       <div class="settings-sec first">
@@ -1275,6 +1291,30 @@
         applyMine();
       });
     }
+
+    /* 我的主页入口：指向自己的抖音式主页，并读取当前简介 */
+    (function bindProfileEntry() {
+      var uid = '';
+      try { uid = window.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { uid = ''; }
+      var a1 = d.getElementById('entryProfile');
+      var a2 = d.getElementById('entryBio');
+      var bio = d.getElementById('myBioText');
+      if (uid) {
+        if (a1) a1.href = 'profile.html?id=' + encodeURIComponent(uid);
+        if (a2) a2.href = 'profile.html?id=' + encodeURIComponent(uid) + '&edit=1';
+      }
+      if (!uid || !bio) return;
+      fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'view', id: uid, uid: uid })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res || !res.ok || !res.profile) return;
+        var b = String(res.profile.bio || '').replace(/^\s+|\s+$/g, '');
+        bio.textContent = b || T('profile.bioEmpty', '\u8fd9\u4e2a\u4eba\u5f88\u795e\u79d8\uff0c\u8fd8\u6ca1\u6709\u586b\u5199\u7b80\u4ecb');
+      }).catch(function () {});
+    })();
 
     loadMine();
     loadFriends();

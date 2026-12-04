@@ -392,6 +392,11 @@
         <p class="msg" id="twofaMsg"></p>
       </div>
 
+      <a class="panel-row" href="profile.html" id="rowProfile" style="text-decoration:none;color:inherit;">
+        <span data-i18n="profile.mineTitle">我的主页</span>
+        <span class="lbl">›</span>
+      </a>
+
       <a class="panel-row" href="suggestion.html" style="text-decoration:none;color:inherit;">
         <span data-i18n="settings.feedback">意见反馈</span>
         <span class="lbl">›</span>
@@ -405,6 +410,16 @@
     <p class="hint" data-i18n="settings.hint">设置会自动保存到本地，下次打开仍然生效</p>
     <p class="version" data-i18n="settings.version">CEALIN · 个人</p>
   </main>
+
+  <script>
+    /* 我的主页入口：已登录指向本人主页，未登录进 profile.html 会提示登录 */
+    (function () {
+      var uid = '';
+      try { uid = window.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { uid = ''; }
+      var a = document.getElementById('rowProfile');
+      if (a && uid) a.href = 'profile.html?id=' + encodeURIComponent(uid);
+    })();
+  </script>
 
   <script>
     (function () {

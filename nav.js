@@ -201,8 +201,31 @@
     } catch (e) {}
   }
 
+  /* ---- 全站头像入口：已登录进自己的抖音式主页，未登录仍回设置页登录 ---- */
+  function bindAvatarEntry() {
+    var heads = d.querySelectorAll('.topbar .avatar');
+    if (!heads || !heads.length) return;
+    var uid = '';
+    try { uid = w.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { uid = ''; }
+    for (var i = 0; i < heads.length; i++) {
+      var a = heads[i];
+      if (a.getAttribute('data-avatar-bound') === '1') continue;
+      if (uid && a.tagName === 'A') {
+        /* 已登录：头像即本人主页入口；未登录保持原 href（settings.html 登录引导） */
+        a.setAttribute('data-avatar-bound', '1');
+        a.setAttribute('href', 'profile.html?id=' + encodeURIComponent(uid));
+        a.setAttribute('title', label('profile.mineEntry', '我的主页'));
+        a.removeAttribute('data-i18n-title');
+      }
+    }
+  }
+
   function start() {
     build(collect());
+    bindAvatarEntry();
+    if (w.cealinOnLangChange) {
+      try { w.cealinOnLangChange(function () { w.setTimeout(bindAvatarEntry, 30); }); } catch (e) {}
+    }
   }
 
   if (d.readyState === 'loading') {

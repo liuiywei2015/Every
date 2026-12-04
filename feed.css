@@ -697,3 +697,14 @@ body.feed-mode .feed-tags .chip {
 body.feed-mode.has-feed-tags .feed-top {
   padding-top: calc(58px + env(safe-area-inset-top, 0px));
 }
+
+/* 作者名可点：进入该用户的抖音式个人主页（feed.js data-act="author"） */
+.feed-bottom .b-author[data-act] {
+  pointer-events: auto;
+  cursor: pointer;
+  width: -moz-fit-content;
+  width: fit-content;
+  max-width: 64%;
+}
+.feed-bottom .b-author[data-act]:active { opacity: 0.72; }
+.feed-bottom .b-author[data-act]:focus-visible { outline: 2px solid rgba(255,255,255,0.55); outline-offset: 3px; border-radius: 6px; }

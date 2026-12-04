@@ -391,6 +391,7 @@
   <script src="notice-link.js"></script>
   <script src="i18n.js"></script>
 <script src="feed.js"></script>
+<script src="zone-tabs.js"></script>
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="feed.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -438,7 +439,9 @@
 
       var API = '/api/articles';
       var PAGE_SIZE = 12;
-      var DEFAULT_TAGS = ['\u89c6\u9891', '\u97f3\u4e50'];
+      /* 视频区不再用「视频 / 音乐」标签兜底筛数据：改由服务端按 kind 分区，
+         否则没有这两个标签的视频会被漏掉；标签筛选交给 tagRow 里用户自选 */
+      var DEFAULT_TAGS = [];
 
       var state = { tags: DEFAULT_TAGS.slice(), sort: 'new', page: 1 };
       var allTags = [];
@@ -523,7 +526,8 @@
       }
 
       function fetchPage(page) {
-        return post({ action: 'list', tags: state.tags, sort: state.sort, page: page, pageSize: PAGE_SIZE })
+        /* kind: 'video' 让服务端只返回视频条目，与文章区形成互斥分区 */
+        return post({ action: 'list', kind: 'video', tags: state.tags, sort: state.sort, page: page, pageSize: PAGE_SIZE })
           .then(function (data) {
             if (!data || !data.ok) throw new Error('list_fail');
             if (Array.isArray(data.tags) && data.tags.length) allTags = data.tags;

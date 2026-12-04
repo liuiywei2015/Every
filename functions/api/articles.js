@@ -429,9 +429,19 @@ async function handleList(env, body) {
 
   const approved = index.filter(function (it) { return it && it.status === 'approved'; });
 
-  // 标签聚合：基于全部已通过文章，保证筛选项稳定
+  // 分区互斥：kind=video 只出视频条目，kind=article 只出图文条目；
+  // 不传 kind 时保持原行为（混合），兼容首页混合流与旧调用方。
+  const kindWant = trimStr(body.kind).toLowerCase();
+  let scoped = approved;
+  if (kindWant === KIND_VIDEO) {
+    scoped = approved.filter(function (it) { return it && it.kind === KIND_VIDEO; });
+  } else if (kindWant === 'article') {
+    scoped = approved.filter(function (it) { return !it || it.kind !== KIND_VIDEO; });
+  }
+
+  // 标签聚合：基于当前分区内已通过条目，避免视频页出现只能筛出空结果的标签
   const tagCount = {};
-  for (const it of approved) {
+  for (const it of scoped) {
     const tags = Array.isArray(it.tags) ? it.tags : [];
     for (const tag of tags) {
       if (!tag) continue;
@@ -446,7 +456,7 @@ async function handleList(env, body) {
     return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
   });
 
-  let list = approved;
+  let list = scoped;
   if (qRaw) {
     list = list.filter(function (it) {
       const kw = str(it.kw).toLowerCase();
@@ -471,7 +481,6 @@ async function handleList(env, body) {
       return name.indexOf(authorRaw) >= 0 || id === authorRaw;
     });
   }
-
   list = list.slice();
   if (sort === 'hot') {
     list.sort(function (a, b) {
