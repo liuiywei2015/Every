@@ -2647,7 +2647,13 @@
         var guestTip = cealinT('ad.guestTip');
         var guestHold = cealinT('ad.guestNeedLogin');
         tipEl.textContent = guestTip;
+        tipEl.setAttribute('data-i18n', 'ad.guestTip');
         tipEl.style.display = 'block';
+        var subEl = document.getElementById('adminPageSub');
+        if (subEl) {
+          subEl.textContent = cealinT('ad.guestSub');
+          subEl.setAttribute('data-i18n', 'ad.guestSub');
+        }
         input.disabled = true;
         // 保存按钮保持可点击：点击后由 saveNotice 的未登录分支弹出管理员登录浮层，而不是静默无反应
         saveBtn.disabled = false;
@@ -2671,6 +2677,16 @@
           if (el) el.textContent = '\u2014';
         });
       } else {
+        // 管理员会话有效：恢复常态提示文案与副标题
+        tipEl.setAttribute('data-i18n', 'ad.authTip');
+        tipEl.style.display = 'none';
+        var subElOk = document.getElementById('adminPageSub');
+        if (subElOk) {
+          subElOk.textContent = cealinT('ad.sub');
+          subElOk.setAttribute('data-i18n', 'ad.sub');
+        }
+        var loginRowOk = document.getElementById('adminLoginRow');
+        if (loginRowOk) loginRowOk.style.display = 'none';
         // 仅管理员会话有效时读取当前公告并预填（供编辑使用）
         ovCard.style.display = 'block';
         // 配额提示是静态配置说明，先渲染出来，不依赖 stats 请求是否成功

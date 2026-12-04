@@ -58,8 +58,13 @@
   function pageName() {
     try {
       var p = String(w.location.pathname || '');
+      /* 去掉结尾斜杠，/articles/ 与 /articles 视为同一页面 */
+      p = p.replace(/\/+$/, '');
       var n = p.substring(p.lastIndexOf('/') + 1);
-      return (n || 'index.html').toLowerCase();
+      n = (n || 'index.html').toLowerCase();
+      /* 兼容 Cloudflare Pages 的无扩展名友好 URL：/articles -> articles.html、/ -> index.html */
+      if (n.indexOf('.') < 0) n = n + '.html';
+      return n;
     } catch (e) {
       return 'index.html';
     }
@@ -564,7 +569,8 @@
       if (!node || node.tagName !== 'A') return;
       var href = String(node.getAttribute('href') || '');
       if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return;
-      var path = href.split('?')[0].split('#')[0].replace(/^.*\//, '');
+      var path = href.split('?')[0].split('#')[0].replace(/\/+$/, '').replace(/^.*\//, '').toLowerCase();
+      if (path.indexOf('.') < 0) path = path + '.html';
       if (GATED_PAGES.indexOf(path) < 0) return;
       ev.preventDefault();
       ev.stopPropagation();
