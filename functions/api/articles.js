@@ -348,6 +348,78 @@ async function ensureBiliBuvid() {
   return biliBuvid;
 }
 
+// 从 HTML 里按花括号配平截出 JSON 对象（B站 __INITIAL_STATE__ 体积很大，不能靠贪婪正则）
+function grabJsonObject(text, from) {
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = from; i < text.length; i++) {
+    const ch = text.charAt(i);
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return text.slice(from, i + 1);
+    }
+  }
+  return '';
+}
+
+// 接口被风控（HTTP 412）时的兜底：抓视频页 HTML 里的 __INITIAL_STATE__，
+// 取出与 view 接口等价的 bvid/aid/title/pic/duration/pages 字段
+async function fetchBiliHtmlView(ref) {
+  const seg = ref && ref.bvid ? ref.bvid : (ref && ref.aid ? ('av' + String(ref.aid)) : '');
+  if (!seg) return null;
+  const note = function (s) { lastBiliDiag = lastBiliDiag ? (lastBiliDiag + ' | ' + s) : s; };
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, BILI_TIMEOUT_MS);
+  try {
+    const headers = {
+      'User-Agent': BILI_UA,
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'zh-CN,zh;q=0.9'
+    };
+    if (biliBuvid) headers['Cookie'] = 'buvid3=' + biliBuvid;
+    const resp = await fetch('https://www.bilibili.com/video/' + encodeURIComponent(seg) + '/', {
+      headers: headers,
+      redirect: 'follow',
+      signal: ctrl.signal
+    });
+    if (!resp || !resp.ok) { note('html:http_' + (resp ? resp.status : 'none')); return null; }
+    const text = await resp.text();
+    const anchor = text.indexOf('window.__INITIAL_STATE__=');
+    if (anchor < 0) { note('html:no_state'); return null; }
+    const start = text.indexOf('{', anchor);
+    if (start < 0) { note('html:no_state'); return null; }
+    let raw = grabJsonObject(text, start);
+    if (!raw) { note('html:bad_state'); return null; }
+    raw = raw.replace(/([:,\[])\s*undefined/g, '$1null');
+    let st = null;
+    try { st = JSON.parse(raw); } catch (e0) { note('html:bad_json'); return null; }
+    const vd = st && st.videoData ? st.videoData : null;
+    if (!vd) { note('html:no_video'); return null; }
+    return {
+      bvid: trimStr(vd.bvid),
+      aid: Number(vd.aid) || 0,
+      title: vd.title,
+      pic: vd.pic,
+      duration: Number(vd.duration) || 0,
+      pages: Array.isArray(vd.pages) ? vd.pages : []
+    };
+  } catch (err) {
+    note('html:' + ((err && err.name) || 'error'));
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // 代理 api.bilibili.com/x/web-interface/view：B站接口对缺少 Referer/UA 的请求直接拒绝
 async function fetchBiliView(ref) {
   const qs = ref && ref.bvid ? ('bvid=' + encodeURIComponent(ref.bvid)) : (ref && ref.aid ? ('aid=' + encodeURIComponent(String(ref.aid))) : '');
@@ -391,7 +463,12 @@ async function fetchBiliView(ref) {
     }
   }
   if (data) { lastBiliDiag = ''; return data; }
-  lastBiliDiag = notes.join(' | ');
+  // 三个接口域名全被风控时，最后一次机会：读视频页 HTML
+  const apiNotes = notes.join(' | ');
+  lastBiliDiag = '';
+  const htmlView = await fetchBiliHtmlView(ref);
+  if (htmlView) { lastBiliDiag = ''; return htmlView; }
+  lastBiliDiag = apiNotes + (lastBiliDiag ? ' | ' + lastBiliDiag : '');
   return null;
 }
 
