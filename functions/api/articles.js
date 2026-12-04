@@ -230,8 +230,16 @@ const BILI_VIEW_API = 'https://api.bilibili.com/x/web-interface/view';
 const BILI_REFERER = 'https://www.bilibili.com/';
 const BILI_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const BILI_TIMEOUT_MS = 9000;
+const BILI_TIMEOUT_MIRROR_MS = 6000;
 const BILI_PAGE_MAX = 200;
 const BILI_TITLE_MAX = 200;
+// 主接口在部分边缘节点不可达或被风控时依次回退到备用域名（同一接口路径）
+const BILI_VIEW_MIRRORS = [
+  'https://api.biliapi.net/x/web-interface/view',
+  'https://www.bilibili.com/x/web-interface/view'
+];
+// 最近一次抓取失败的上游信息，仅用于诊断返回，不参与业务判断
+let lastBiliDiag = '';
 
 function biliTrim(v) { return trimStr(v).replace(/\s+/g, ' '); }
 
@@ -273,8 +281,10 @@ async function resolveBiliShort(url) {
     if (resp && resp.body && typeof resp.body.cancel === 'function') {
       try { await resp.body.cancel(); } catch (e0) { /* 只关心跳转地址 */ }
     }
+    if (!finalUrl) lastBiliDiag = 'short:no_location';
     return finalUrl;
   } catch (err) {
+    lastBiliDiag = 'short:' + ((err && err.name) || 'error');
     return '';
   } finally {
     clearTimeout(timer);
@@ -293,28 +303,37 @@ function normalizeBiliCover(u) {
 async function fetchBiliView(ref) {
   const qs = ref && ref.bvid ? ('bvid=' + encodeURIComponent(ref.bvid)) : (ref && ref.aid ? ('aid=' + encodeURIComponent(String(ref.aid))) : '');
   if (!qs) return null;
-  const ctrl = new AbortController();
-  const timer = setTimeout(function () { ctrl.abort(); }, BILI_TIMEOUT_MS);
-  try {
-    const resp = await fetch(BILI_VIEW_API + '?' + qs, {
-      headers: {
-        'User-Agent': BILI_UA,
-        'Referer': BILI_REFERER,
-        'Accept': 'application/json, text/plain, */*',
-        'Accept-Language': 'zh-CN,zh;q=0.9'
-      },
-      signal: ctrl.signal
-    });
-    if (!resp || !resp.ok) return null;
-    let j = null;
-    try { j = await resp.json(); } catch (e1) { return null; }
-    if (!j || j.code !== 0 || !j.data) return null;
-    return j.data;
-  } catch (err) {
-    return null;
-  } finally {
-    clearTimeout(timer);
+  const urls = [BILI_VIEW_API].concat(BILI_VIEW_MIRRORS);
+  const notes = [];
+  for (let i = 0; i < urls.length; i++) {
+    const host = urls[i].split('/')[2];
+    const ctrl = new AbortController();
+    const budget = i === 0 ? BILI_TIMEOUT_MS : BILI_TIMEOUT_MIRROR_MS;
+    const timer = setTimeout(function () { ctrl.abort(); }, budget);
+    try {
+      const resp = await fetch(urls[i] + '?' + qs, {
+        headers: {
+          'User-Agent': BILI_UA,
+          'Referer': BILI_REFERER,
+          'Accept': 'application/json, text/plain, */*',
+          'Accept-Language': 'zh-CN,zh;q=0.9'
+        },
+        signal: ctrl.signal
+      });
+      if (!resp || !resp.ok) { notes.push(host + ':http_' + (resp ? resp.status : 'none')); continue; }
+      let j = null;
+      try { j = await resp.json(); } catch (e1) { notes.push(host + ':bad_json'); continue; }
+      if (!j || j.code !== 0 || !j.data) { notes.push(host + ':code_' + (j ? j.code : 'null')); continue; }
+      lastBiliDiag = '';
+      return j.data;
+    } catch (err) {
+      notes.push(host + ':' + ((err && err.name) || 'error'));
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  lastBiliDiag = notes.join(' | ');
+  return null;
 }
 
 // 压成站点需要的展示元数据（多 P 默认第 1 P，允许指定）
@@ -428,7 +447,7 @@ async function handleBiliMeta(env, body) {
   const meta = await resolveBiliMeta(raw, p);
   if (!meta) {
     // 抓取失败不算错误：前端改为手填标题/封面后照常发布
-    return json({ ok: false, code: 'bili_fetch_failed', message: '暂时无法获取该视频信息，可以手动填写标题后继续发布' });
+    return json({ ok: false, code: 'bili_fetch_failed', message: '暂时无法获取该视频信息，可以手动填写标题后继续发布', upstream: lastBiliDiag });
   }
   return json({ ok: true, bili: meta });
 }
