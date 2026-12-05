@@ -88,6 +88,16 @@ const CMT_DEDUPE_MS = 8000;       // 同人同文 8 秒内重复提交视为同�
 const CMT_PAGE_SIZE = 20;
 const CMT_PAGE_SIZE_MAX = 50;
 
+// ---------- 站内通知（@ 提及）----------
+// 通知独立成键，与文章主键 / 评论键解耦，避免与浏览量合并写入互相覆盖：
+//   notif:{uid} -> [ { id, type, at, fromId, fromName, articleId, title, kind, text, read } ]
+// 最新在前，单用户最多保留 NOTIF_KEEP 条，NOTIF_TTL 秒后由 KV 自动回收。
+const PREFIX_NOTIF = 'notif:';
+const NOTIF_KEEP = 60;
+const NOTIF_TTL = 60 * 24 * 3600;
+const MENTION_MAX = 10;       // 单篇最多 @ 的人数
+const NOTIF_TEXT_MAX = 80;    // 通知摘要里引用正文的字数上限
+
 const STATUS_SET = { pending: 1, approved: 1, rejected: 1 };
 
 // ---------- AI 预审（Workers AI）----------
@@ -185,6 +195,64 @@ async function getAdminPwd(env) {
   } catch (err) {
     return DEFAULT_ADMIN_PWD;
   }
+}
+
+// ---------- @ 提及：解析 / 写通知 ----------
+// 客户端只提交被提及者的 userId，昵称等服务端不信任；去重、剔除作者本人、限条数
+function pickMentionIds(body, selfId) {
+  const raw = Array.isArray(body && body.mentions) ? body.mentions : [];
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    const it = raw[i];
+    const id = trimStr(it && typeof it === 'object' ? (it.id || it.userId) : it);
+    if (!id || id === selfId) continue;
+    if (out.indexOf(id) >= 0) continue;
+    out.push(id);
+    if (out.length >= MENTION_MAX) break;
+  }
+  return out;
+}
+
+// 单个用户的通知队列：同类型 + 同文章只保留最新一条，避免反复编辑刷屏
+async function pushNotify(env, uid, item) {
+  if (!uid || !item) return false;
+  try {
+    const key = PREFIX_NOTIF + uid;
+    const raw = await env.GUESTBOOK.get(key, 'json');
+    const list = Array.isArray(raw) ? raw.slice() : [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const it = list[i];
+      if (it && it.type === item.type && it.articleId === item.articleId && it.fromId === item.fromId) list.splice(i, 1);
+    }
+    list.unshift(item);
+    await env.GUESTBOOK.put(key, JSON.stringify(list.slice(0, NOTIF_KEEP)), { expirationTtl: NOTIF_TTL });
+    return true;
+  } catch (err) {
+    return false; // 通知失败不回滚发布主流程
+  }
+}
+
+async function notifyMentions(env, article, mentionIds) {
+  if (!article || !Array.isArray(mentionIds) || !mentionIds.length) return false;
+  const at = Date.now();
+  const text = String(article.body || '').replace(/\s+/g, ' ').slice(0, NOTIF_TEXT_MAX);
+  let ok = false;
+  for (let i = 0; i < mentionIds.length; i++) {
+    const done = await pushNotify(env, mentionIds[i], {
+      id: genId(),
+      type: 'mention',
+      at: at,
+      fromId: str(article.authorId),
+      fromName: str(article.authorName),
+      articleId: str(article.id),
+      title: str(article.title),
+      kind: article.kind === KIND_VIDEO ? KIND_VIDEO : 'article',
+      text: text,
+      read: false
+    });
+    if (done) ok = true;
+  }
+  return ok;
 }
 
 async function readIndex(env) {
@@ -1330,6 +1398,7 @@ async function handleSubmit(env, body) {
       authorId: authorId,
       authorName: authorName,
       authorEmail: authorEmail,
+      mentionIds: pickMentionIds(body, authorId),
       status: 'pending',
       createdAt: existing ? existing.createdAt : now,
       updatedAt: now,
@@ -1375,6 +1444,16 @@ async function handleSubmit(env, body) {
       next = upsertIndex(index, summary, true);
     }
     await writeIndex(env, next);
+
+    // @ 提及通知：只对已发布（approved）的内容下发，避免通知一条别人看不到的待审稿；
+    // 转人工（pending）的稿件在管理员审核通过时由 handleReview 补发。
+    if (article.status === 'approved' && Array.isArray(article.mentionIds) && article.mentionIds.length) {
+      const sent = await notifyMentions(env, article, article.mentionIds);
+      if (sent) {
+        article.mentionNotified = true;
+        await env.GUESTBOOK.put(PREFIX_ARTICLE + articleId, JSON.stringify(article));
+      }
+    }
 
     if (draft) await clearDraft(env, draft);
 
@@ -1979,6 +2058,16 @@ async function handleReview(env, body) {
     }
 
     await env.GUESTBOOK.put(PREFIX_ARTICLE + article.id, JSON.stringify(article));
+
+    // 审核通过：补发提交时因待审而未下发的 @ 提及通知（已下发过的不重复打扰）
+    if (article.status === 'approved' && !article.mentionNotified
+      && Array.isArray(article.mentionIds) && article.mentionIds.length) {
+      const sent = await notifyMentions(env, article, article.mentionIds);
+      if (sent) {
+        article.mentionNotified = true;
+        await env.GUESTBOOK.put(PREFIX_ARTICLE + article.id, JSON.stringify(article));
+      }
+    }
 
     const index = await readIndex(env);
     const summary = makeSummary(article);

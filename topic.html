@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<!-- 运行环境识别（客户端 / 浏览器），必须最先执行 -->
+<script src="client-detect.js?v=20261205c"></script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- 游客可浏览话题内容，仅在点赞、评论等交互时由 auth-gate.js 弹层拦截登录 -->
+<script src="auth-gate.js?v=20261205c"></script>
+<!-- 主题引导 + 全站共享主题样式 -->
+<script src="theme.js?v=20261205c"></script>
+<link rel="stylesheet" href="theme.css?v=20261205c">
+<title>话题 - Cealin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { min-height: 100%; }
+
+  body {
+    color: var(--fg);
+    font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: var(--page-bg);
+    overflow-y: auto;
+  }
+
+  /* 竖滑流模式下背景交给内容，避免与视频画面抢亮度 */
+  body.feed-mode .art-bg,
+  body.feed-mode .glow,
+  body.feed-mode .grain { display: none; }
+
+  .art-bg { position: fixed; inset: 0; z-index: 0; background: url('assets/bg.jpg') center/cover no-repeat; }
+  .glow { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .grain { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+
+  /* ===== 话题头部：返回 + 话题名 + 作品数 + 跟拍 ===== */
+  .tp-bar {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px 12px;
+    background: linear-gradient(180deg, rgba(13, 17, 23, 0.86), rgba(13, 17, 23, 0));
+  }
+  body:not(.feed-mode) .tp-bar {
+    background: linear-gradient(180deg, rgba(13, 17, 23, 0.62), rgba(13, 17, 23, 0));
+    border-bottom: 1px solid rgba(var(--line-rgb), 0.08);
+  }
+
+  .tp-back {
+    flex: 0 0 auto;
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(var(--line-rgb), 0.18);
+    background: rgba(var(--panel-rgb), 0.5);
+    color: var(--fg);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color .25s ease, background .25s ease;
+  }
+  .tp-back:hover { border-color: rgba(200, 169, 110, 0.6); }
+
+  .tp-title { min-width: 0; }
+  .tp-name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tp-sub {
+    margin-top: 3px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .tp-join {
+    margin-left: auto;
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #e6c98b, #c8a96e);
+    color: #1a1204;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .tp-join:hover { box-shadow: 0 8px 22px rgba(200, 169, 110, 0.35); }
+  .tp-join:active { transform: scale(0.96); }
+
+  /* ===== 排序 chips ===== */
+  .tp-sorts {
+    position: relative;
+    z-index: 25;
+    display: flex;
+    gap: 8px;
+    padding: 0 16px 10px;
+  }
+  .tp-sorts[hidden] { display: none; }
+  .tp-chip {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--line-rgb), 0.18);
+    background: rgba(var(--panel-rgb), 0.42);
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: color .25s ease, border-color .25s ease, background .25s ease;
+  }
+  .tp-chip:hover { color: var(--fg); border-color: rgba(var(--line-rgb), 0.34); }
+  .tp-chip.on {
+    color: var(--fg);
+    border-color: rgba(200, 169, 110, 0.65);
+    background: rgba(200, 169, 110, 0.2);
+  }
+
+  /* ===== 话题广场（无 tag 时） ===== */
+  .tp-wall {
+    position: relative;
+    z-index: 10;
+    width: min(1040px, 94vw);
+    margin: 6px auto 120px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 900px) { .tp-wall { grid-template-columns: repeat(3, 1fr); } }
+  body.topic-feed .tp-wall { display: none; }
+
+  .tp-card {
+    text-align: left;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid rgba(var(--line-rgb), 0.12);
+    background: rgba(var(--panel-rgb), 0.5);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 14px 40px rgba(var(--shadow-rgb), 0.3);
+    cursor: pointer;
+    transition: transform .28s cubic-bezier(0.22, 1, 0.36, 1), border-color .28s ease;
+  }
+  .tp-card:hover { transform: translateY(-3px); border-color: rgba(200, 169, 110, 0.55); }
+  .tp-card .n {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    word-break: break-all;
+  }
+  .tp-card .c { margin-top: 6px; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+
+  .tp-empty {
+    grid-column: 1 / -1;
+    padding: 60px 0;
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  /* 内容流容器：与 articles.html 保持一致，由 feed.js 接管渲染 */
+  body.topic-wall #feedMount { display: none; }
+</style>
+</head>
+<body class="topic-page topic-wall">
+
+  <div class="art-bg"></div>
+  <div class="glow"></div>
+  <div class="grain"></div>
+
+  <header class="tp-bar">
+    <button type="button" class="tp-back" id="btnBack" aria-label="返回">&#8592;</button>
+    <div class="tp-title">
+      <div class="tp-name" id="tpName">话题广场</div>
+      <div class="tp-sub" id="tpSub">正在加载…</div>
+    </div>
+    <button type="button" class="tp-join" id="btnJoin">发布</button>
+  </header>
+
+  <div class="tp-sorts" id="sortRow" hidden>
+    <button type="button" class="tp-chip on" data-sort="new">最新</button>
+    <button type="button" class="tp-chip" data-sort="hot">最热</button>
+  </div>
+
+  <div class="tp-wall" id="wall"></div>
+  <div id="feedMount"></div>
+
+  <script src="notice-link.js?v=20261205c"></script>
+  <script src="i18n.js?v=20261205c"></script>
+  <script src="feed.js?v=20261205c"></script>
+  <link rel="stylesheet" href="ui.css?v=20261205c">
+  <link rel="stylesheet" href="feed.css?v=20261205c">
+
+  <script>
+    (function () {
+      'use strict';
+
+      var API = '/api/articles';
+      var PAGE_SIZE = 12;
+
+      /* 支持 ?tag=xxx 与多标签 ?tag=a,b ：服务端按「任一命中」过滤，与 articles.html 口径一致 */
+      var state = { tag: '', tags: [], sort: 'new', page: 1, total: 0 };
+      var feed = null;
+
+      var mount = document.getElementById('feedMount');
+      var wall = document.getElementById('wall');
+      var tpName = document.getElementById('tpName');
+      var tpSub = document.getElementById('tpSub');
+      var sortRow = document.getElementById('sortRow');
+      var btnJoin = document.getElementById('btnJoin');
+
+      function T(key, fallback) {
+        var s = (typeof window.cealinT === 'function') ? window.cealinT(key) : '';
+        return (!s || s === key) ? fallback : s;
+      }
+
+      function esc(v) {
+        if (window.CealinFeed && typeof window.CealinFeed.esc === 'function') return window.CealinFeed.esc(v);
+        return String(v === undefined || v === null ? '' : v)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function post(body) {
+        return fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json(); });
+      }
+
+      function readUrl() {
+        try {
+          var q = new URLSearchParams(location.search);
+          var raw = (q.get('tag') || '').trim();
+          state.tags = raw ? raw.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return !!t; }) : [];
+          state.tag = state.tags[0] || '';
+          state.sort = q.get('sort') === 'hot' ? 'hot' : 'new';
+        } catch (e) { /* 忽略：参数异常时按话题广场处理 */ }
+      }
+
+      function writeUrl() {
+        try {
+          var q = new URLSearchParams();
+          if (state.tags.length) q.set('tag', state.tags.join(','));
+          if (state.sort !== 'new') q.set('sort', state.sort);
+          var qs = q.toString();
+          history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+        } catch (e) { /* 忽略 */ }
+      }
+
+      /* 条目类型：服务端给了 kind 就以它为准，配合 feed.js 选择视频 / 图文渲染 */
+      function kindOf(a) {
+        var k = String(a.kind || '').toLowerCase();
+        if (k === 'video' || k === 'article' || k === 'music') return k;
+        if (a.video) return 'video';
+        return 'article';
+      }
+
+      function mapItem(a) {
+        var tags = Array.isArray(a.tags) ? a.tags : [];
+        return {
+          id: a.id,
+          kind: kindOf(a),
+          title: a.title || '',
+          summary: a.summary || '',
+          tags: tags,
+          authorId: a.authorId || '',
+          authorName: a.authorName || a.authorEmail || '',
+          official: !!a.official,
+          createdAt: a.createdAt,
+          views: a.views || 0,
+          likes: a.likes || 0,
+          comments: a.comments || 0,
+          video: a.video || null,
+          cover: a.cover || null,
+          files: Array.isArray(a.files) ? a.files : []
+        };
+      }
+
+      function fetchPage(page) {
+        var body = { action: 'list', sort: state.sort, page: page, pageSize: PAGE_SIZE };
+        /* 不传 kind：话题下图文与视频混排，与首页混合流一致 */
+        if (state.tags.length) body.tags = state.tags;
+        return post(body).then(function (data) {
+          if (!data || !data.ok) throw new Error('list_fail');
+          state.total = typeof data.total === 'number' ? data.total : 0;
+          var items = [];
+          var list = data.articles || [];
+          for (var i = 0; i < list.length; i++) items.push(mapItem(list[i]));
+          return { items: items, page: data.page || page, totalPages: data.totalPages || 1 };
+        });
+      }
+
+      function renderSub() {
+        if (!state.tag) {
+          tpSub.textContent = '选一个话题看看';
+          return;
+        }
+        tpSub.textContent = state.total > 0 ? ('# ' + state.tag + ' · ' + state.total + ' 条内容') : ('# ' + state.tag + ' · 还没有内容');
+      }
+
+      /* ===== 话题广场：复用 list 接口返回的标签聚合（按条目数降序） ===== */
+      function loadWall() {
+        document.body.classList.add('topic-wall');
+        document.body.classList.remove('topic-feed');
+        document.body.classList.remove('feed-mode');
+        sortRow.hidden = true;
+        tpName.textContent = '话题广场';
+        wall.innerHTML = '<p class="tp-empty">正在加载…</p>';
+
+        post({ action: 'list', page: 1, pageSize: 1 }).then(function (data) {
+          if (!data || !data.ok) throw new Error('list_fail');
+          var raw = Array.isArray(data.tags) ? data.tags : [];
+          var tags = [];
+          for (var i = 0; i < raw.length; i++) {
+            var it = raw[i];
+            var name = typeof it === 'string' ? it : (it && it.name);
+            if (!name) continue;
+            tags.push({ name: name, count: (it && typeof it.count === 'number') ? it.count : 0 });
+          }
+          tpSub.textContent = tags.length ? (tags.length + ' 个话题 · 共 ' + (data.total || 0) + ' 条内容') : '还没有话题';
+          if (!tags.length) {
+            wall.innerHTML = '<p class="tp-empty">还没有话题，发第一条内容带个 # 话题试试</p>';
+            return;
+          }
+          var html = '';
+          for (var j = 0; j < tags.length; j++) {
+            html += '<button type="button" class="tp-card" data-tag="' + esc(tags[j].name) + '">'
+              + '<div class="n"># ' + esc(tags[j].name) + '</div>'
+              + '<div class="c">' + (tags[j].count || 0) + ' 条内容</div>'
+              + '</button>';
+          }
+          wall.innerHTML = html;
+        }).catch(function () {
+          wall.innerHTML = '<p class="tp-empty">加载失败，请稍后重试</p>';
+          tpSub.textContent = '加载失败';
+        });
+      }
+
+      /* ===== 话题内容流 ===== */
+      function loadFeed() {
+        document.body.classList.add('topic-feed');
+        document.body.classList.remove('topic-wall');
+        document.body.classList.add('feed-mode');
+        sortRow.hidden = false;
+        tpName.textContent = '# ' + state.tag;
+        renderSub();
+
+        if (!feed) {
+          feed = window.CealinFeed.create({
+            mount: mount,
+            kindDefault: 'article',
+            emptyText: T('feed.emptyAll', '这个话题还没有内容，来发第一条'),
+            loadMore: fetchPage,
+            onClose: function () { goBack(); }
+          });
+        }
+        feed.showState(T('feed.loading', '正在加载…'));
+        fetchPage(1).then(function (res) {
+          renderSub();
+          writeUrl();
+          feed.render(res.items, { page: res.page, totalPages: res.totalPages });
+          if (!res.items.length) feed.showState('这个话题还没有内容，来发第一条');
+        }).catch(function () {
+          feed.showState(T('feed.loadFail', '加载失败，请稍后重试'));
+        });
+      }
+
+      function reload() {
+        if (!state.tag) { loadWall(); return; }
+        state.page = 1;
+        loadFeed();
+      }
+
+      function goBack() {
+        if (window.history.length > 1) { history.back(); return; }
+        location.href = 'index.html';
+      }
+
+      document.getElementById('btnBack').addEventListener('click', goBack);
+
+      /* 跟拍：把当前话题带进发布页，选素材后自动落到该话题 */
+      btnJoin.addEventListener('click', function () {
+        var url = 'publish.html';
+        if (state.tag) url += '?tag=' + encodeURIComponent(state.tag);
+        location.href = url;
+      });
+
+      sortRow.addEventListener('click', function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== sortRow && !btn.getAttribute('data-sort')) btn = btn.parentNode;
+        if (!btn || btn === sortRow) return;
+        var sort = btn.getAttribute('data-sort');
+        if (!sort || sort === state.sort) return;
+        state.sort = sort;
+        var chips = sortRow.querySelectorAll('.tp-chip');
+        for (var i = 0; i < chips.length; i++) {
+          chips[i].classList.toggle('on', chips[i].getAttribute('data-sort') === sort);
+        }
+        if (feed && typeof feed.destroy === 'function' && state.tag) {
+          /* 换排序需要重建流：destroy 后重新 create，避免旧屏残留 */
+          try { feed.destroy(); } catch (e) { /* 忽略 */ }
+          feed = null;
+        }
+        reload();
+      });
+
+      /* 话题广场卡片点击：走真跳转，保证可后退、可分享 */
+      wall.addEventListener('click', function (ev) {
+        var el = ev.target;
+        while (el && el !== wall && !el.getAttribute('data-tag')) el = el.parentNode;
+        if (!el || el === wall) return;
+        var tag = el.getAttribute('data-tag');
+        if (!tag) return;
+        location.href = 'topic.html?tag=' + encodeURIComponent(tag);
+      });
+
+      readUrl();
+      if (state.tag) loadFeed();
+      else loadWall();
+
+      if (typeof window.cealinOnLangChange === 'function') {
+        window.cealinOnLangChange(function () { renderSub(); });
+      }
+    })();
+  </script>
+
+  <script src="nav.js?v=20261205c"></script>
+  <script src="shell.js?v=20261205c"></script>
+</body>
+</html>

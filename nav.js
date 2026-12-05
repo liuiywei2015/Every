@@ -14,6 +14,7 @@
     ['index.html', 'nav.home', '首页'],
     ['friends.html', 'nav.friends', '朋友'],
     ['chat.html', 'nav.chat', '消息'],
+    ['alerts.html', 'nav.alerts', '通知'],
     ['mine.html', 'nav.mine', '我的'],
     ['settings.html', 'nav.settings', '设置'],
     ['project.html', 'nav.project', '项目'],
@@ -36,6 +37,7 @@
     'friends.html': 'M16 20v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M9 11a4 4 0 100-8 4 4 0 000 8zM22 20v-1a4 4 0 00-3-3.9M16 4.1A4 4 0 0116 11',
     'articles.html': 'M5 3h11l4 4v14H5zM15 3v5h5M9 13h7M9 17h7',
     'suggestion.html': 'M21 11a8 8 0 01-8 8H8l-4 3v-7a8 8 0 018-8h1a8 8 0 018 4z',
+    'alerts.html': 'M18 16v-5a6 6 0 10-12 0v5l-2 3h16l-2-3zM10 19a2 2 0 004 0',
     'notice-admin.html': 'M3 10v4h4l7 5V5L7 10H3zM17 8a5 5 0 010 8',
     'download.html': 'M12 4v11m0 0l-4-4m4 4l4-4M4 20h16',
     'mine.html': 'M20 21v-2a5 5 0 00-5-5H9a5 5 0 00-5 5v2M12 11a4 4 0 100-8 4 4 0 000 8z',
@@ -89,6 +91,24 @@
     if (!hasSettings) {
       out.push({ href: 'settings.html', key: 'nav.settings', text: '设置' });
     }
+    /* 通知入口：顶栏菜单里通常没有，统一补到「消息」之后，保证全站可进 */
+    var hasAlerts = false;
+    for (var n = 0; n < out.length; n++) {
+      if (out[n].href === 'alerts.html') hasAlerts = true;
+    }
+    if (!hasAlerts) {
+      var putAt = -1;
+      for (var p = 0; p < out.length; p++) {
+        if (out[p].href === 'chat.html') putAt = p + 1;
+      }
+      if (putAt < 0) {
+        for (var p2 = 0; p2 < out.length; p2++) {
+          if (out[p2].href === 'mine.html' && putAt < 0) putAt = p2;
+        }
+      }
+      if (putAt < 0) putAt = out.length;
+      out.splice(putAt, 0, { href: 'alerts.html', key: 'nav.alerts', text: '通知' });
+    }
     /* 抖音式改版：过滤掉文章 / 视频独立入口（页面文件保留，仅导航不再列出） */
     var kept = [];
     for (var m = 0; m < out.length; m++) {
@@ -136,8 +156,10 @@
       var file = href.split('/').pop().split('#')[0];
       var on = (file === cur || (cur === '' && file === 'index.html')) ? ' on' : '';
       var icon = ICONS[file] || 'M4 4h16v16H4z';
+      /* 通知入口带未读角标，数量由 /api/alerts 拉取后填充 */
+      var badge = (file === 'alerts.html') ? '<span class="sn-badge" data-sn-badge hidden></span>' : '';
       html += '<a class="sn-item' + on + '" href="' + href + '" data-sn-key="' + (it.key || '') + '" data-sn-text="' + (it.text || '').replace(/"/g, '&quot;') + '">' +
-        svg(icon) + '<span class="sn-text">' + (it.text || '') + '</span></a>';
+        svg(icon) + '<span class="sn-text">' + (it.text || '') + '</span>' + badge + '</a>';
     }
 
     var pubOn = (cur === 'write.html') ? ' on' : '';
@@ -203,6 +225,34 @@
       try { w.cealinOnLangChange(repaint); } catch (e) {}
     }
     repaint();
+
+    /* ---- 通知未读角标：登录后拉取，进页面即可见，抽屉展开时再刷一次 ---- */
+    function refreshBadge() {
+      var badge = aside.querySelector('[data-sn-badge]');
+      if (!badge) return;
+      var uid = '';
+      try { uid = w.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { uid = ''; }
+      if (!uid) { badge.hidden = true; return; }
+      w.fetch('/api/alerts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'list', id: uid })
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (!data || !data.ok) { badge.hidden = true; return; }
+        var n = data.unread || 0;
+        if (n > 0) {
+          badge.textContent = n > 99 ? '99+' : String(n);
+          badge.hidden = false;
+        } else {
+          badge.hidden = true;
+        }
+      }).catch(function () { badge.hidden = true; });
+    }
+    refreshBadge();
+    w.setInterval(refreshBadge, 120000);
+    d.addEventListener('visibilitychange', function () {
+      if (!d.hidden) refreshBadge();
+    });
 
     /* ---- 深链 / 调试：?nav=open 或 #nav-open 时默认展开 ---- */
     try {

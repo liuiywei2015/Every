@@ -385,6 +385,17 @@ body.feed-mode .back-home {
   background: rgba(200, 169, 110, 0.14);
   border-radius: 999px;
   padding: 2px 9px;
+  /* 话题可点：进独立话题聚合页（topic.html） */
+  font-family: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.feed-bottom .b-tag:active {
+  background: rgba(200, 169, 110, 0.3);
+  color: #fff6e2;
 }
 
 .feed-bottom .b-meta {

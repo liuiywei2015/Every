@@ -522,7 +522,7 @@
     var tags = Array.isArray(it.tags) ? it.tags : [];
     var tagHtml = '';
     for (var k = 0; k < tags.length && k < 4; k++) {
-      tagHtml += '<span class="b-tag">#' + esc(tags[k]) + '</span>';
+      tagHtml += '<button type="button" class="b-tag" data-act="tag" data-tag="' + esc(tags[k]) + '">#' + esc(tags[k]) + '</button>';
     }
     var author = it.authorName || T('common.anonymous', '匿名');
     var first = String(author).slice(0, 1).toUpperCase();
@@ -1026,6 +1026,13 @@
       return;
     }
     if (act === 'open') { this.open(item); return; }
+    /* 点话题：进独立话题聚合页（话题广场 + 该话题内容流 + 跟拍入口） */
+    if (act === 'tag') {
+      var tagName = btn ? (btn.getAttribute('data-tag') || '') : '';
+      if (!tagName) return;
+      w.location.href = 'topic.html?tag=' + encodeURIComponent(tagName);
+      return;
+    }
     if (act === 'follow') {
       if (!needLogin('follow')) return;
       if (typeof this.opts.onFollow === 'function') { this.opts.onFollow(item, btn); return; }

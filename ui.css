@@ -312,6 +312,26 @@ body.nav-open .sidenav {
   color: var(--ui-accent);
 }
 
+/* 通知未读角标：贴在「通知」项右侧 */
+.sn-badge {
+  margin-left: auto;
+  flex: 0 0 auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #e8a04a;
+  color: #1a1510;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.sn-badge[hidden] { display: none; }
+
 .sn-foot {
   flex: 0 0 auto;
   padding: 8px;
