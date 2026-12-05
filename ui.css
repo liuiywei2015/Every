@@ -123,8 +123,24 @@ body {
 
 .topbar .nav-right {
   margin-left: auto !important;
-  gap: 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  min-width: 0 !important;
 }
+
+/* 顶栏右侧控件一律等宽收缩、不换行、不堆叠 */
+.topbar .nav-right > .pub-entry,
+.topbar .nav-right > .lang-picker {
+  flex: 0 0 auto !important;
+  align-self: center !important;
+}
+.topbar .nav-right > .avatar {
+  display: block !important;
+  flex: 0 0 auto !important;
+  align-self: center !important;
+}
+.topbar .nav-right > .menu { flex: 0 1 auto !important; min-width: 0 !important; }
 
 /* 顶部横排菜单由侧边栏接管 */
 .topbar .menu {
@@ -616,6 +632,27 @@ html.light .page-sub {
   .mtab-item.on { color: var(--ui-accent); }
   .mtab-item:hover { background: var(--ui-hover); color: var(--ui-text); }
   .mtab-item.on:hover { color: var(--ui-accent); }
+}
+
+/* ---------- 窄屏顶栏：收紧右侧控件间距，站名文字可收缩，避免头像被挤出屏幕 ---------- */
+@media (max-width: 430px) {
+  .topbar { padding: 0 12px !important; }
+  .topbar .nav-right { gap: 10px !important; }
+  .topbar .nav-right > .pub-entry { padding: 7px 11px !important; }
+  .topbar .logo { min-width: 0 !important; flex: 0 1 auto !important; }
+  .topbar .logo span {
+    max-width: 64px !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar { padding: 0 10px !important; }
+  .topbar .nav-right { gap: 6px !important; }
+  .topbar .nav-right > .pub-entry { padding: 6px 9px !important; font-size: 12.5px !important; }
+  .topbar .logo span { display: none !important; }
 }
 
 /* ---------- 品牌标识（新林元素网 / Cealin） ---------- */

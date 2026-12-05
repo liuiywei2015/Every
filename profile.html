@@ -34,6 +34,21 @@
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   a { color: inherit; text-decoration: none; }
 
+  /* 顶部导航：本页原先缺少 .topbar 的 flex 声明，导致右侧控件纵向塌陷堆叠 */
+  .topbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+  .topbar .nav-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin-left: auto;
+  }
+  .topbar .nav-right > * { flex: 0 0 auto; }
+
   /* ---------- 主容器 ---------- */
   .pf-main {
     max-width: 720px;
@@ -67,7 +82,9 @@
   .pf-idcard {
     display: flex;
     align-items: flex-end;
+    flex-wrap: wrap;
     gap: 13px;
+    row-gap: 10px;
     margin-top: -44px;
     position: relative;
     z-index: 2;
@@ -91,7 +108,7 @@
     user-select: none;
   }
 
-  .pf-names { flex: 1 1 auto; min-width: 0; padding-bottom: 4px; }
+  .pf-names { flex: 1 1 160px; min-width: 0; padding-bottom: 4px; }
 
   .pf-name {
     display: flex;
@@ -128,7 +145,16 @@
     text-overflow: ellipsis;
   }
 
-  .pf-actions { flex: none; padding-bottom: 4px; }
+  .pf-actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+    padding-bottom: 4px;
+    max-width: 100%;
+  }
 
   .pf-btn {
     display: inline-flex;
@@ -156,18 +182,20 @@
   .pf-stats {
     display: flex;
     align-items: center;
-    gap: 26px;
+    gap: 0;
     margin-top: 16px;
   }
   .pf-stat {
     display: flex;
     align-items: baseline;
+    flex: 1 1 0;
+    min-width: 0;
     gap: 6px;
     padding: 2px 0;
     border-radius: 8px;
   }
-  .pf-stat b { font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
-  .pf-stat span { font-size: 12px; color: var(--muted); }
+  .pf-stat b { font-size: 17px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
+  .pf-stat span { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .pf-stat.is-click:active { opacity: 0.6; }
   .pf-stat.is-click { cursor: pointer; }
 
@@ -212,7 +240,7 @@
   .pf-tab-ink {
     position: absolute;
     left: 0;
-    bottom: 0;
+    bottom: 9px;
     width: 0;
     height: 2.5px;
     border-radius: 2px;
@@ -538,7 +566,6 @@
   @media (max-width: 380px) {
     .pf-avatar { width: 74px; height: 74px; font-size: 28px; }
     .pf-idcard { margin-top: -38px; }
-    .pf-stats { gap: 20px; }
     .pf-btn { min-width: 74px; padding: 0 13px; }
   }
 </style>
@@ -762,8 +789,19 @@
       if (active && ink) {
         var host = active.parentNode;
         if (ink.parentNode !== host) host.appendChild(ink);
-        ink.style.left = active.offsetLeft + 'px';
-        ink.style.width = active.offsetWidth + 'px';
+        // 以文字本体（span）为基准，用 rect 差值取亚像素精度，保证左右留白相等
+        var label = active.querySelector('span') || active;
+        var hr = host.getBoundingClientRect();
+        var lr = label.getBoundingClientRect();
+        if (hr.width > 0 && lr.width > 0) {
+          var hcs = w.getComputedStyle(host);
+          var offL = (parseFloat(hcs.paddingLeft) || 0) + (parseFloat(hcs.borderLeftWidth) || 0);
+          ink.style.left = (lr.left - hr.left - offL) + 'px';
+          ink.style.width = lr.width + 'px';
+        } else {
+          ink.style.left = (active.offsetLeft + label.offsetLeft) + 'px';
+          ink.style.width = (label.offsetWidth || active.offsetWidth) + 'px';
+        }
       }
     }
 
