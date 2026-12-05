@@ -33,6 +33,9 @@
 
   function buildTabs() {
     if (d.getElementById('mtabBar')) return;
+    /* 抖音式改版：页面若已接入 tabs.js（window.CealinTabs），底部五栏由它统一负责，
+       这里不再重复注入，避免出现两条底栏 */
+    if (w.CealinTabs || d.getElementById('cealinTabBar')) return;
     var cur = currentFile();
     var bar = d.createElement('nav');
     bar.id = 'mtabBar';

@@ -12,10 +12,8 @@
 
   var DEFAULT_ITEMS = [
     ['index.html', 'nav.home', '首页'],
-    ['chat.html', 'nav.chat', '聊天室'],
     ['friends.html', 'nav.friends', '朋友'],
-    ['articles.html', 'nav.articles', '文章'],
-    ['video.html', 'nav.video', '视频'],
+    ['chat.html', 'nav.chat', '消息'],
     ['mine.html', 'nav.mine', '我的'],
     ['settings.html', 'nav.settings', '设置'],
     ['project.html', 'nav.project', '项目'],
@@ -23,6 +21,9 @@
     ['notice-admin.html', 'nav.notice', '公告'],
     ['download.html', 'nav.download', '下载']
   ];
+
+  /* 抖音式改版：文章 / 视频已并入首页混流，旧页面文件保留以兼容旧链接，但导航不再单列 */
+  var HIDDEN_HREFS = { 'articles.html': 1, 'video.html': 1 };
 
   var ICONS = {
     'index.html': 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -87,7 +88,14 @@
     if (!hasSettings) {
       out.push({ href: 'settings.html', key: 'nav.settings', text: '设置' });
     }
-    return { items: out, topbar: topbar };
+    /* 抖音式改版：过滤掉文章 / 视频独立入口（页面文件保留，仅导航不再列出） */
+    var kept = [];
+    for (var m = 0; m < out.length; m++) {
+      var file = String(out[m].href || '').split('?')[0].split('#')[0];
+      if (HIDDEN_HREFS[file]) continue;
+      kept.push(out[m]);
+    }
+    return { items: kept, topbar: topbar };
   }
 
   function build(meta) {

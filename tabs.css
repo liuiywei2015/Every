@@ -1,0 +1,162 @@
+/* ============================================================
+   tabs.css —— 抖音式底部 Tab 导航（第一阶段骨架）
+   ------------------------------------------------------------
+   由 tabs.js 自动注入到页面，页面无需手动引用本文件。
+   设计约束：
+   1) 固定底部 + 安全区适配，图标在上、文字在下；
+   2) 中间「发布」为隆起圆形按钮（抖音式视觉重心）；
+   3) 全程复用 theme.css 的主题变量，明暗两套主题自动跟随；
+   4) 仅在 body.ctb-on 时生效，body.ctb-hide 可临时隐藏。
+   ============================================================ */
+
+.ctb {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  height: calc(56px + env(safe-area-inset-bottom, 0px));
+  padding: 0 6px env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+  background: rgba(var(--panel-rgb, 18, 20, 18), 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border-top: 1px solid rgba(var(--line-rgb, 200, 169, 110), 0.16);
+  box-shadow: 0 -8px 28px rgba(var(--shadow-rgb, 0, 0, 0), 0.28);
+  font-family: inherit;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.ctb-hide .ctb {
+  transform: translateY(110%);
+  pointer-events: none;
+}
+
+.ctb-item {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted, #8b8f86);
+  text-decoration: none;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ctb-item svg {
+  width: 23px;
+  height: 23px;
+  display: block;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke-width 0.2s ease;
+}
+
+.ctb-item span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctb-item.is-on {
+  color: var(--fg, #f6f1e7);
+  font-weight: 700;
+}
+
+.ctb-item.is-on svg {
+  stroke-width: 2.1;
+}
+
+.ctb-item:active {
+  transform: scale(0.94);
+}
+
+/* ---------- 中间「发布」按钮 ---------- */
+.ctb-pub {
+  flex: 0 0 62px;
+  position: relative;
+  justify-content: flex-end;
+  padding-bottom: 7px;
+  color: var(--fg, #f6f1e7);
+}
+
+.ctb-pub .ctb-pub-btn {
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ff5b6e, #ff2d55 55%, #e01f4a);
+  box-shadow: 0 8px 20px rgba(255, 45, 85, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.ctb-pub .ctb-pub-btn svg {
+  width: 24px;
+  height: 24px;
+  stroke: #fff;
+  stroke-width: 2.4;
+}
+
+.ctb-pub:hover .ctb-pub-btn {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(255, 45, 85, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.ctb-pub:active .ctb-pub-btn {
+  transform: scale(0.94);
+}
+
+.ctb-pub span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #8b8f86);
+  font-weight: 500;
+}
+
+/* ---------- 页面底部留白：避免内容被 Tab 压住 ---------- */
+body.ctb-on {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 全屏竖滑流自身管理底部遮挡，不需要额外留白，仅把信息条上移 */
+body.ctb-on.feed-mode.home-feed,
+body.ctb-on.home-article {
+  padding-bottom: 0;
+}
+
+body.ctb-on.feed-mode.home-feed .feed-bottom,
+body.ctb-on.home-article .ha-host {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- 小屏微调 ---------- */
+@media (max-width: 380px) {
+  .ctb-item { font-size: 10px; }
+  .ctb-item svg { width: 21px; height: 21px; }
+  .ctb-pub { flex-basis: 56px; }
+  .ctb-pub .ctb-pub-btn { width: 42px; height: 42px; margin-left: -21px; border-radius: 13px; }
+}

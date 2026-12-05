@@ -274,7 +274,14 @@
       return out;
     }
     var v = item.video;
-    if (!v || !v.url) return null;
+    if (!v || !v.url) {
+      /* 纯图文条目：列表已带封面时直接出图，省掉一次 detail 往返 */
+      var cov = (item.cover && item.cover.url) ? item.cover.url : '';
+      if (!cov) return null;
+      out.cover = cov;
+      out.images.push({ url: cov, name: (item.cover && item.cover.name) || item.title || '' });
+      return out;
+    }
     out.video = { url: v.url, name: v.name || '', type: String(v.type || 'video/mp4') };
     if (item.cover && item.cover.url) {
       out.cover = item.cover.url;
@@ -372,7 +379,10 @@
         self.action(btn.getAttribute('data-act'), slide, btn, ev);
         return;
       }
-      if (slide) self.togglePlay(slide);
+      if (!slide) return;
+      /* 图文条目没有播放概念：单击直接进详情，和抖音图文一致；视频/音乐保持暂停切换 */
+      if (slide.getAttribute('data-kind') === 'article') { self.open(self.itemOf(slide)); return; }
+      self.togglePlay(slide);
     });
 
     /* 双击点赞 */
