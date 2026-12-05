@@ -665,3 +665,82 @@ html.light .page-sub {
 .topbar .logo .logo-mark { width: 26px; height: 26px; border-radius: 7px; display: block; flex: none; }
 .sn-head .sn-brand { display: inline-flex; align-items: center; gap: 10px; }
 .sn-head .sn-brand .sn-brand-mark { width: 24px; height: 24px; border-radius: 7px; display: block; flex: none; }
+
+
+/* ========== 13. 浅色模式可读性兜底：首页文章信息流 ==========
+ * 背景：index.html 首页「文章」信息流（.ha-*）的配色写死在 <style> 里，是深底白字方案；
+ *       ui.css 的全局重置层把 body 背景换成了浅色纸底（--page-bg），但卡片文字没跟着换，
+ *       于是出现「浅底浅字、正文摘要几乎看不清」。
+ * 处理：仅在浅色模式（html.light）下把文字/卡片改成主题变量，深色模式保持原样。
+ * 对比度：标题/昵称 --fg(#23261f) 对 --panel-bg(#faf8f1) ≈ 12.8:1；
+ *        正文摘要 --fg-soft(#33362d) ≈ 11.4:1；次级 --muted(#5b6156) ≈ 5.4:1，均达 WCAG AA。
+ */
+html.light body.home-article { background: var(--page-bg); color: var(--fg); }
+
+html.light body.home-article .topbar {
+  background: linear-gradient(180deg, rgba(250, 248, 241, 0.97) 0%, rgba(250, 248, 241, 0.86) 72%, rgba(250, 248, 241, 0) 100%);
+  box-shadow: 0 1px 0 rgba(92, 80, 54, 0.08);
+}
+html.light body.home-article .topbar .logo,
+html.light body.home-article .topbar .logo span,
+html.light body.home-article .topbar .nav-toggle { color: var(--fg); }
+
+html.light .sitenav-btn {
+  border-color: var(--ui-border);
+  background: var(--ui-subtle);
+  color: var(--fg);
+}
+html.light .sitenav-btn:hover { background: var(--ui-hover); }
+
+html.light .sitenav {
+  background: var(--panel-bg);
+  border-left-color: var(--panel-border);
+  color: var(--fg);
+}
+html.light .sitenav-body a {
+  background: var(--ui-subtle);
+  border-color: var(--ui-border);
+  color: var(--fg);
+}
+html.light .sitenav-body a:hover { background: var(--ui-hover); border-color: var(--ui-border); }
+html.light .sitenav-close {
+  border-color: var(--ui-border);
+  background: var(--ui-subtle);
+  color: var(--fg);
+}
+
+html.light .home-tab { color: var(--muted); text-shadow: none; }
+html.light .home-tab:hover { color: var(--fg); }
+html.light .home-tab.is-on { color: var(--fg); }
+html.light .home-tab-ink { background: var(--fg); box-shadow: none; }
+
+html.light .ha-card {
+  background: var(--panel-bg);
+  border-color: var(--panel-border);
+  box-shadow: 0 1px 2px rgba(92, 80, 54, 0.06);
+}
+html.light .ha-card:hover {
+  background: var(--panel-bg);
+  border-color: var(--ui-border);
+  box-shadow: 0 2px 10px rgba(92, 80, 54, 0.12);
+}
+html.light .ha-name { color: var(--fg); }
+html.light .ha-time { color: var(--muted); }
+html.light .ha-title { color: var(--fg); }
+html.light .ha-text { color: var(--fg-soft); }
+html.light .ha-expand { color: var(--gold); }
+html.light .ha-badge {
+  color: #6b5316;
+  border-color: rgba(143, 114, 48, 0.42);
+  background: rgba(143, 114, 48, 0.12);
+}
+html.light .ha-acts { border-top-color: var(--panel-border); }
+html.light .ha-act { color: var(--muted); }
+html.light .ha-act:hover { background: var(--ui-hover); color: var(--fg); }
+html.light .ha-act.is-on { color: var(--err); }
+html.light .ha-act.is-on svg { fill: var(--err); stroke: var(--err); }
+html.light .ha-views,
+html.light .ha-state,
+html.light .ha-more { color: var(--muted); }
+html.light .ha-img { background: var(--ui-subtle); }
+html.light .ha-img-more { color: var(--fg); }
