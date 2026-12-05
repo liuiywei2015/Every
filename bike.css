@@ -11,7 +11,9 @@
   --bike-glass: rgba(20, 17, 15, 0.58);
 }
 
-html.light, html { color-scheme: dark; }
+/* 原生控件配色跟随主题：深色默认，浅色模式切回 light（原写法把明亮模式也锁成 dark） */
+html { color-scheme: dark; }
+html.light { color-scheme: light; }
 
 * { box-sizing: border-box; }
 

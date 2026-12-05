@@ -8,35 +8,40 @@
 
 /* ========== 1. 设计变量 ========== */
 :root {
-  --fg: #1f2328;
-  --fg-rgb: 31, 35, 40;
-  --muted: #656d76;
-  --gold: #2f6feb;
-  --gold-light: #2f6feb;
+  /* 明亮模式（系统浅色 / 手动选择浅色）：暖白纸色，不用纯 #fff，降低刺眼感
+   * 对比度：正文 #23261f / 纸底 #efece3 ≈ 12:1，次要文字 #5b6156 ≈ 5.8:1，均满足 WCAG AA */
+  --fg: #23261f;
+  --fg-rgb: 35, 38, 31;
+  --muted: #5b6156;
+  --gold: #2a63d6;
+  --gold-light: #2a63d6;
   --ok: #1a7f37;
-  --err: #cf222e;
-  --danger: #cf222e;
+  --err: #b8382f;
+  --danger: #b8382f;
 
-  --page-bg: #f6f7f9;
-  --panel-rgb: 255, 255, 255;
-  --panel-bg: #ffffff;
-  --panel-border: #d8dee4;
-  --input-bg: #ffffff;
+  --page-bg: #efece3;
+  --panel-rgb: 250, 248, 241;
+  --panel-bg: #faf8f1;
+  --panel-border: #ded7c6;
+  --input-bg: #fbfaf4;
 
-  --line-rgb: 31, 35, 40;
+  --line-rgb: 35, 38, 31;
   --hl-rgb: 255, 255, 255;
-  --veil-rgb: 255, 255, 255;
-  --shadow-rgb: 31, 35, 40;
+  --veil-rgb: 253, 250, 243;
+  --shadow-rgb: 92, 80, 54;
 
   --ui-radius: 6px;
-  --ui-border: #d8dee4;
-  --ui-hover: #f3f4f6;
-  --ui-active: #eef1f4;
-  --ui-accent: #2f6feb;
-  --ui-surface: #ffffff;
-  --ui-subtle: #f6f8fa;
-  --ui-text: #1f2328;
-  --ui-text-dim: #656d76;
+  --ui-border: #ded7c6;
+  --ui-hover: #f2eee2;
+  --ui-active: #e9e3d2;
+  --ui-accent: #2a63d6;
+  --ui-surface: #faf8f1;
+  --ui-subtle: #f4f0e6;
+  --ui-text: #23261f;
+  --ui-text-dim: #5b6156;
+  --ui-shadow: 0 1px 2px rgba(92, 80, 54, 0.07);
+  /* 正文次级前景色（页面内多处引用，此前未定义会退化继承） */
+  --fg-soft: #33362d;
 }
 
 /* 暗色（页面未加 .light 时的默认） */
@@ -55,16 +60,22 @@ html:not(.light) {
   --ui-subtle: #12151a;
   --ui-text: #e6edf3;
   --ui-text-dim: #9198a1;
+  --fg-soft: #c9d1d9;
   --page-bg: #0d1117;
+  --hl-rgb: 255, 255, 255;
+  --veil-rgb: 6, 8, 7;
+  --shadow-rgb: 0, 0, 0;
+  --ui-shadow: none;
   --art-filter: none;
   --grain-opacity: 0;
   --scroll-thumb: rgba(230, 237, 243, 0.2);
 }
 
+/* 明亮模式只关闭装饰层，配色由上面的 :root 纸色变量统一提供 */
 html.light {
-  --page-bg: #f6f7f9;
   --art-filter: none;
   --grain-opacity: 0;
+  --scroll-thumb: rgba(92, 80, 54, 0.26);
 }
 
 /* ========== 2. 去除装饰层 ========== */
@@ -336,7 +347,7 @@ body.nav-open {
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   border-radius: var(--ui-radius) !important;
-  box-shadow: none !important;
+  box-shadow: var(--ui-shadow) !important;
 }
 
 /* ========== 7. 按钮 ========== */
@@ -483,10 +494,13 @@ body {
 
 /* 登录遮罩：去掉毛玻璃与弹出动画，改一层薄纱 + 平面卡片 */
 .login-gate {
-  background: rgba(0, 0, 0, 0.45) !important;
+  background: rgba(38, 33, 22, 0.34) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   animation: none !important;
+}
+html:not(.light) .login-gate {
+  background: rgba(0, 0, 0, 0.45) !important;
 }
 
 .login-gate-card {
@@ -494,7 +508,7 @@ body {
   padding: 24px 20px !important;
   gap: 10px !important;
   border-radius: 8px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16) !important;
+  box-shadow: 0 10px 28px rgba(var(--shadow-rgb), 0.14) !important;
   animation: none !important;
 }
 
@@ -557,11 +571,11 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
   background: var(--ui-border);
 }
 
-/* ========== 10. 文字与边框对比度兜底 ========== */
+/* ========== 10. 文字与边框对比度兜底（明亮模式统一走纸色变量） ========== */
 html.light {
-  --ui-text-dim: #57606a;
-  --ui-border: #d0d7de;
-  --muted: #57606a;
+  --ui-text-dim: #5b6156;
+  --ui-border: #ded7c6;
+  --muted: #5b6156;
 }
 
 .hint, .login-tip, .mine-guide, .tip, .note, .lc-author, small {
@@ -569,18 +583,9 @@ html.light {
   opacity: 1 !important;
 }
 
-html.light .card,
-html.light .latest-card,
-html.light .login-gate-card,
-html.light .panel,
-html.light .box {
-  border-color: #d0d7de !important;
-  background: #ffffff !important;
-}
-
 html.light .latest-title,
 html.light .page-sub {
-  color: #57606a !important;
+  color: #5b6156 !important;
 }
 
 /* ========== 11. 首页快捷入口 ========== */

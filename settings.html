@@ -366,6 +366,10 @@
         <span class="switch on" id="swDark" onclick="toggleDark()"></span>
       </div>
       <div class="panel-row">
+        <span data-i18n="settings.followSystem">跟随系统外观</span>
+        <span class="switch" id="swFollow" onclick="toggleFollow()"></span>
+      </div>
+      <div class="panel-row">
         <span data-i18n="settings.notify">通知提醒</span>
         <span class="switch on" id="swNotify" onclick="toggleNotify()"></span>
       </div>
@@ -442,20 +446,38 @@
         if (el) el.classList.toggle('on', !!on);
       }
 
-      /* 主题状态由 theme.js 统一管理（localStorage 键 cealin_theme，全站共享） */
+      /* 主题状态由 theme.js 统一管理（localStorage 键 cealin_theme，全站共享）
+       * 优先级：手动选择（light/dark） > 系统外观 > 默认深色 */
       function themeIsDark() {
         return window.cealinTheme ? window.cealinTheme.get() !== 'light' : true;
       }
 
+      function themeFollowsSystem() {
+        return window.cealinTheme ? window.cealinTheme.preference() === 'system' : true;
+      }
+
       function apply() {
         setSwitch('swDark', themeIsDark());
+        setSwitch('swFollow', themeFollowsSystem());
         setSwitch('swNotify', s.notify);
         setSwitch('swAuto', s.autoplay);
       }
 
       window.toggleDark = function () {
-        // 切换即写入存储并给 <html> 加/去 .light，所有页面（含本页）立即生效
-        if (window.cealinTheme) { window.cealinTheme.toggle(); }
+        // 手动选择：写入存储，所有页面（含本页）立即生效，并优先于系统外观
+        if (window.cealinTheme) { window.cealinTheme.set(themeIsDark() ? 'light' : 'dark'); }
+        apply();
+      };
+
+      window.toggleFollow = function () {
+        if (!window.cealinTheme) return;
+        if (themeFollowsSystem()) {
+          // 关闭跟随：把当前实际模式固定为手动选择
+          window.cealinTheme.set(themeIsDark() ? 'dark' : 'light');
+        } else {
+          // 开启跟随：清除手动选择，交回系统外观
+          window.cealinTheme.clear();
+        }
         apply();
       };
       window.toggleNotify = function () {

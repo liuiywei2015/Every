@@ -479,6 +479,7 @@
     /* ---------- 设置页 ---------- */
     'settings.title': { zh: '设置', en: 'Settings', ja: '設定', ko: '설정', es: 'Ajustes' },
     'settings.dark': { zh: '深色模式', en: 'Dark mode', ja: 'ダークモード', ko: '다크 모드', es: 'Modo oscuro' },
+    'settings.followSystem': { zh: '跟随系统外观', en: 'Follow system', ja: 'システムに従う', ko: '시스템 설정 따르기', es: 'Seguir el sistema' },
     'settings.notify': { zh: '通知提醒', en: 'Notifications', ja: '通知', ko: '알림', es: 'Notificaciones' },
     'settings.autoplay': { zh: '自动播放', en: 'Autoplay', ja: '自動再生', ko: '자동 재생', es: 'Reproducción automática' },
     'settings.feedback': { zh: '意见反馈', en: 'Feedback', ja: 'ご意見', ko: '의견', es: 'Sugerencias' },

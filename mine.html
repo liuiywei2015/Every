@@ -1296,9 +1296,9 @@
     (function bindProfileEntry() {
       var uid = '';
       try { uid = window.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { uid = ''; }
-      var a1 = d.getElementById('entryProfile');
-      var a2 = d.getElementById('entryBio');
-      var bio = d.getElementById('myBioText');
+      var a1 = document.getElementById('entryProfile');
+      var a2 = document.getElementById('entryBio');
+      var bio = document.getElementById('myBioText');
       if (uid) {
         if (a1) a1.href = 'profile.html?id=' + encodeURIComponent(uid);
         if (a2) a2.href = 'profile.html?id=' + encodeURIComponent(uid) + '&edit=1';
