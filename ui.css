@@ -744,3 +744,60 @@ html.light .ha-state,
 html.light .ha-more { color: var(--muted); }
 html.light .ha-img { background: var(--ui-subtle); }
 html.light .ha-img-more { color: var(--fg); }
+
+
+/* ==========================================================================
+ * 14. 浅色模式全站反白兜底（原则：白底黑字、黑底白字）
+ * 背景：站点在线页面的内联样式多为「深底浅字」方案，浅色模式下页面底色
+ *       换成纸色后，这些固定浅色文字会变成浅底浅字、几乎不可读。
+ *       此处按「深色背景保留白字、浅色/透明背景一律转深字」逐项收敛。
+ * 生效范围：仅 html.light，深色模式完全不受影响。
+ * ========================================================================== */
+
+/* 首页顶栏抽屉：最新文章 / 游客入口 */
+html.light body.feed-mode.home-feed .sitenav-latest .latest-card { color: var(--fg); }
+html.light body.feed-mode.home-feed .sitenav-latest .latest-title { color: var(--fg); }
+html.light body.feed-mode.home-feed .sitenav-latest .guest-entry { color: var(--muted); }
+
+/* 个人主页：徽章与封面占位（白字位于半透明亮色渐变上，必须转深） */
+html.light .pf-crown {
+  color: #7a5c1f;
+  border-color: rgba(143, 114, 48, 0.52);
+}
+html.light .pf-cover-ph {
+  color: #2a2d24;
+  background: linear-gradient(150deg, rgba(232, 192, 122, 0.52), rgba(120, 168, 255, 0.38));
+}
+
+/* 上传页：状态文案、徽章、令牌框 */
+html.light .up-msg.ok { color: #1f7a44; }
+html.light .up-msg.err { color: #b0453a; }
+html.light .up-badge.queued { color: #4a5563; border-color: rgba(90, 102, 120, 0.45); }
+html.light .up-badge.claimed,
+html.light .up-badge.uploading { color: #1f5fa8; border-color: rgba(31, 95, 168, 0.45); }
+html.light .up-badge.ready { color: #8a5b12; border-color: rgba(138, 91, 18, 0.45); }
+html.light .up-badge.done { color: #1f7a44; border-color: rgba(31, 122, 68, 0.45); }
+html.light .up-badge.failed { color: #b0453a; border-color: rgba(176, 69, 58, 0.45); }
+html.light .up-task-meta a { color: #1f5fa8; }
+html.light .up-token-out {
+  background: rgba(92, 80, 54, 0.06);
+  border-color: rgba(92, 80, 54, 0.22);
+  color: var(--fg);
+}
+
+/* 写作页：审核提示 */
+html.light .my-item .ai-note.ok { color: #2f7a4d; }
+html.light .my-item .ai-note.rej { color: #b0453a; }
+
+/* 文章详情：B 站提示文字 */
+html.light .art-bili-tip { color: var(--muted); }
+
+/* 管理台：状态与徽章 */
+html.light .acc-state.on { color: #1f7a44; }
+html.light .art-badge.pending { color: #7a5a14; }
+
+/* 深色背景元素保持白字（黑底白字），此处仅登记，防止被上面的兜底误伤 */
+html.light .pf-player-bar,
+html.light .pf-player-close,
+html.light .img-cell .cell-del,
+html.light .unread { color: #ffffff; }

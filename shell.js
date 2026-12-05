@@ -55,13 +55,37 @@
     buildTabs();
   }
 
-  /* PWA 注册：仅 https 与 localhost 生效，失败静默 */
+  /* PWA 注册：仅 https 与 localhost 生效，失败静默
+   * 主题与样式改动需要立即生效，因此：
+   *   1) 每次页面加载主动 update() 检查新版本
+   *   2) 控制器更换（新 SW 接管）时自动刷新一次，避免旧 CSS 继续驻留
+   */
+  var SW_RELOAD_KEY = 'cealin-sw-reloaded';
   function registerSW() {
     try {
       if (!('serviceWorker' in w.navigator)) return;
       var p = w.location.protocol;
       if (p !== 'https:' && w.location.hostname !== 'localhost' && w.location.hostname !== '127.0.0.1') return;
-      w.navigator.serviceWorker.register('sw.js').then(function () { /* 成功静默 */ })['catch'](function () { /* 失败静默 */ });
+
+      var hadController = !!w.navigator.serviceWorker.controller;
+      w.navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) return;                 /* 首次安装不刷新 */
+        try {
+          if (w.sessionStorage.getItem(SW_RELOAD_KEY) === '1') return;  /* 防止循环刷新 */
+          w.sessionStorage.setItem(SW_RELOAD_KEY, '1');
+        } catch (e) { return; }
+        w.location.reload();
+      });
+
+      w.navigator.serviceWorker.register('sw.js').then(function (reg) {
+        try { reg.update(); } catch (e) {}
+        if (reg.waiting) { try { reg.waiting.postMessage('skip-waiting'); } catch (e) {} }
+      })['catch'](function () { /* 失败静默 */ });
+      try {
+        w.addEventListener('load', function () {
+          if (w.sessionStorage) w.sessionStorage.removeItem(SW_RELOAD_KEY);
+        });
+      } catch (e) {}
     } catch (e) { /* 忽略 */ }
   }
 
