@@ -728,7 +728,7 @@ html.light .ha-name { color: var(--fg); }
 html.light .ha-time { color: var(--muted); }
 html.light .ha-title { color: var(--fg); }
 html.light .ha-text { color: var(--fg-soft); }
-html.light .ha-expand { color: var(--gold); }
+html.light .ha-expand { color: #7a5f1f; }
 html.light .ha-badge {
   color: #6b5316;
   border-color: rgba(143, 114, 48, 0.42);
