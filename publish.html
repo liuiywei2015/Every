@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<!-- 运行环境识别（客户端 / 浏览器），必须最先执行 -->
+<script src="client-detect.js?v=20261205b"></script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+
+<!-- 登录守卫（未登录立即跳转登录页，页面保持隐藏） -->
+<script src="guard.js?v=20261205b"></script>
+<script src="theme.js?v=20261205b"></script>
+<link rel="stylesheet" href="theme.css?v=20261205b">
+<title>发布 - Cealin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    background: #0b0b0d;
+    color: #f4f4f5;
+    font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button { font-family: inherit; color: inherit; background: none; border: 0; font-size: 14px; }
+
+  /* ============ 顶部条 ============ */
+  .pb-top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+    height: 56px; padding: 0 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(180deg, rgba(0,0,0,.62), rgba(0,0,0,0));
+    pointer-events: none;
+  }
+  .pb-top > * { pointer-events: auto; }
+  .pb-close {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.12); backdrop-filter: blur(8px);
+  }
+  .pb-close svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+
+  .pb-dots { display: flex; align-items: center; gap: 6px; }
+  .pb-dots i {
+    width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.3);
+    transition: width .22s ease, background .22s ease;
+  }
+  .pb-dots i.on { width: 18px; border-radius: 4px; background: #fff; }
+
+  .pb-next {
+    padding: 7px 15px; border-radius: 999px;
+    background: #fe2c55; color: #fff; font-weight: 600; font-size: 13px;
+    letter-spacing: .02em;
+  }
+  .pb-next[disabled] { background: rgba(255,255,255,.16); color: rgba(255,255,255,.45); }
+
+  /* ============ 舞台 ============ */
+  .pb-stage { position: fixed; inset: 0; z-index: 1; background: #000; overflow: hidden; }
+
+  #camPreview, #mediaPreview {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; background: #000;
+  }
+  #mediaPreview { object-fit: contain; }
+
+  .pb-idle {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 0 32px; text-align: center;
+    background: radial-gradient(120% 80% at 50% 30%, #1e1e24 0%, #0b0b0d 70%);
+  }
+  .pb-idle .ico {
+    width: 62px; height: 62px; border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.08);
+  }
+  .pb-idle .ico svg { width: 28px; height: 28px; stroke: rgba(255,255,255,.8); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .pb-idle h2 { font-size: 16px; font-weight: 600; letter-spacing: .01em; }
+  .pb-idle p { font-size: 12.5px; line-height: 1.7; color: rgba(255,255,255,.5); }
+
+  /* 录制状态条 */
+  .pb-recbar {
+    position: fixed; top: 66px; left: 50%; transform: translateX(-50%); z-index: 30;
+    display: none; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(10px);
+    font-size: 12px; letter-spacing: .04em; color: #fff;
+  }
+  .pb-recbar.on { display: flex; }
+  .pb-recbar .dot { width: 8px; height: 8px; border-radius: 50%; background: #fe2c55; animation: pbBlink 1.1s infinite; }
+  @keyframes pbBlink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+  /* ============ 底部工具栏 ============ */
+  .pb-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, rgba(0,0,0,.86) 12%, rgba(0,0,0,.42) 62%, rgba(0,0,0,0));
+    display: flex; align-items: flex-end; justify-content: space-around; gap: 4px;
+  }
+  .pb-bar[hidden] { display: none; }
+
+  .pb-act {
+    flex: 1; max-width: 78px;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    font-size: 11.5px; color: rgba(255,255,255,.82); letter-spacing: .02em;
+  }
+  .pb-act .round {
+    width: 46px; height: 46px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.13); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  .pb-act .round svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .pb-act:active .round { transform: scale(.94); }
+
+  /* 快门 */
+  .pb-shutter {
+    flex: 0 0 78px;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    font-size: 11.5px; color: rgba(255,255,255,.82);
+  }
+  .pb-shutter .ring {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.85);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .16s ease;
+  }
+  .pb-shutter .ring::after {
+    content: ''; width: 48px; height: 48px; border-radius: 50%; background: #fe2c55;
+    transition: all .18s ease;
+  }
+  .pb-shutter.rec .ring::after { width: 24px; height: 24px; border-radius: 6px; background: #fe2c55; }
+  .pb-shutter:active .ring { transform: scale(.95); }
+
+  /* ============ 编辑步骤 ============ */
+  .pb-editor {
+    position: fixed; inset: 0; z-index: 20;
+    display: none; flex-direction: column;
+    background: #101014;
+  }
+  .pb-editor.on { display: flex; }
+
+  .pb-editor .ed-scroll {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 62px 16px 130px;
+  }
+
+  .ed-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+  .ed-thumb {
+    flex: 0 0 74px; width: 74px; height: 74px; border-radius: 12px; overflow: hidden;
+    background: #1c1c22; position: relative;
+  }
+  .ed-thumb img, .ed-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ed-thumb .badge {
+    position: absolute; left: 4px; bottom: 4px;
+    padding: 1px 5px; border-radius: 5px; font-size: 9.5px;
+    background: rgba(0,0,0,.6); color: #fff; letter-spacing: .02em;
+  }
+
+  .ed-input {
+    flex: 1; min-height: 74px; width: 100%;
+    background: none; border: 0; outline: none; resize: none;
+    color: #f4f4f5; font-size: 15px; line-height: 1.75;
+    font-family: inherit;
+  }
+  .ed-input::placeholder { color: rgba(255,255,255,.32); }
+
+  .ed-row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 0; border-top: 1px solid rgba(255,255,255,.07);
+  }
+  .ed-row .lbl { font-size: 12.5px; color: rgba(255,255,255,.45); flex: 0 0 auto; }
+
+  .ed-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ed-thumbs .ph { width: 56px; height: 56px; border-radius: 9px; overflow: hidden; position: relative; background: #1c1c22; }
+  .ed-thumbs .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ed-thumbs .ph .x {
+    position: absolute; top: 2px; right: 2px; width: 17px; height: 17px; border-radius: 50%;
+    background: rgba(0,0,0,.62); color: #fff; font-size: 11px; line-height: 17px; text-align: center;
+  }
+
+  .chips { display: flex; gap: 7px; flex-wrap: wrap; }
+  .chip {
+    padding: 6px 11px; border-radius: 999px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1);
+    font-size: 12.5px; color: rgba(255,255,255,.85); letter-spacing: .01em;
+  }
+  .chip.on { background: rgba(254,44,85,.18); border-color: rgba(254,44,85,.55); color: #ff6b8a; }
+  .chip .hash { color: rgba(255,255,255,.45); margin-right: 1px; }
+  .chip.on .hash { color: rgba(255,107,138,.7); }
+
+  .tag-wrap { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .tag-picked { display: flex; gap: 7px; flex-wrap: wrap; }
+  .tag-input-line { display: flex; gap: 8px; align-items: center; }
+  .tag-input {
+    flex: 1; padding: 8px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.17);
+    color: #f4f4f5; font-size: 13px; outline: none; font-family: inherit;
+  }
+  .tag-input:focus { border-color: rgba(254,44,85,.5); }
+  .tag-add {
+    padding: 8px 13px; border-radius: 999px; font-size: 12.5px;
+    background: rgba(255,255,255,.16); color: #fff;
+  }
+  .tag-tip { font-size: 11.5px; color: rgba(255,255,255,.48); letter-spacing: .02em; line-height: 1.5; margin: 2px 0 0; }
+  .tag-tip b { color: rgba(255,255,255,.6); font-weight: 600; }
+
+  .pb-publish {
+    position: fixed; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 36;
+    height: 48px; border-radius: 999px;
+    background: #fe2c55; color: #fff; font-size: 15px; font-weight: 600;
+    letter-spacing: .06em;
+    box-shadow: 0 10px 26px rgba(254,44,85,.28);
+  }
+  .pb-publish[disabled] { background: rgba(255,255,255,.14); color: rgba(255,255,255,.5); box-shadow: none; }
+
+  /* 悬浮的二次操作 */
+  .pb-mini {
+    position: fixed; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 34;
+    display: none; flex-direction: column; gap: 10px;
+  }
+  .pb-mini.on { display: flex; }
+  .pb-mini button {
+    padding: 9px 14px; border-radius: 999px; font-size: 12.5px;
+    background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.16);
+    backdrop-filter: blur(10px); color: #fff;
+  }
+
+  /* 提示 */
+  .pb-toast {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%) scale(.96);
+    z-index: 60; max-width: 78vw; padding: 12px 18px; border-radius: 12px;
+    background: rgba(20,20,24,.94); border: 1px solid rgba(255,255,255,.1);
+    font-size: 13px; line-height: 1.6; text-align: center; color: #fff;
+    opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+  }
+  .pb-toast.on { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+
+  /* 录制/上传遮罩进度 */
+  .pb-busy {
+    position: fixed; inset: 0; z-index: 55; display: none;
+    align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+    background: rgba(0,0,0,.62); backdrop-filter: blur(3px);
+  }
+  .pb-busy.on { display: flex; }
+  .pb-busy .spin {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,.18); border-top-color: #fe2c55;
+    animation: pbSpin .8s linear infinite;
+  }
+  @keyframes pbSpin { to { transform: rotate(360deg); } }
+  .pb-busy span { font-size: 12.5px; color: rgba(255,255,255,.78); letter-spacing: .04em; }
+
+  .pb-hidden { display: none !important; }
+
+  @media (min-width: 720px) {
+    .pb-editor .ed-scroll { max-width: 620px; margin: 0 auto; width: 100%; }
+    .pb-publish { left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 420px; right: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部 -->
+<div class="pb-top">
+  <button class="pb-close" id="btnClose" aria-label="关闭">
+    <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <div class="pb-dots" id="pbDots"><i class="on"></i><i></i></div>
+  <button class="pb-next" id="btnNext" disabled>下一步</button>
+</div>
+
+<!-- 舞台：拍摄 / 预览 -->
+<div class="pb-stage" id="pbStage">
+  <video id="camPreview" class="pb-hidden" autoplay playsinline muted></video>
+  <video id="mediaPreview" class="pb-hidden" playsinline controls></video>
+  <img id="imagePreview" class="pb-hidden" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;" alt="">
+
+  <div class="pb-idle" id="pbIdle">
+    <div class="ico">
+      <svg viewBox="0 0 24 24"><path d="M3.6 8.4h3.1L8.4 5.6h7.2l1.7 2.8h3.1v9.6H3.6z"/><circle cx="12" cy="12.9" r="3.3"/></svg>
+    </div>
+    <h2>开始创作</h2>
+    <p>拍一段视频、从相册选视频或图片，也可以直接写文字</p>
+  </div>
+</div>
+
+<div class="pb-recbar" id="recBar"><i class="dot"></i><span id="recText">00:00</span></div>
+
+<!-- 底部动作栏（第一步） -->
+<div class="pb-bar" id="pbBar">
+  <button class="pb-act" data-act="camera">
+    <span class="round"><svg viewBox="0 0 24 24"><path d="M3.6 8.4h3.1L8.4 5.6h7.2l1.7 2.8h3.1v9.6H3.6z"/><circle cx="12" cy="12.9" r="3.3"/></svg></span>
+    拍摄
+  </button>
+  <button class="pb-act" data-act="album">
+    <span class="round"><svg viewBox="0 0 24 24"><rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.6"/><circle cx="8.9" cy="9.6" r="1.6"/><path d="M4.4 17.4l4.6-4.3 3.4 3.2 3-2.6 4.2 3.9"/></svg></span>
+    相册
+  </button>
+  <button class="pb-shutter" id="btnShutter" hidden>
+    <span class="ring"></span>
+    <span id="shutterLabel">录制</span>
+  </button>
+  <button class="pb-act" data-act="text">
+    <span class="round"><svg viewBox="0 0 24 24"><path d="M5 6.4h14"/><path d="M5 11.2h14"/><path d="M5 16h9"/></svg></span>
+    文字
+  </button>
+  <button class="pb-act" data-act="article">
+    <span class="round"><svg viewBox="0 0 24 24"><path d="M6 3.8h8.6L19 8.2v12H6z"/><path d="M14.2 3.9V8.4H19"/><path d="M8.8 12.6h7.4"/><path d="M8.8 16h5.2"/></svg></span>
+    文章
+  </button>
+</div>
+
+<!-- 重拍 / 使用 -->
+<div class="pb-mini" id="pbMini">
+  <button id="btnRetake">重拍</button>
+  <button id="btnUse">用这段</button>
+</div>
+
+<!-- 第二步：编辑 -->
+<section class="pb-editor" id="pbEditor">
+  <div class="ed-scroll">
+    <div class="ed-head">
+      <div class="ed-thumb" id="edThumb" hidden></div>
+      <textarea class="ed-input" id="edText" rows="4" maxlength="20000" placeholder="写点什么，让更多人看到…"></textarea>
+    </div>
+
+    <div class="ed-row" id="edImagesRow" hidden>
+      <span class="lbl">图片</span>
+      <div class="ed-thumbs" id="edImages"></div>
+      <button id="btnAddImage" style="padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.16);font-size:12px;color:#fff;">+ 添加</button>
+    </div>
+
+    <div class="ed-row" style="align-items:flex-start;">
+      <span class="lbl" style="padding-top:6px;">主题</span>
+      <div class="tag-wrap">
+        <div class="tag-picked" id="tagPicked"></div>
+        <div class="tag-input-line">
+          <input class="tag-input" id="tagInput" type="text" maxlength="20" placeholder="搜索或输入主题，回车添加">
+          <button class="tag-add" id="btnTagAdd">添加</button>
+        </div>
+        <div class="tag-tip" id="tagTip">最多 <b>5</b> 个主题，搜同主题即可找到这条内容</div>
+        <div class="chips" id="tagSuggest"></div>
+      </div>
+    </div>
+
+    <div class="ed-row" style="align-items:flex-start;">
+      <span class="lbl" style="padding-top:6px;">圈给谁</span>
+      <div class="tag-wrap">
+        <div class="tags-picked tag-picked" id="mentionPicked"></div>
+        <div class="tag-input-line">
+          <input class="tag-input" id="mentionInput" type="text" maxlength="60" placeholder="输入好友邮箱或账号 ID">
+          <button class="tag-add" id="btnMentionAdd">@ 他</button>
+        </div>
+        <div class="tag-tip">被 @ 的好友会收到通知，并在正文中出现 @昵称</div>
+      </div>
+    </div>
+  </div>
+  <button class="pb-publish" id="btnPublish">发布</button>
+</section>
+
+<input id="fileInput" type="file" accept="video/*,image/*" style="display:none;" multiple>
+<input id="imageInput" type="file" accept="image/*" multiple style="display:none;">
+
+<div class="pb-busy" id="pbBusy"><div class="spin"></div><span id="busyText">处理中…</span></div>
+<div class="pb-toast" id="pbToast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ============ 基础常量 ============
+  var API = '/api/articles';
+  var FRIEND_API = '/api/friends';
+  var VIDEO_MAX_BYTES = 8 * 1024 * 1024;      // 与后端一致：单视频 8MB
+  var VIDEO_MAX_SEC = 50;                     // 码率受限下的安全时长
+  var IMG_MAX_COUNT = 6;
+  var IMG_MAX_BYTES = 300 * 1024;             // 与后端 IMG_MAX_BYTES 一致
+  var TAG_MAX_COUNT = 5;
+  var TAG_MAX_LEN = 20;
+  var TITLE_MAX = 120;
+  var TITLE_MIN_ARTICLE = 10;
+  var TITLE_MIN_VIDEO = 2;
+  var BODY_MIN = 10;
+
+  // ============ 状态 ============
+  var S = {
+    step: 1,
+    kind: '',              // video | article
+    mode: '',              // camera | album | text | article
+    media: null,           // { type:'video', blob, url, size, name, mime }
+    cover: null,          // 视频封面帧 { blob, name, url }
+    images: [],            // [{ blob,url,size,name,mime }]
+    tags: [],
+    mentions: [],          // [{ id, name }]
+    uploads: {},           // assetId 缓存
+    recording: false
+  };
+
+  var draft = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  var authorId = '';
+  try { authorId = String(sessionStorage.getItem('cealin_account_id') || ''); } catch (e) { authorId = ''; }
+
+  // ============ DOM ============
+  var $ = function (id) { return document.getElementById(id); };
+  var dots = $('pbDots');
+  var btnNext = $('btnNext');
+  var btnClose = $('btnClose');
+  var stage = $('pbStage');
+  var idle = $('pbIdle');
+  var camPreview = $('camPreview');
+  var mediaPreview = $('mediaPreview');
+  var imagePreview = $('imagePreview');
+  var pbBar = $('pbBar');
+  var shutter = $('btnShutter');
+  var shutterLabel = $('shutterLabel');
+  var recBar = $('recBar');
+  var recText = $('recText');
+  var pbMini = $('pbMini');
+  var editor = $('pbEditor');
+  var edText = $('edText');
+  var edThumb = $('edThumb');
+  var edImagesRow = $('edImagesRow');
+  var edImages = $('edImages');
+  var tagPicked = $('tagPicked');
+  var tagInput = $('tagInput');
+  var tagSuggest = $('tagSuggest');
+  var tagTip = $('tagTip');
+  var mentionPicked = $('mentionPicked');
+  var mentionInput = $('mentionInput');
+  var btnPublish = $('btnPublish');
+  var fileInput = $('fileInput');
+  var imageInput = $('imageInput');
+  var busy = $('pbBusy');
+  var busyText = $('busyText');
+  var toast = $('pbToast');
+
+  // ============ 小工具 ============
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var toastTimer = null;
+  function tip(msg) {
+    toast.textContent = msg || '';
+    toast.classList.toggle('on', !!msg);
+    if (toastTimer) clearTimeout(toastTimer);
+    if (msg) toastTimer = setTimeout(function () { toast.classList.remove('on'); }, 2200);
+  }
+
+  function setBusy(on, text) {
+    busyText.textContent = text || '处理中…';
+    busy.classList.toggle('on', !!on);
+  }
+
+  function mb(bytes) { return (bytes / 1024 / 1024).toFixed(1) + 'MB'; }
+
+  function toBase64(blob, cb, fail) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var s = String(reader.result || '');
+      var i = s.indexOf(',');
+      cb(i >= 0 ? s.slice(i + 1) : '');
+    };
+    reader.onerror = function () { if (fail) fail('读取文件失败'); };
+    reader.readAsDataURL(blob);
+  }
+
+  function postJSON(url, payload, done, fail) {
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().then(function (d) { return { status: r.status, data: d || {} }; });
+    }).then(function (res) {
+      if (!res.data.ok) { if (fail) fail(res.data.error || '请求失败', res.data); return; }
+      done(res.data, res.status);
+    }).catch(function () { if (fail) fail('网络异常，请稍后再试'); });
+  }
+
+  // ============ 步骤控制 ============
+  function setStep(n) {
+    S.step = n;
+    var items = dots.querySelectorAll('i');
+    for (var i = 0; i < items.length; i++) items[i].classList.toggle('on', i === n - 1);
+    if (n === 2) {
+      editor.classList.add('on');
+      pbBar.hidden = true;
+      pbMini.classList.remove('on');
+      btnNext.classList.add('pb-hidden');
+      renderEditor();
+      loadSuggestTags();
+    } else {
+      editor.classList.remove('on');
+      pbBar.hidden = false;
+      btnNext.classList.remove('pb-hidden');
+      refreshNext();
+    }
+  }
+
+  function hasMaterial() {
+    return !!(S.media || S.images.length || S.mode === 'text' || S.mode === 'article');
+  }
+
+  function refreshNext() {
+    btnNext.disabled = !(S.step === 1 && hasMaterial());
+  }
+
+  // ============ 舞台展示 ============
+  function hideStageMedia() {
+    camPreview.classList.add('pb-hidden');
+    mediaPreview.classList.add('pb-hidden');
+    imagePreview.classList.add('pb-hidden');
+    idle.classList.add('pb-hidden');
+  }
+
+  function stopCamera() {
+    if (!S.stream) return;
+    try {
+      var tracks = S.stream.getTracks();
+      for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+    } catch (e) { /* 忽略 */ }
+    S.stream = null;
+    camPreview.srcObject = null;
+  }
+
+  function showIdle() {
+    stopCamera();
+    hideStageMedia();
+    idle.classList.remove('pb-hidden');
+    pbMini.classList.remove('on');
+    shutter.hidden = true;
+    recBar.classList.remove('on');
+  }
+
+  function showVideoPreview(url) {
+    stopCamera();
+    hideStageMedia();
+    mediaPreview.src = url;
+    mediaPreview.classList.remove('pb-hidden');
+    try { mediaPreview.play(); } catch (e) { /* 忽略 */ }
+    pbMini.classList.add('on');
+    pbBar.hidden = true;
+    shutter.hidden = true;
+  }
+
+  function showImagePreview(url) {
+    stopCamera();
+    hideStageMedia();
+    imagePreview.src = url;
+    imagePreview.classList.remove('pb-hidden');
+    pbMini.classList.add('on');
+    pbBar.hidden = true;
+    shutter.hidden = true;
+  }
+
+  // 从编辑页返回第一步时恢复舞台预览
+  function restoreStage() {
+    pbMini.classList.remove('on');
+    pbBar.hidden = false;
+    shutter.hidden = true;
+    if (S.media && S.media.type === 'video') {
+      hideStageMedia();
+      mediaPreview.src = S.media.url;
+      mediaPreview.classList.remove('pb-hidden');
+      try { mediaPreview.pause(); } catch (e) { /* 忽略 */ }
+      return;
+    }
+    if (S.images.length) {
+      hideStageMedia();
+      imagePreview.src = S.images[0].url;
+      imagePreview.classList.remove('pb-hidden');
+      return;
+    }
+    showIdle();
+  }
+
+  // ============ 摄像头 ============
+  var facing = 'environment';
+
+  function openCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      tip('当前环境不支持直接拍摄，请改用相册上传');
+      return;
+    }
+    S.mode = 'camera';
+    setBusy(true, '正在请求摄像头权限…');
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: true
+    }).then(function (stream) {
+      setBusy(false);
+      S.stream = stream;
+      hideStageMedia();
+      camPreview.srcObject = stream;
+      camPreview.classList.remove('pb-hidden');
+      try { camPreview.play(); } catch (e) { /* 忽略 */ }
+      shutter.hidden = false;
+      shutter.classList.remove('rec');
+      shutterLabel.textContent = '录制';
+      pbMini.classList.remove('on');
+      refreshNext();
+    }).catch(function (err) {
+      setBusy(false);
+      var name = err && err.name ? err.name : '';
+      var msg = '无法打开摄像头';
+      if (name === 'NotAllowedError' || name === 'SecurityError') msg = '摄像头权限被拒绝，请在浏览器设置中允许后重试，或改用相册上传';
+      else if (name === 'NotFoundError' || name === 'OverconstrainedError') msg = '没有找到可用的摄像头，请改用相册上传';
+      else if (name === 'NotReadableError') msg = '摄像头被其它应用占用，请关闭后重试';
+      tip(msg);
+      showIdle();
+    });
+  }
+
+  // ============ 录制 ============
+  var rec = null;
+  var recChunks = [];
+  var recBytes = 0;
+  var recStart = 0;
+  var recTimer = null;
+
+  function pickMime() {
+    var list = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    if (!window.MediaRecorder) return '';
+    for (var i = 0; i < list.length; i++) {
+      try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) { /* 忽略 */ }
+    }
+    return '';
+  }
+
+  function startRec() {
+    if (!S.stream || !window.MediaRecorder) { tip('当前浏览器不支持在线录制，请改用相册上传'); return; }
+    var mime = pickMime();
+    var opts = { videoBitsPerSecond: 1200000, audioBitsPerSecond: 64000 };
+    if (mime) opts.mimeType = mime;
+    try { rec = new MediaRecorder(S.stream, opts); } catch (e) {
+      try { rec = new MediaRecorder(S.stream); } catch (e2) { tip('当前浏览器不支持在线录制，请改用相册上传'); return; }
+    }
+    recChunks = [];
+    recBytes = 0;
+    recStart = Date.now();
+    S.recording = true;
+    shutter.classList.add('rec');
+    shutterLabel.textContent = '停止';
+    recBar.classList.add('on');
+    tickRec();
+
+    rec.ondataavailable = function (e) {
+      if (e.data && e.data.size) {
+        recChunks.push(e.data);
+        recBytes += e.data.size;
+        if (recBytes >= VIDEO_MAX_BYTES * 0.96) {
+          tip('已达单条视频体积上限，自动停止录制');
+          stopRec();
+        }
+      }
+    };
+    rec.onstop = function () {
+      var type = (rec && rec.mimeType) || mime || 'video/webm';
+      var blob = new Blob(recChunks, { type: type });
+      recChunks = [];
+      S.recording = false;
+      rec = null;
+      stopCamera();
+      if (!blob.size) { tip('没有录到内容，请重试'); showIdle(); return; }
+      finishVideo(blob, type);
+    };
+    rec.start(250);
+  }
+
+  function tickRec() {
+    if (recTimer) clearInterval(recTimer);
+    recTimer = setInterval(function () {
+      var sec = Math.floor((Date.now() - recStart) / 1000);
+      var mm = ('0' + Math.floor(sec / 60)).slice(-2);
+      var ss = ('0' + (sec % 60)).slice(-2);
+      recText.textContent = mm + ':' + ss + ' · ' + mb(recBytes);
+      if (sec >= VIDEO_MAX_SEC) {
+        tip('已到 ' + VIDEO_MAX_SEC + ' 秒，自动停止');
+        stopRec();
+      }
+    }, 250);
+  }
+
+  function stopRec() {
+    if (recTimer) { clearInterval(recTimer); recTimer = null; }
+    recBar.classList.remove('on');
+    shutter.classList.remove('rec');
+    shutterLabel.textContent = '录制';
+    if (rec && rec.state !== 'inactive') {
+      try { rec.stop(); } catch (e) { /* 忽略 */ }
+    }
+  }
+
+  function finishVideo(blob, type) {
+    if (blob.size > VIDEO_MAX_BYTES) {
+      tip('视频超过 ' + mb(VIDEO_MAX_BYTES) + '，请重拍或裁短一些');
+      showIdle();
+      return;
+    }
+    if (S.media && S.media.url) { try { URL.revokeObjectURL(S.media.url); } catch (e) { /* 忽略 */ } }
+    var url = URL.createObjectURL(blob);
+    var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+    S.media = {
+      type: 'video',
+      blob: blob,
+      url: url,
+      size: blob.size,
+      mime: type.split(';')[0] || 'video/' + ext,
+      name: 'cealin-' + Date.now() + '.' + ext
+    };
+    S.kind = 'video';
+    S.images = [];
+    S.cover = null;
+    showVideoPreview(url);
+    refreshNext();
+    grabCover(url);
+  }
+
+  // 从视频里抽一帧作为封面（首页信息流用）
+  function grabCover(url) {
+    var done = false;
+    var finish = function (blob) {
+      if (done) return;
+      done = true;
+      if (!blob) return;
+      S.cover = { blob: blob, name: 'cover-' + Date.now() + '.jpg' };
+      try { S.cover.url = URL.createObjectURL(blob); } catch (e) { S.cover.url = ''; }
+      if (S.step === 2) renderEditor();
+    };
+    try {
+      var v = document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.preload = 'auto';
+      v.src = url;
+      v.addEventListener('loadeddata', function () {
+        try { v.currentTime = Math.min(0.15, (v.duration || 1) / 3); } catch (e) { finish(null); }
+      });
+      v.addEventListener('seeked', function () {
+        try {
+          var w = 720;
+          var h = Math.max(1, Math.round(w * (v.videoHeight || 9) / (v.videoWidth || 16)));
+          var c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(v, 0, 0, w, h);
+          c.toBlob(function (b) { finish(b); }, 'image/jpeg', 0.82);
+        } catch (e2) { finish(null); }
+      });
+      v.addEventListener('error', function () { finish(null); });
+      setTimeout(function () { finish(null); }, 4000);
+    } catch (e3) { finish(null); }
+  }
+
+  // ============ 相册 / 文件 ============
+  function openAlbum() {
+    S.mode = 'album';
+    fileInput.value = '';
+    fileInput.click();
+  }
+
+  function openImagePicker() {
+    imageInput.value = '';
+    imageInput.click();
+  }
+
+  function handleAlbumFiles(files) {
+    if (!files || !files.length) return;
+    var arr = Array.prototype.slice.call(files);
+    var videos = arr.filter(function (f) { return (f.type || '').indexOf('video/') === 0; });
+    var pics = arr.filter(function (f) { return (f.type || '').indexOf('image/') === 0; });
+
+    if (videos.length) {
+      var f = videos[0];
+      if (videos.length > 1) tip('每条内容仅支持 1 个视频，已取第一个');
+      if (f.size > VIDEO_MAX_BYTES) {
+        tip('视频 ' + mb(f.size) + '，超过 ' + mb(VIDEO_MAX_BYTES) + ' 上限，请选择更短的视频');
+        return;
+      }
+      if (f.size < 1024) { tip('视频文件为空或损坏'); return; }
+      S.media = {
+        type: 'video', blob: f, url: URL.createObjectURL(f), size: f.size,
+        mime: f.type || 'video/mp4', name: f.name || ('video-' + Date.now() + '.mp4')
+      };
+      S.kind = 'video';
+      S.images = [];
+      showVideoPreview(S.media.url);
+      refreshNext();
+      setTimeout(function () { setStep(2); }, 260);
+      return;
+    }
+
+    if (pics.length) addImages(pics);
+  }
+
+  function addImages(pics) {
+    S.kind = 'article';
+    if (S.media) { tip('已有视频，不能再加图片'); return; }
+    var budget = IMG_MAX_COUNT - S.images.length;
+    if (budget <= 0) { tip('图片最多 ' + IMG_MAX_COUNT + ' 张'); return; }
+    var list = pics.slice(0, budget);
+    if (pics.length > budget) tip('图片最多 ' + IMG_MAX_COUNT + ' 张，已取前 ' + budget + ' 张');
+    setBusy(true, '正在压缩图片…');
+    var idx = 0;
+    (function next() {
+      if (idx >= list.length) {
+        setBusy(false);
+        if (S.images.length) {
+          showImagePreview(S.images[0].url);
+          pbMini.classList.remove('on');
+          shutter.hidden = true;
+          refreshNext();
+          setTimeout(function () { setStep(2); }, 260);
+          return;
+        }
+        refreshNext();
+        return;
+      }
+      compressImage(list[idx++], function (out) {
+        S.images.push(out);
+        next();
+      }, function (msg) {
+        setBusy(false);
+        tip(msg || '图片处理失败');
+      });
+    })();
+  }
+
+  function compressImage(file, done, fail) {
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function () {
+      var maxSide = 1280;
+      var w = img.naturalWidth || img.width;
+      var h = img.naturalHeight || img.height;
+      var scale = Math.min(1, maxSide / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * scale));
+      var ch = Math.max(1, Math.round(h * scale));
+      var canvas = document.createElement('canvas');
+      canvas.width = cw; canvas.height = ch;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(img, 0, 0, cw, ch);
+      URL.revokeObjectURL(url);
+      var q = 0.82;
+      (function step() {
+        canvas.toBlob(function (blob) {
+          if (!blob) { if (fail) fail('图片处理失败'); return; }
+          if (blob.size > IMG_MAX_BYTES && q > 0.42) {
+            q -= 0.12;
+            step();
+            return;
+          }
+          if (blob.size > IMG_MAX_BYTES) {
+            var s2 = Math.sqrt(IMG_MAX_BYTES / blob.size) * 0.94;
+            canvas.width = Math.max(1, Math.round(cw * s2));
+            canvas.height = Math.max(1, Math.round(ch * s2));
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(function (b2) {
+              if (!b2) { if (fail) fail('图片处理失败'); return; }
+              push(b2);
+            }, 'image/jpeg', 0.72);
+            return;
+          }
+          push(blob);
+        }, 'image/jpeg', q);
+      })();
+
+      function push(blob) {
+        done({
+          blob: blob,
+          url: URL.createObjectURL(blob),
+          size: blob.size,
+          mime: 'image/jpeg',
+          name: (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg'
+        });
+      }
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); if (fail) fail('图片无法读取'); };
+    img.src = url;
+  }
+
+  // ============ 编辑页 ============
+  function renderEditor() {
+    // 缩略图 / 视频预览
+    edThumb.innerHTML = '';
+    if (S.media && S.media.type === 'video') {
+      edThumb.hidden = false;
+      var v = document.createElement('video');
+      v.src = S.media.url;
+      v.muted = true;
+      if (S.cover && S.cover.url) v.setAttribute('poster', S.cover.url); v.playsInline = true; v.autoplay = true; v.loop = true;
+      edThumb.appendChild(v);
+      var b = document.createElement('span');
+      b.className = 'badge';
+      b.textContent = '视频 ' + mb(S.media.size);
+      edThumb.appendChild(b);
+    } else if (S.images.length) {
+      edThumb.hidden = false;
+      var im = document.createElement('img');
+      im.src = S.images[0].url;
+      edThumb.appendChild(im);
+      var b2 = document.createElement('span');
+      b2.className = 'badge';
+      b2.textContent = S.images.length + ' 张';
+      edThumb.appendChild(b2);
+    } else {
+      edThumb.hidden = true;
+    }
+
+    // 图片列表
+    edImagesRow.hidden = !S.images.length;
+    edImages.innerHTML = '';
+    for (var i = 0; i < S.images.length; i++) {
+      (function (idx) {
+        var ph = document.createElement('div');
+        ph.className = 'ph';
+        var im2 = document.createElement('img');
+        im2.src = S.images[idx].url;
+        ph.appendChild(im2);
+        var x = document.createElement('i');
+        x.className = 'x';
+        x.textContent = '×';
+        x.onclick = function () {
+          S.images.splice(idx, 1);
+          renderEditor();
+          if (!S.images.length && !S.media) { setStep(1); showIdle(); }
+        };
+        ph.appendChild(x);
+        edImages.appendChild(ph);
+      })(i);
+    }
+
+    renderTags();
+    renderMentions();
+    var ph2 = S.media && S.media.type === 'video'
+      ? '给视频写个标题或描述…'
+      : (S.images.length ? '写点什么…' : '写点什么，让更多人看到…');
+    edText.placeholder = ph2;
+  }
+
+  function renderTags() {
+    tagPicked.innerHTML = '';
+    for (var i = 0; i < S.tags.length; i++) {
+      (function (idx) {
+        var b = document.createElement('button');
+        b.className = 'chip on';
+        b.innerHTML = '<span class="hash">#</span>' + esc(S.tags[idx]) + ' ×';
+        b.onclick = function () {
+          S.tags.splice(idx, 1);
+          renderTags();
+          renderSuggest();
+        };
+        tagPicked.appendChild(b);
+      })(i);
+    }
+    tagTip.innerHTML = '最多 <b>' + TAG_MAX_COUNT + '</b> 个主题 · 已选 ' + S.tags.length + ' 个';
+  }
+
+  function renderMentions() {
+    mentionPicked.innerHTML = '';
+    for (var i = 0; i < S.mentions.length; i++) {
+      (function (idx) {
+        var b = document.createElement('button');
+        b.className = 'chip';
+        b.textContent = '@' + S.mentions[idx].name + ' ×';
+        b.onclick = function () { S.mentions.splice(idx, 1); renderMentions(); };
+        mentionPicked.appendChild(b);
+      })(i);
+    }
+  }
+
+  // ============ 主题（话题） ============
+  var suggestPool = [];
+  var suggestLoaded = false;
+
+  function loadSuggestTags() {
+    if (suggestLoaded) return;
+    suggestLoaded = true;
+    postJSON(API, { action: 'list', pageSize: 60 }, function (data) {
+      var pool = [];
+      var hot = data.tags;
+      if (Array.isArray(hot) && hot.length) {
+        for (var k = 0; k < hot.length; k++) {
+          var one = hot[k];
+          var name = (one && typeof one === 'object') ? (one.name || one.tag || one.value) : one;
+          name = String(name || '').trim();
+          if (name && pool.indexOf(name) < 0) pool.push(name);
+        }
+      }
+      if (!pool.length) {
+        var list = Array.isArray(data.articles) ? data.articles : [];
+        var count = {};
+        for (var i = 0; i < list.length; i++) {
+          var ts = list[i] && list[i].tags;
+          if (!ts || !ts.length) continue;
+          for (var j = 0; j < ts.length; j++) {
+            var t = String(ts[j] || '').trim();
+            if (!t) continue;
+            count[t] = (count[t] || 0) + 1;
+          }
+        }
+        pool = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; });
+      }
+      suggestPool = pool.slice(0, 16);
+      renderSuggest();
+    }, function () { renderSuggest(); });
+  }
+
+  function renderSuggest() {
+    var kw = (tagInput.value || '').trim().toLowerCase();
+    tagSuggest.innerHTML = '';
+    var pool = suggestPool.filter(function (t) {
+      if (S.tags.indexOf(t) >= 0) return false;
+      if (!kw) return true;
+      return t.toLowerCase().indexOf(kw) >= 0;
+    }).slice(0, 12);
+    for (var i = 0; i < pool.length; i++) {
+      (function (t) {
+        var b = document.createElement('button');
+        b.className = 'chip';
+        b.innerHTML = '<span class="hash">#</span>' + esc(t);
+        b.onclick = function () { addTag(t); };
+        tagSuggest.appendChild(b);
+      })(pool[i]);
+    }
+  }
+
+  function addTag(raw) {
+    var t = String(raw || '').replace(/^#+/, '').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    if (t.length > TAG_MAX_LEN) t = t.slice(0, TAG_MAX_LEN);
+    if (S.tags.indexOf(t) >= 0) { tip('已添加过这个主题'); return; }
+    if (S.tags.length >= TAG_MAX_COUNT) { tip('最多添加 ' + TAG_MAX_COUNT + ' 个主题'); return; }
+    S.tags.push(t);
+    tagInput.value = '';
+    renderTags();
+    renderSuggest();
+  }
+
+  // ============ @好友 ============
+  function addMention() {
+    var q = (mentionInput.value || '').trim();
+    if (!q) { tip('请输入好友邮箱或账号 ID'); return; }
+    setBusy(true, '正在查找好友…');
+    postJSON(FRIEND_API, { action: 'search', id: authorId, q: q }, function (data) {
+      setBusy(false);
+      var u = data.user || null;
+      if (!u) { tip('没有找到这个账号'); return; }
+      var name = u.name || u.nick || u.id || q;
+      var id = u.id || q;
+      if (id === authorId) { tip('不能 @ 自己'); return; }
+      for (var i = 0; i < S.mentions.length; i++) {
+        if (S.mentions[i].id === id) { tip('已经 @ 过 TA 了'); return; }
+      }
+      S.mentions.push({ id: id, name: name });
+      mentionInput.value = '';
+      renderMentions();
+    }, function (msg) {
+      setBusy(false);
+      tip(msg || '没有找到这个账号');
+    });
+  }
+
+  // ============ 发布 ============
+  function composeBody() {
+    var text = (edText.value || '').replace(/^\s+|\s+$/g, '');
+    if (!S.mentions.length) return text;
+    var tail = S.mentions.map(function (m) { return '@' + m.name; }).join(' ');
+    return text ? (text + '\n' + tail) : tail;
+  }
+
+  function composeTitle(body, kind) {
+    var first = (body.split('\n')[0] || '').replace(/\s+/g, ' ').trim();
+    var min = kind === 'video' ? TITLE_MIN_VIDEO : TITLE_MIN_ARTICLE;
+    var t = first;
+    if (t.length < min) t = body.replace(/\s+/g, ' ').trim();
+    if (t.length > TITLE_MAX) t = t.slice(0, TITLE_MAX);
+    return t;
+  }
+
+  function uploadOne(kind, item, done, fail) {
+    toBase64(item.blob, function (b64) {
+      postJSON(API, {
+        action: 'uploadAsset', draft: draft, kind: kind,
+        name: item.name || (kind === 'video' ? 'video.mp4' : 'image.jpg'),
+        type: item.mime || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
+        size: item.blob.size, data: b64
+      }, function (data) { done(data.assetId); }, fail);
+    }, fail);
+  }
+
+  function doPublish() {
+    if (!authorId) {
+      if (window.CealinAuth && typeof window.CealinAuth.require === 'function') {
+        window.CealinAuth.require('submit', function () {
+          try { authorId = String(sessionStorage.getItem('cealin_account_id') || ''); } catch (e) { authorId = ''; }
+          if (authorId) doPublish();
+        });
+        return;
+      }
+      tip('请先登录后再发布');
+      return;
+    }
+    var body = composeBody();
+    var kind = S.kind || (S.media ? 'video' : 'article');
+    var title = composeTitle(body, kind);
+
+    if (kind === 'video') {
+      if (!S.media) { tip('还没有选视频'); return; }
+      if (title.length < TITLE_MIN_VIDEO) { tip('写几个字当标题吧'); return; }
+    } else {
+      if (body.length < BODY_MIN) { tip('正文至少 ' + BODY_MIN + ' 个字'); return; }
+      if (!S.images.length) { tip('图文内容至少需要 1 张图片，或改为发布视频'); return; }
+      if (title.length < TITLE_MIN_ARTICLE) { tip('正文首行太短，标题至少 ' + TITLE_MIN_ARTICLE + ' 个字'); return; }
+    }
+
+    btnPublish.disabled = true;
+    setBusy(true, kind === 'video' ? '正在上传视频…' : '正在上传图片…');
+
+    var stepText = function (s) { busyText.textContent = s; };
+    var videoId = '';
+    var coverId = '';
+    var imageIds = [];
+
+    var afterUpload = function () {
+      stepText('正在提交…');
+      var payload = {
+        action: 'submit',
+        kind: kind,
+        authorId: authorId,
+        title: title,
+        body: body,
+        blocks: kind === 'video' ? [] : buildBlocks(body, imageIds),
+        tags: S.tags.slice(0, TAG_MAX_COUNT),
+        links: [],
+        images: kind === 'video' ? (coverId ? [coverId] : []) : imageIds,
+        files: [],
+        videos: kind === 'video' && videoId ? [videoId] : [],
+        biliUrl: '',
+        bili: null,
+        draft: draft
+      };
+      postJSON(API, payload, function (data) {
+        setBusy(false);
+        btnPublish.disabled = false;
+        tip(data.status === 'approved' ? '发布成功' : '已提交，审核通过后可见');
+        var id = data.id || (data.article && data.article.id) || '';
+        setTimeout(function () {
+          location.replace(id ? ('article.html?id=' + encodeURIComponent(id)) : 'index.html');
+        }, 900);
+      }, function (msg) {
+        setBusy(false);
+        btnPublish.disabled = false;
+        tip(msg || '发布失败，请稍后重试');
+      });
+    };
+
+    var uploadImagesSeq = function (idx) {
+      if (idx >= S.images.length) { afterUpload(); return; }
+      stepText('正在上传图片 ' + (idx + 1) + '/' + S.images.length + '…');
+      uploadOne('image', S.images[idx], function (assetId) {
+        imageIds.push(assetId);
+        uploadImagesSeq(idx + 1);
+      }, function (msg) {
+        setBusy(false);
+        btnPublish.disabled = false;
+        tip(msg || '图片上传失败');
+      });
+    };
+
+    if (kind === 'video') {
+      var uploadVideoThen = function () {
+        stepText('正在上传视频…');
+        uploadOne('video', S.media, function (assetId) {
+          videoId = assetId;
+          afterUpload();
+        }, function (msg) {
+          setBusy(false);
+          btnPublish.disabled = false;
+          tip(msg || '视频上传失败');
+        });
+      };
+      if (S.cover && S.cover.blob) {
+        stepText('正在上传封面…');
+        uploadOne('image', { blob: S.cover.blob, name: S.cover.name, mime: 'image/jpeg' }, function (cid) {
+          coverId = cid;
+          uploadVideoThen();
+        }, function () { uploadVideoThen(); });
+      } else {
+        uploadVideoThen();
+      }
+    } else {
+      uploadImagesSeq(0);
+    }
+  }
+
+  function buildBlocks(body, imageIds) {
+    var out = [];
+    var parts = body.split('\n');
+    // 文本段落 + 图片段落交替：首段文字，随后图片依次插入
+    out.push({ type: 'text', text: parts[0] || '' });
+    for (var i = 0; i < imageIds.length; i++) {
+      out.push({ type: 'image', assetId: imageIds[i] });
+    }
+    if (parts.length > 1) out.push({ type: 'text', text: parts.slice(1).join('\n') });
+    return out;
+  }
+
+  // ============ 事件绑定 ============
+  btnClose.addEventListener('click', function () {
+    // 编辑页：先退回第一步（素材保留），再次点击才退出
+    if (S.step === 2) {
+      if (S.mode === 'text' || S.mode === 'article') {
+        edText.value = '';
+        S.mode = '';
+      }
+      setStep(1);
+      restoreStage();
+      return;
+    }
+    stopCamera();
+    var dirty = !!(S.media || S.images.length || (edText.value || '').trim());
+    if (dirty && !window.confirm('放弃这次编辑？')) return;
+    if (document.referrer && document.referrer.indexOf(location.host) >= 0) history.back();
+    else location.href = 'index.html';
+  });
+
+  btnNext.addEventListener('click', function () {
+    if (btnNext.disabled) return;
+    if (S.mode === 'camera' || S.mode === 'album') {
+      if (!S.media && !S.images.length) { tip('先录一段或选一个素材'); return; }
+    }
+    if (!S.kind) S.kind = S.media ? 'video' : 'article';
+    setStep(2);
+  });
+
+  shutter.addEventListener('click', function () {
+    if (S.recording) stopRec();
+    else startRec();
+  });
+
+  var acts = pbBar.querySelectorAll('.pb-act');
+  for (var ai = 0; ai < acts.length; ai++) {
+    (function (btn) {
+      btn.addEventListener('click', function () {
+        var act = btn.getAttribute('data-act');
+        if (act === 'camera') { openCamera(); return; }
+        if (act === 'album') { openAlbum(); return; }
+        if (act === 'text') {
+          S.mode = 'text'; S.kind = 'article';
+          S.media = null; S.images = [];
+          setStep(2);
+          setTimeout(function () { edText.focus(); }, 120);
+          return;
+        }
+        if (act === 'article') {
+          S.mode = 'article'; S.kind = 'article';
+          S.media = null; S.images = [];
+          setStep(2);
+          setTimeout(function () { edText.focus(); }, 120);
+          return;
+        }
+      });
+    })(acts[ai]);
+  }
+
+  document.getElementById('btnRetake').addEventListener('click', function () {
+    if (S.media && S.media.url) { try { URL.revokeObjectURL(S.media.url); } catch (e) { /* 忽略 */ } }
+    S.media = null;
+    S.kind = '';
+    pbMini.classList.remove('on');
+    pbBar.hidden = false;
+    if (S.mode === 'camera') openCamera(); else showIdle();
+    refreshNext();
+  });
+
+  document.getElementById('btnUse').addEventListener('click', function () {
+    if (!S.media && !S.images.length) return;
+    S.kind = S.media ? 'video' : 'article';
+    setStep(2);
+  });
+
+  fileInput.addEventListener('change', function () {
+    handleAlbumFiles(fileInput.files);
+    fileInput.value = '';
+  });
+
+  imageInput.addEventListener('change', function () {
+    var arr = Array.prototype.slice.call(imageInput.files || []);
+    imageInput.value = '';
+    if (arr.length) addImages(arr);
+  });
+
+  document.getElementById('btnAddImage').addEventListener('click', openImagePicker);
+
+  tagInput.addEventListener('input', renderSuggest);
+  tagInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); addTag(tagInput.value); }
+  });
+  document.getElementById('btnTagAdd').addEventListener('click', function () { addTag(tagInput.value); });
+
+  mentionInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); addMention(); }
+  });
+  document.getElementById('btnMentionAdd').addEventListener('click', addMention);
+
+  btnPublish.addEventListener('click', doPublish);
+
+  // 页面离开时释放摄像头
+  window.addEventListener('pagehide', stopCamera);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && !S.recording) stopCamera();
+  });
+
+  // 初始化
+  showIdle();
+  refreshNext();
+  renderSuggest();
+})();
+</script>
+
+<script src="i18n.js?v=20261205b"></script>
+<script src="nav.js?v=20261205b"></script>
+<script src="tabs.js?v=20261205c" data-ctb="off"></script>
+<script src="shell.js?v=20261205b"></script>
+</body>
+</html>

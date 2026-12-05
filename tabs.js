@@ -34,7 +34,7 @@
     { key: 'home', href: 'index.html', label: '首页', i18n: 'nav.home', icon: 'home', match: ['', 'index.html', '/'] },
     /* 聊天室与私信、群聊都归入「朋友」：不再单列消息 Tab */
     { key: 'friends', href: 'friends.html', label: '朋友', i18n: 'nav.friends', icon: 'friends', match: ['friends.html', 'chat.html', 'dm.html', 'group.html'] },
-    { key: 'publish', href: 'write.html', label: '发布', i18n: 'pub.entry', icon: 'plus', pub: true, match: ['write.html', 'upload.html'] },
+    { key: 'publish', href: 'publish.html', label: '发布', i18n: 'pub.entry', icon: 'plus', pub: true, match: ['publish.html', 'write.html', 'upload.html'] },
     { key: 'mine', href: 'mine.html', label: '我的', i18n: 'nav.mine', icon: 'mine', match: ['mine.html', 'profile.html', 'settings.html', 'account.html'] }
   ];
 

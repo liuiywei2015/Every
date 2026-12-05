@@ -24,7 +24,7 @@
 
   /* 抖音式改版：文章 / 视频已并入首页混流，聊天室已并入朋友模块，
      旧页面文件保留以兼容旧链接，但导航不再单列 */
-  var HIDDEN_HREFS = { 'articles.html': 1, 'video.html': 1, 'chat.html': 1 };
+  var HIDDEN_HREFS = { 'articles.html': 1, 'video.html': 1, 'chat.html': 1, 'publish.html': 1 };
 
   var ICONS = {
     'index.html': 'M3 11l9-8 9 8M5 10v10h14V10',
