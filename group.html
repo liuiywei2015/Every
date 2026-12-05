@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<!-- 运行环境识别（客户端 / 浏览器），必须最先执行 -->
+<script src="client-detect.js?v=20261205b"></script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- 未登录守卫：必须在任何内容渲染前执行 -->
+<script src="guard.js?v=20261205b"></script>
+<!-- 主题引导 + 全站共享主题样式 -->
+<script src="theme.js?v=20261205b"></script>
+<!-- 在线心跳 -->
+<script src="presence.js?v=20261205b"></script>
+<link rel="stylesheet" href="theme.css?v=20261205b">
+<link rel="stylesheet" href="float-label.css?v=20261205b">
+<title data-i18n="title.group">群聊 - Cealin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    color: var(--fg);
+    font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    background: var(--page-bg);
+  }
+
+  .art-bg {
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url('assets/bg.jpg');
+    background-size: cover; background-position: center;
+  }
+  .glow {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(ellipse 55% 42% at 50% 46%, rgba(255, 196, 120, 0.18), transparent 62%),
+      radial-gradient(ellipse 40% 35% at 50% 60%, rgba(230, 170, 90, 0.10), transparent 70%),
+      linear-gradient(180deg, rgba(var(--veil-rgb), 0.30) 0%, rgba(var(--veil-rgb), 0) 30%, rgba(var(--veil-rgb), 0.20) 78%, rgba(var(--veil-rgb), 0.55) 100%);
+  }
+  .grain {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    opacity: 0.07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* 顶部导航：只保留返回好友列表 + 会话对象信息，避免与聊天室页重复堆叠菜单 */
+  .topbar {
+    position: fixed; top: 14px; left: 20px; right: 20px; z-index: 10;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 20px; border-radius: 22px;
+    background: linear-gradient(135deg, rgba(var(--line-rgb), 0.16), rgba(var(--line-rgb), 0.06) 48%, rgba(200, 169, 110, 0.08));
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+    border: 1px solid rgba(var(--line-rgb), 0.18);
+    box-shadow: 0 12px 36px rgba(var(--shadow-rgb), 0.30), inset 0 1px 0 rgba(var(--line-rgb), 0.25);
+  }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 999px;
+    border: 1px solid rgba(var(--line-rgb), 0.18);
+    background: rgba(var(--line-rgb), 0.05);
+    color: var(--muted); font-family: inherit; font-size: 12px; letter-spacing: 0.08em;
+    text-decoration: none; white-space: nowrap; cursor: pointer;
+    transition: color 0.3s ease, border-color 0.3s ease;
+  }
+  .back-btn:hover { color: var(--fg); border-color: var(--gold); }
+  .peer-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .peer-name { font-size: 16px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .peer-sub { font-size: 11px; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
+
+  .msg-official {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 7px 1px 5px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+    color: #2b2417;
+    background: linear-gradient(145deg, #f0cf8f, #c8a96e 55%, #a8874f);
+    box-shadow: 0 1px 7px rgba(200, 169, 110, 0.5), inset 0 1px 0 rgba(var(--line-rgb), 0.45);
+    white-space: nowrap;
+  }
+  .msg-official svg { display: block; width: 9px; height: 9px; }
+
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: rgba(var(--fg-rgb), 0.28); }
+  .dot.online { background: var(--ok); box-shadow: 0 0 6px rgba(159, 198, 154, 0.8); }
+
+  main {
+    position: relative; z-index: 5;
+    height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 96px 16px 16px;
+  }
+
+  .chat-card {
+    flex: 1; min-height: 0;
+    width: min(760px, 100%);
+    margin: 0 auto;
+    display: flex; flex-direction: column;
+    background: rgba(var(--panel-rgb), 0.5);
+    border: 1px solid rgba(var(--line-rgb), 0.1);
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 24px 80px rgba(var(--shadow-rgb), 0.45);
+    overflow: hidden;
+  }
+
+  .msg-list {
+    flex: 1; min-height: 0;
+    overflow-y: auto;
+    padding: 18px 16px 8px;
+    display: flex; flex-direction: column; gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .msg-list::-webkit-scrollbar { width: 6px; }
+  .msg-list::-webkit-scrollbar-thumb { background: rgba(var(--fg-rgb), 0.18); border-radius: 3px; }
+
+  .chat-empty { margin: auto; font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+
+  .msg-item { display: flex; flex-direction: column; align-items: flex-start; max-width: 78%; }
+  .msg-item.mine { align-self: flex-end; align-items: flex-end; }
+  .msg-meta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10px; letter-spacing: 0.06em; color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .msg-text {
+    padding: 9px 13px;
+    border-radius: 14px 14px 14px 4px;
+    background: rgba(var(--line-rgb), 0.08);
+    border: 1px solid rgba(var(--line-rgb), 0.1);
+    font-size: 14px; line-height: 1.6;
+    color: var(--fg);
+    word-break: break-word;
+    white-space: pre-wrap;
+    text-align: left;
+  }
+  /* 本人消息高亮：金色描边 + 暖色底 */
+  .msg-item.mine .msg-text {
+    border-radius: 14px 14px 4px 14px;
+    background: linear-gradient(145deg, rgba(200, 169, 110, 0.30), rgba(200, 169, 110, 0.16));
+    border: 1px solid rgba(200, 169, 110, 0.5);
+    color: var(--fg);
+  }
+  .msg-item img.msg-img {
+    max-width: 240px; max-height: 240px;
+    border-radius: 12px; display: block;
+    border: 1px solid rgba(var(--line-rgb), 0.14);
+    background: rgba(var(--line-rgb), 0.05);
+    cursor: pointer;
+  }
+  .msg-item.mine img.msg-img { border-color: rgba(200, 169, 110, 0.5); }
+  .img-loading {
+    width: 120px; height: 80px; border-radius: 12px;
+    background: rgba(var(--line-rgb), 0.06);
+    border: 1px solid rgba(var(--line-rgb), 0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--muted);
+  }
+
+  .chat-input-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid rgba(var(--line-rgb), 0.1);
+    background: rgba(var(--panel-rgb), 0.35);
+  }
+  .chat-input {
+    flex: 1; min-width: 0;
+    padding: 10px 14px; border-radius: 999px;
+    border: 1px solid rgba(var(--line-rgb), 0.14);
+    background: rgba(var(--line-rgb), 0.05);
+    color: var(--fg); font-size: 14px; font-family: inherit; outline: none;
+    transition: border-color 0.3s ease;
+  }
+  .chat-input:focus { border-color: var(--gold); }
+  .chat-input::placeholder { color: var(--muted); }
+
+  .icon-btn {
+    flex-shrink: 0;
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid rgba(var(--line-rgb), 0.16);
+    background: rgba(var(--line-rgb), 0.05);
+    color: var(--muted); cursor: pointer; font-family: inherit; font-size: 16px;
+    line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+    transition: color 0.3s ease, border-color 0.3s ease;
+  }
+  .icon-btn:hover:not(:disabled) { color: var(--fg); border-color: var(--gold); }
+  .icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .send-btn {
+    flex-shrink: 0;
+    padding: 10px 22px; border-radius: 999px;
+    border: 1px solid rgba(200, 169, 110, 0.55);
+    background: rgba(200, 169, 110, 0.18);
+    color: var(--fg); font-family: inherit; font-size: 13px; letter-spacing: 0.1em;
+    cursor: pointer; transition: background 0.25s ease, transform 0.2s ease;
+  }
+  .send-btn:hover:not(:disabled) { background: rgba(200, 169, 110, 0.34); transform: translateY(-1px); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .tip-line {
+    padding: 0 16px 10px;
+    font-size: 11px; line-height: 1.6; letter-spacing: 0.05em;
+    color: var(--err);
+    min-height: 0;
+  }
+  .tip-line.ok { color: var(--ok); }
+
+  @media (max-width: 480px) {
+    .peer-sub { display: none; }
+    main { padding: 92px 10px 10px; }
+    .msg-item { max-width: 86%; }
+  }
+
+  /* ---- 群成员抽屉 ---- */
+  .m-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 60; display: none; }
+  .m-mask.show { display: block; }
+  .m-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 82%; max-width: 360px; z-index: 61;
+    background: var(--page-bg); border-left: 1px solid rgba(var(--fg-rgb), 0.12);
+    transform: translateX(102%); transition: transform .22s ease; display: flex; flex-direction: column; }
+  .m-panel.show { transform: none; }
+  .m-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid rgba(var(--fg-rgb), 0.1); }
+  .m-head strong { font-size: 14px; letter-spacing: .06em; }
+  .m-body { flex: 1; overflow: auto; padding: 12px 16px 20px; }
+  .m-sec { font-size: 11px; letter-spacing: .12em; color: var(--muted); margin: 12px 0 8px; }
+  .m-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 13px; }
+  .m-item + .m-item { margin-top: 4px; }
+  .m-item.pick { cursor: pointer; }
+  .m-item.pick:hover { background: rgba(var(--fg-rgb), 0.06); }
+  .m-item input { width: 15px; height: 15px; accent-color: #c8a96e; }
+  .m-item .m-tag { margin-left: auto; font-size: 10px; color: var(--muted); }
+  .m-foot { padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(var(--fg-rgb), 0.1); display: flex; gap: 10px; }
+  .m-foot button { flex: 1; }
+  .m-danger { border: 1px solid rgba(217,83,79,0.55); background: transparent; color: #d9534f; border-radius: 999px; padding: 10px; font-size: 12px; cursor: pointer; }
+</style>
+  <script src="notice-link.js?v=20261205b"></script>
+  <script src="i18n.js?v=20261205b"></script>
+  <script src="notify.js?v=20261205b"></script>
+<link rel="stylesheet" href="ui.css?v=20261205b">
+<link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="theme-color" content="#0d1117">
+</head>
+<body>
+
+  <div class="art-bg"></div>
+  <div class="glow"></div>
+  <div class="grain"></div>
+
+  <header class="topbar">
+    <a class="back-btn" href="friends.html">返回消息</a>
+    <div class="peer-info">
+      <span class="dot online" id="grpDot"></span>
+      <span class="peer-name" id="grpName">群聊</span>
+      <span class="peer-sub" id="grpSub"></span>
+    </div>
+    <button type="button" class="icon-btn" id="btnMembers" title="群成员" style="width:34px;height:34px;font-size:13px;">&#128101;</button>
+  </header>
+
+  <main>
+    <section class="chat-card">
+      <div class="msg-list" id="msgList"><p class="chat-empty">加载中…</p></div>
+      <p class="tip-line" id="tipLine"></p>
+      <div class="chat-input-row">
+        <input id="msgInput" class="chat-input" type="text" maxlength="1000" autocomplete="off" placeholder="输入消息，回车发送…">
+        <button type="button" class="send-btn" id="btnSend">发送</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="m-mask" id="mMask"></div>
+  <div class="m-panel" id="mPanel" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="m-head">
+      <strong>群成员</strong>
+      <button type="button" class="icon-btn" id="mClose" style="width:30px;height:30px;font-size:14px;">×</button>
+    </div>
+    <div class="m-body">
+      <p class="m-sec">成员</p>
+      <div id="mList"><p class="chat-empty" style="margin:6px 0;">加载中…</p></div>
+      <p class="m-sec">从好友列表拉人</p>
+      <div id="mPick"><p class="chat-empty" style="margin:6px 0;">加载中…</p></div>
+    </div>
+    <div class="m-foot">
+      <button type="button" class="primary-btn" id="mInvite">拉进群聊</button>
+      <button type="button" class="m-danger" id="mLeave">退出群聊</button>
+    </div>
+  </div>
+
+  <script>
+    (function (w, d) {
+      'use strict';
+
+      var API = '/api/group';
+      var FRIEND_API = '/api/friends';
+      var SID_KEY = 'cealin_account_id';
+
+      var POLL_VISIBLE = 15000;
+      var POLL_VISIBLE_JITTER = 5000;
+      var POLL_HIDDEN = 90000;
+      var POLL_HIDDEN_JITTER = 30000;
+
+      function el(id) { return d.getElementById(id); }
+      function esc(s) {
+        return String(s === undefined || s === null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function pad2(n) { return n < 10 ? '0' + n : String(n); }
+      function fmtTime(iso) {
+        var dt = new Date(iso);
+        if (isNaN(dt.getTime())) return '';
+        var now = new Date();
+        var same = dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
+        var hm = pad2(dt.getHours()) + ':' + pad2(dt.getMinutes());
+        return same ? hm : (pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' ' + hm);
+      }
+
+      var myId = '';
+      try { myId = String(sessionStorage.getItem(SID_KEY) || '').trim(); } catch (e) { myId = ''; }
+
+      var gid = '';
+      var group = null;
+      var messages = [];
+      var lastTime = '';
+      var pollTimer = null;
+      var boardMembers = [];
+      var friends = [];
+      var invitePick = [];
+
+      (function readGid() {
+        var m = /[?&]gid=([^&]+)/.exec(w.location.search || '');
+        gid = m ? decodeURIComponent(m[1]) : '';
+      })();
+
+      function tip(txt) { el('tipLine').textContent = txt || ''; }
+
+      function post(payload, url) {
+        payload.id = myId;
+        return fetch(url || API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          cache: 'no-store',
+          credentials: 'same-origin'
+        }).then(function (resp) {
+          return resp.json().then(function (data) {
+            return (data && typeof data === 'object') ? data : { ok: false, code: 'server' };
+          }, function () { return { ok: false, code: 'server' }; });
+        }, function () { return { ok: false, code: 'network' }; });
+      }
+
+      function errText(code) {
+        var map = {
+          nologin: '请先登录',
+          notfound: '群不存在或已解散',
+          notmember: '你不在这个群里',
+          notfriend: '只能邀请自己的好友',
+          toomany: '群成员已达上限',
+          empty: '消息不能为空',
+          network: '网络异常，请稍后重试',
+          server: '服务异常，请稍后重试'
+        };
+        return map[code] || '';
+      }
+
+      /* ---------------- 渲染 ---------------- */
+      function msgHtml(m) {
+        var mine = m.from === myId;
+        var meta = '<div class="msg-meta">' + esc(mine ? '我' : (m.name || m.from || '')) +
+          (m.time ? ' · ' + esc(fmtTime(m.time)) : '') + '</div>';
+        var body = m.text ? '<div class="msg-text">' + esc(m.text) + '</div>' : '';
+        return '<div class="msg-item' + (mine ? ' mine' : '') + '" data-mid="' + esc(m.id) + '">' + meta + body + '</div>';
+      }
+
+      function scrollBottom() {
+        var box = el('msgList');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+
+      function renderAll() {
+        var box = el('msgList');
+        if (!messages.length) {
+          box.innerHTML = '<p class="chat-empty">还没有消息，说点什么吧</p>';
+          return;
+        }
+        box.innerHTML = messages.map(msgHtml).join('');
+        scrollBottom();
+      }
+
+      function applyGroup(g) {
+        if (!g) return;
+        group = g;
+        el('grpName').textContent = g.name || '群聊';
+        el('grpSub').textContent = (g.memberCount || (g.members ? g.members.length : 0)) + ' 人';
+        try { d.title = (g.name || '群聊') + ' - Cealin'; } catch (e) {}
+      }
+
+      /* ---------------- 拉取 ---------------- */
+      function load(silent) {
+        if (!gid) { tip('缺少群聊参数'); return Promise.resolve(false); }
+        if (!myId) { tip('请先登录'); return Promise.resolve(false); }
+        return post({ action: 'messages', gid: gid, since: lastTime }).then(function (data) {
+          if (!data || !data.ok) {
+            if (!silent) tip(errText(data && data.code) || '加载失败');
+            return false;
+          }
+          tip('');
+          if (data.group) applyGroup(data.group);
+          var batch = data.messages || [];
+          var fresh = [];
+          for (var i = 0; i < batch.length; i++) {
+            var m = batch[i];
+            if (!m || !m.id) continue;
+            var dup = false;
+            for (var j = 0; j < messages.length; j++) {
+              if (messages[j].id === m.id) { dup = true; break; }
+            }
+            if (!dup) { messages.push(m); fresh.push(m); }
+            if (!lastTime || String(m.time) > lastTime) lastTime = String(m.time);
+          }
+          if (!messages.length) renderAll();
+          else if (fresh.length) {
+            var box = el('msgList');
+            var empty = box.querySelector('.chat-empty');
+            if (empty) { renderAll(); }
+            else {
+              box.innerHTML += fresh.map(msgHtml).join('');
+              scrollBottom();
+            }
+          }
+          post({ action: 'read', gid: gid });
+          return true;
+        }, function () {
+          if (!silent) tip('网络异常，请稍后重试');
+          return false;
+        });
+      }
+
+      function schedulePoll() {
+        if (pollTimer) clearTimeout(pollTimer);
+        var hidden = d.hidden;
+        var base = hidden ? POLL_HIDDEN : POLL_VISIBLE;
+        var jit = hidden ? POLL_HIDDEN_JITTER : POLL_VISIBLE_JITTER;
+        pollTimer = setTimeout(function () {
+          load(true).then(schedulePoll, schedulePoll);
+        }, base + Math.floor(Math.random() * jit));
+      }
+
+      /* ---------------- 发送 ---------------- */
+      function send() {
+        var input = el('msgInput');
+        var text = String(input.value || '').replace(/\s+$/, '');
+        if (!text) return;
+        if (!myId) { tip('请先登录'); return; }
+        el('btnSend').disabled = true;
+        post({ action: 'send', gid: gid, text: text }).then(function (data) {
+          el('btnSend').disabled = false;
+          if (!data || !data.ok) { tip(errText(data && data.code) || '发送失败'); return; }
+          input.value = '';
+          tip('');
+          var m = data.msg;
+          if (m && m.id) {
+            messages.push(m);
+            lastTime = String(m.time || lastTime);
+            var box = el('msgList');
+            var empty = box.querySelector('.chat-empty');
+            if (empty) { box.innerHTML = msgHtml(m); }
+            else { box.innerHTML += msgHtml(m); }
+            scrollBottom();
+          }
+        }, function () {
+          el('btnSend').disabled = false;
+          tip('网络异常，请稍后重试');
+        });
+      }
+
+      el('btnSend').addEventListener('click', send);
+      el('msgInput').addEventListener('keydown', function (e) {
+        if (e && e.keyCode === 13) { e.preventDefault(); send(); }
+      });
+
+      /* ---------------- 成员抽屉 ---------------- */
+      function openMembers() {
+        el('mMask').classList.add('show');
+        el('mPanel').classList.add('show');
+        el('mPanel').setAttribute('aria-hidden', 'false');
+        post({ action: 'members', gid: gid }).then(function (data) {
+          if (!data || !data.ok) {
+            el('mList').innerHTML = '<p class="chat-empty">' + esc(errText(data && data.code) || '加载失败') + '</p>';
+            return;
+          }
+          boardMembers = data.members || [];
+          el('mList').innerHTML = boardMembers.map(function (m) {
+            var tag = m.id === data.ownerId ? '群主' : '';
+            return '<div class="m-item"><span>' + esc(m.name || m.id) + '</span>' +
+              (tag ? '<span class="m-tag">' + tag + '</span>' : '') + '</div>';
+          }).join('');
+          loadFriends();
+        });
+      }
+
+      function closeMembers() {
+        el('mMask').classList.remove('show');
+        el('mPanel').classList.remove('show');
+        el('mPanel').setAttribute('aria-hidden', 'true');
+      }
+
+      function loadFriends() {
+        invitePick = [];
+        post({ action: 'list' }, FRIEND_API).then(function (data) {
+          if (!data || !data.ok) {
+            el('mPick').innerHTML = '<p class="chat-empty">' + esc(errText(data && data.code) || '好友加载失败') + '</p>';
+            return;
+          }
+          var inGroup = {};
+          for (var i = 0; i < boardMembers.length; i++) inGroup[boardMembers[i].id] = 1;
+          friends = (data.friends || []).filter(function (f) { return !inGroup[f.id]; });
+          if (!friends.length) {
+            el('mPick').innerHTML = '<p class="chat-empty">好友都已在群里</p>';
+            return;
+          }
+          el('mPick').innerHTML = friends.map(function (f) {
+            return '<label class="m-item pick" data-id="' + esc(f.id) + '">' +
+              '<input type="checkbox" value="' + esc(f.id) + '"><span>' + esc(f.name) + '</span>' +
+              '<span class="m-tag">' + esc(f.online ? '在线' : '离线') + '</span></label>';
+          }).join('');
+          var boxes = el('mPick').querySelectorAll('input[type=checkbox]');
+          for (var k = 0; k < boxes.length; k++) {
+            boxes[k].addEventListener('change', function (ev) {
+              var v = ev.target.value;
+              if (ev.target.checked) { if (invitePick.indexOf(v) === -1) invitePick.push(v); }
+              else { invitePick = invitePick.filter(function (x) { return x !== v; }); }
+            });
+          }
+        });
+      }
+
+      el('btnMembers').addEventListener('click', openMembers);
+      el('mMask').addEventListener('click', closeMembers);
+      el('mClose').addEventListener('click', closeMembers);
+
+      el('mInvite').addEventListener('click', function () {
+        if (!invitePick.length) { tip('先从好友里选人'); closeMembers(); return; }
+        var btn = el('mInvite');
+        btn.disabled = true;
+        post({ action: 'invite', gid: gid, members: invitePick }).then(function (data) {
+          btn.disabled = false;
+          if (!data || !data.ok) { tip(errText(data && data.code) || '邀请失败'); return; }
+          if (data.group) applyGroup(data.group);
+          tip('已拉入 ' + (data.added ? data.added.length : 0) + ' 人');
+          closeMembers();
+        }, function () {
+          btn.disabled = false;
+          tip('网络异常，请稍后重试');
+        });
+      });
+
+      el('mLeave').addEventListener('click', function () {
+        post({ action: 'leave', gid: gid }).then(function (data) {
+          if (!data || !data.ok) { tip(errText(data && data.code) || '退出失败'); return; }
+          w.location.href = 'friends.html';
+        }, function () { tip('网络异常，请稍后重试'); });
+      });
+
+      d.addEventListener('visibilitychange', function () {
+        if (!d.hidden) load(true).then(schedulePoll, schedulePoll);
+        else schedulePoll();
+      });
+
+      /* ---------------- 初始化 ---------------- */
+      if (!gid) tip('缺少群聊参数，请从「朋友」页进入');
+      else load(false).then(schedulePoll, schedulePoll);
+    })(window, document);
+  </script>
+  <script src="float-label.js?v=20261205b"></script>
+  <script src="nav.js?v=20261205b"></script>
+  <script src="tabs.js?v=20261205c"></script>
+  <script src="shell.js?v=20261205b"></script>
+</body>
+</html>

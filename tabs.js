@@ -3,9 +3,9 @@
    ------------------------------------------------------------
    设计要点：
    1) 自注入：页面只加 <script src="tabs.js"></script>，样式自动带出；
-   2) 五项骨架：首页 / 朋友 / 发布（中间隆起） / 消息 / 我的；
+   2) 四项骨架：首页 / 朋友 / 发布 / 我的；
       - 文章、视频不再作为独立入口，统一并入首页混流；
-      - 聊天室与私信暂时归入「消息」，第二阶段并入「朋友」后改指 friends.html；
+      - 聊天室、私信与群聊全部并入「朋友」模块，不再单列消息 Tab；
    3) 当前页高亮按 pathname 精确匹配，别名页（dm/chat）归到同一 Tab；
    4) 提供 window.CealinTabs：show / hide / setActive / refresh / on；
    5) 全站 ES5 IIFE，不依赖构建工具，兼容旧 Safari。
@@ -32,9 +32,9 @@
   /* ---------- Tab 定义 ---------- */
   var ITEMS = [
     { key: 'home', href: 'index.html', label: '首页', i18n: 'nav.home', icon: 'home', match: ['', 'index.html', '/'] },
-    { key: 'friends', href: 'friends.html', label: '朋友', i18n: 'nav.friends', icon: 'friends', match: ['friends.html'] },
+    /* 聊天室与私信、群聊都归入「朋友」：不再单列消息 Tab */
+    { key: 'friends', href: 'friends.html', label: '朋友', i18n: 'nav.friends', icon: 'friends', match: ['friends.html', 'chat.html', 'dm.html', 'group.html'] },
     { key: 'publish', href: 'write.html', label: '发布', i18n: 'pub.entry', icon: 'plus', pub: true, match: ['write.html', 'upload.html'] },
-    { key: 'message', href: 'chat.html', label: '消息', i18n: 'nav.chat', icon: 'message', match: ['chat.html', 'dm.html'] },
     { key: 'mine', href: 'mine.html', label: '我的', i18n: 'nav.mine', icon: 'mine', match: ['mine.html', 'profile.html', 'settings.html', 'account.html'] }
   ];
 

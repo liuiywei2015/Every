@@ -339,6 +339,36 @@
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
   }
+
+    /* ---- 朋友模块：消息入口 / 长按操作面板 / 建群弹层 ---- */
+    .row[data-id] { touch-action: pan-y; -webkit-touch-callout: none; }
+    .f-mask { position: fixed; inset: 0; window: 0; background: rgba(8,10,12,0.55); z-index: 220; display: none; }
+    .f-mask.show { display: block; }
+    .f-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 221; max-width: 560px; margin: 0 auto;
+      background: var(--panel-bg, #171b1e); border: 1px solid var(--ui-border, rgba(255,255,255,0.12));
+      border-top-left-radius: 18px; border-top-right-radius: 18px; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(104%); transition: transform .22s ease; }
+    .f-sheet.show { transform: none; }
+    .f-sheet-who { font-size: 12px; color: var(--muted, rgba(247,244,238,0.55)); margin: 0 4px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .f-sheet-btn { display: block; width: 100%; text-align: left; padding: 13px 14px; margin-top: 8px; border-radius: 12px;
+      border: 1px solid var(--ui-border, rgba(255,255,255,0.12)); background: transparent; color: var(--fg, #f7f4ee); font-size: 14px; cursor: pointer; }
+    .f-sheet-btn:active { background: rgba(127,127,127,0.14); }
+    .f-sheet-btn.danger { color: #d9534f; }
+    .f-sheet-cancel { display: block; width: 100%; margin-top: 12px; padding: 11px; border: 0; background: transparent;
+      color: var(--muted, rgba(247,244,238,0.55)); font-size: 13px; cursor: pointer; }
+    .g-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .g-head strong { font-size: 15px; color: var(--fg, #f7f4ee); }
+    .g-x { border: 0; background: transparent; color: var(--muted, rgba(247,244,238,0.55)); font-size: 22px; line-height: 1; cursor: pointer; }
+    .g-hint { font-size: 12px; color: var(--muted, rgba(247,244,238,0.55)); margin: 0 0 10px; }
+    .g-name { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; font-size: 13px;
+      border: 1px solid var(--ui-border, rgba(255,255,255,0.14)); background: transparent; color: var(--fg, #f7f4ee); }
+    .g-list { max-height: 42vh; overflow: auto; margin: 10px 0; border-radius: 10px; border: 1px solid var(--ui-border, rgba(255,255,255,0.1)); }
+    .g-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13px; color: var(--fg, #f7f4ee); cursor: pointer; }
+    .g-item + .g-item { border-top: 1px solid var(--ui-border, rgba(255,255,255,0.08)); }
+    .g-item input { width: 16px; height: 16px; accent-color: #c8a96e; }
+    .g-item .g-sub { font-size: 11px; color: var(--muted, rgba(247,244,238,0.5)); margin-left: auto; }
+    .g-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .g-count { font-size: 12px; color: var(--muted, rgba(247,244,238,0.55)); }
 </style>
   <script src="notice-link.js?v=20261205b"></script>
   <script src="i18n.js?v=20261205b"></script>
@@ -362,7 +392,6 @@
     <div class="nav-right">
       <ul class="menu">
         <li><a href="index.html" data-i18n="nav.home">首页</a></li>
-        <li><a href="chat.html" data-i18n="nav.chat">聊天室</a></li>
         <li><a href="friends.html" class="active" data-i18n="nav.friends">朋友</a></li>
         <li><a href="mine.html" data-i18n="nav.mine">我的</a></li>
         <li><a href="settings.html" data-i18n="nav.settings">设置</a></li>
@@ -411,6 +440,22 @@
       <p class="msg" id="reqMsg"></p>
     </section>
 
+    <!-- 消息：聊天室与群聊（聊天室已并入朋友模块，不再单列导航） -->
+    <section class="card c2">
+      <div class="card-head">
+        <h2 class="sec-title" data-i18n="fr.msgTitle">消息</h2>
+        <button type="button" class="ghost-btn" id="btnNewGroup" data-i18n="fr.newGroup">新建群聊</button>
+      </div>
+      <div class="row">
+        <a class="row-main" href="chat.html">
+          <div class="row-name" data-i18n="fr.roomEntry">聊天室</div>
+          <div class="row-sub" data-i18n="fr.roomHint">公共聊天室，按房间代码进入</div>
+        </a>
+      </div>
+      <div id="groupList"><p class="empty" data-i18n="fr.noGroups">还没有群聊，选好友创建一个</p></div>
+      <p class="msg" id="groupMsg"></p>
+    </section>
+
     <!-- 好友列表 -->
     <section class="card c3">
       <div class="card-head">
@@ -423,6 +468,34 @@
 
     <a class="back-home" href="index.html" data-i18n="common.backHome">返回首页</a>
   </main>
+
+  <!-- 好友长按操作面板 -->
+  <div class="f-mask" id="frMask"></div>
+  <div class="f-sheet" id="frSheet" role="dialog" aria-modal="true" aria-hidden="true">
+    <p class="f-sheet-who" id="sheetWho"></p>
+    <button type="button" class="f-sheet-btn" data-sheet="msg">发消息</button>
+    <button type="button" class="f-sheet-btn" data-sheet="group">拉群聊（新建群）</button>
+    <button type="button" class="f-sheet-btn" data-sheet="profile">查看资料</button>
+    <button type="button" class="f-sheet-btn danger" data-sheet="remove">删除好友</button>
+    <button type="button" class="f-sheet-cancel" data-sheet="cancel">取消</button>
+  </div>
+
+  <!-- 建群弹层：只能从好友列表拉人 -->
+  <div class="f-mask" id="grpMask"></div>
+  <div class="f-sheet" id="grpSheet" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="g-head">
+      <strong data-i18n="fr.newGroup">新建群聊</strong>
+      <button type="button" class="g-x" id="grpClose" aria-label="关闭">×</button>
+    </div>
+    <p class="g-hint" data-i18n="fr.groupHint">只能从好友列表里选人，创建后即可在「消息」里进入</p>
+    <input class="g-name" id="grpName" type="text" maxlength="20" autocomplete="off" placeholder="群名称（可留空）" data-i18n-ph="fr.groupNamePh">
+    <div class="g-list" id="grpFriends"></div>
+    <div class="g-foot">
+      <span class="g-count" id="grpCount">已选 0 人</span>
+      <button type="button" class="primary-btn" id="grpCreate">创建</button>
+    </div>
+    <p class="msg" id="grpMsg"></p>
+  </div>
 
   <script>
     (function (w, d) {
@@ -455,6 +528,8 @@
       } catch (e) { myId = ''; myName = ''; }
 
       var friendCount = 0;
+      var lastFriends = [];          // 最近一次拉取的好友列表，建群选人用
+      var lastGroups = [];           // 最近一次拉取的群列表
       var searching = false;
       var lastLookup = null;   // 最近一次搜索结果，语言切换后原地重绘
       var noticePeer = '';
@@ -537,6 +612,7 @@
 
       function renderFriends(list) {
         friendCount = list.length;
+        lastFriends = list.slice();
         var box = el('friendList');
         if (!list.length) {
           box.innerHTML = '<p class="empty">' + esc(T('fr.empty')) + '</p>';
@@ -600,6 +676,7 @@
           el('listMsg').textContent = '';
           renderFriends(data.friends || []);
           renderRequests(data.requests || []);
+          loadGroups(true);
           notifyFromList(data.friends || []);
           return true;
         }, function () {
@@ -728,17 +805,17 @@
         var sure = false;
         try { sure = w.confirm(ask); } catch (e) { sure = false; }
         if (!sure) return;
-        btn.disabled = true;
+        if (btn) btn.disabled = true;
         post({ action: 'remove', peer: peer }).then(function (data) {
           if (!data || !data.ok) {
             setMsg(el('listMsg'), data && data.code, 'fr.err.server', false);
-            btn.disabled = false;
+            if (btn) btn.disabled = false;
             return;
           }
           setMsg(el('listMsg'), '', 'fr.delOk', true);
           loadList(false);
         }, function () {
-          btn.disabled = false;
+          if (btn) btn.disabled = false;
           setMsg(el('listMsg'), 'network', 'fr.err.server', false);
         });
       }
@@ -780,6 +857,7 @@
       });
 
       d.addEventListener('click', function (e) {
+        if (suppressUntil && Date.now() < suppressUntil) return; // 长按抬手不触发跳转
         var t = e.target;
         while (t && t !== d.body && !t.getAttribute) t = t.parentNode;
         if (!t || !t.getAttribute) return;
@@ -794,6 +872,240 @@
         if (act === 'accept') { decide(t, 'accept', id); return; }
         if (act === 'reject') { decide(t, 'reject', id); return; }
         if (act === 'remove') { removeFriend(t, id, t.getAttribute('data-name')); return; }
+      });
+
+
+      /* ================= 群聊（好友之间，只能从好友列表拉人） ================= */
+      var GROUP_API = '/api/group';
+
+      function gpost(payload) {
+        payload.id = myId;
+        return fetch(GROUP_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          cache: 'no-store',
+          credentials: 'same-origin'
+        }).then(function (resp) {
+          return resp.json().then(function (data) {
+            return (data && typeof data === 'object') ? data : { ok: false, code: 'server' };
+          }, function () { return { ok: false, code: 'server' }; });
+        }, function () { return { ok: false, code: 'network' }; });
+      }
+
+      function groupRow(g) {
+        var last = g.last;
+        var lastHtml = last
+          ? '<div class="row-last">' + (last.from === myId ? esc(T('fr.mine')) + ' ' : '') + esc(last.text || '') + '</div>'
+          : '<div class="row-last">' + esc(T('fr.groupNoMsg')) + '</div>';
+        var unread = g.unread > 0 ? '<span class="unread">' + (g.unread > 99 ? '99+' : g.unread) + '</span>' : '';
+        return '<div class="row" data-gid="' + esc(g.id) + '">' +
+          '<a class="row-main" href="group.html?gid=' + encodeURIComponent(g.id) + '">' +
+            '<div class="row-name">' + esc(g.name) + '<span class="sec-count">' + g.memberCount + ' 人</span></div>' +
+            '<div class="row-sub">' + (last ? esc(last.name || '') : esc(T('fr.groupNew'))) + '</div>' +
+            lastHtml +
+          '</a>' +
+          '<div class="row-side">' + unread +
+            '<span class="row-time">' + esc(last ? fmtTime(last.time) : '') + '</span>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderGroups(list) {
+        lastGroups = list.slice();
+        var box = el('groupList');
+        if (!box) return;
+        if (!list.length) {
+          box.innerHTML = '<p class="empty">' + esc(T('fr.noGroups')) + '</p>';
+          return;
+        }
+        box.innerHTML = list.map(groupRow).join('');
+      }
+
+      function loadGroups(silent) {
+        if (!myId) { renderGroups([]); return; }
+        gpost({ action: 'list' }).then(function (data) {
+          if (!data || !data.ok) {
+            if (!silent) setMsg(el('groupMsg'), data && data.code, 'fr.err.server', false);
+            return;
+          }
+          el('groupMsg').textContent = '';
+          renderGroups(data.groups || []);
+        }, function () {
+          if (!silent) setMsg(el('groupMsg'), 'network', 'fr.err.server', false);
+        });
+      }
+
+      /* ================= 好友长按：操作面板 ================= */
+      var pressTimer = null;
+      var pressInfo = null;
+
+      function nearestRow(node) {
+        var t = node;
+        while (t && t !== d.body) {
+          if (t.getAttribute && t.classList && t.classList.contains('row') && t.getAttribute('data-id')) return t;
+          t = t.parentNode;
+        }
+        return null;
+      }
+
+      var suppressUntil = 0;
+
+      function openSheet(id, name) {
+        pressInfo = { id: id, name: name };
+        el('sheetWho').textContent = name ? (name + ' · ' + id) : id;
+        suppressUntil = Date.now() + 800;
+        el('frMask').classList.add('show');
+        el('frSheet').classList.add('show');
+        el('frSheet').setAttribute('aria-hidden', 'false');
+      }
+
+      function closeSheet() {
+        el('frMask').classList.remove('show');
+        el('frSheet').classList.remove('show');
+        el('frSheet').setAttribute('aria-hidden', 'true');
+      }
+
+      function cancelPress() {
+        if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+        var sh = el('frSheet');
+        if (sh && sh.classList.contains('show')) return; // 已弹出面板，保留 pressInfo
+        pressInfo = null;
+      }
+
+      function onPressStart(e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        var row = nearestRow(e.target);
+        if (!row) return;
+        var id = String(row.getAttribute('data-id') || '');
+        if (!id) return;
+        var nameNode = row.querySelector('.row-name');
+        var name = nameNode ? String(nameNode.textContent || '').replace(/\s+/g, ' ').trim() : id;
+        var startX = e.clientX || 0;
+        var startY = e.clientY || 0;
+        if (pressTimer) clearTimeout(pressTimer);
+        pressTimer = setTimeout(function () {
+          pressTimer = null;
+          if (w.navigator && w.navigator.vibrate) { try { w.navigator.vibrate(10); } catch (err) {} }
+          openSheet(id, name);
+        }, 460);
+        row.__pressStart = { x: startX, y: startY };
+      }
+
+      function onPressMove(e) {
+        if (!pressTimer) return;
+        var row = nearestRow(e.target);
+        var st = row && row.__pressStart;
+        if (!st) return;
+        var dx = Math.abs((e.clientX || 0) - st.x);
+        var dy = Math.abs((e.clientY || 0) - st.y);
+        if (dx > 10 || dy > 10) cancelPress();
+      }
+
+      d.addEventListener('pointerdown', onPressStart, true);
+      d.addEventListener('pointermove', onPressMove, true);
+      d.addEventListener('pointerup', cancelPress, true);
+      d.addEventListener('pointercancel', cancelPress, true);
+      d.addEventListener('scroll', cancelPress, true);
+      // 桌面右键同样呼出面板
+      d.addEventListener('contextmenu', function (e) {
+        var row = nearestRow(e.target);
+        if (!row) return;
+        e.preventDefault();
+        var id = String(row.getAttribute('data-id') || '');
+        var nameNode = row.querySelector('.row-name');
+        var name = nameNode ? String(nameNode.textContent || '').replace(/\s+/g, ' ').trim() : id;
+        if (id) openSheet(id, name);
+      });
+
+      d.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== d.body && !t.getAttribute) t = t.parentNode;
+        if (!t || !t.getAttribute) return;
+        var act = t.getAttribute('data-sheet');
+        if (!act) return;
+        if (act === 'cancel') { closeSheet(); return; }
+        if (!pressInfo) return;
+        var pid = pressInfo.id;
+        var pname = pressInfo.name;
+        if (act === 'msg') { w.location.href = 'dm.html?peer=' + encodeURIComponent(pid); return; }
+        if (act === 'profile') { w.location.href = 'profile.html?id=' + encodeURIComponent(pid); return; }
+        if (act === 'group') { closeSheet(); openGroupSheet(pid); return; }
+        if (act === 'remove') { closeSheet(); removeFriend(null, pid, pname); return; }
+      });
+
+      el('frMask').addEventListener('click', closeSheet);
+
+      /* ================= 建群弹层 ================= */
+      var picked = [];
+
+      function renderPickList(preselect) {
+        var box = el('grpFriends');
+        picked = preselect ? [preselect] : [];
+        if (!lastFriends.length) {
+          box.innerHTML = '<p class="empty" style="padding:12px">' + esc(T('fr.noFriendPick')) + '</p>';
+          updatePickCount();
+          return;
+        }
+        box.innerHTML = lastFriends.map(function (f) {
+          var on = picked.indexOf(f.id) !== -1;
+          return '<label class="g-item" data-id="' + esc(f.id) + '">' +
+            '<input type="checkbox" value="' + esc(f.id) + '"' + (on ? ' checked' : '') + '>' +
+            '<span>' + esc(f.name) + '</span>' +
+            '<span class="g-sub">' + esc(f.online ? T('fr.online') : T('fr.offline')) + '</span>' +
+          '</label>';
+        }).join('');
+        var boxes = box.querySelectorAll('input[type=checkbox]');
+        for (var i = 0; i < boxes.length; i++) {
+          boxes[i].addEventListener('change', function (ev) {
+            var v = ev.target.value;
+            if (ev.target.checked) { if (picked.indexOf(v) === -1) picked.push(v); }
+            else { picked = picked.filter(function (x) { return x !== v; }); }
+            updatePickCount();
+          });
+        }
+        updatePickCount();
+      }
+
+      function updatePickCount() { el('grpCount').textContent = '已选 ' + picked.length + ' 人'; }
+
+      function openGroupSheet(preselect) {
+        el('grpMsg').textContent = '';
+        el('grpName').value = '';
+        renderPickList(preselect || '');
+        el('grpMask').classList.add('show');
+        el('grpSheet').classList.add('show');
+        el('grpSheet').setAttribute('aria-hidden', 'false');
+      }
+
+      function closeGroupSheet() {
+        el('grpMask').classList.remove('show');
+        el('grpSheet').classList.remove('show');
+        el('grpSheet').setAttribute('aria-hidden', 'true');
+      }
+
+      el('grpMask').addEventListener('click', closeGroupSheet);
+      el('grpClose').addEventListener('click', closeGroupSheet);
+      el('btnNewGroup').addEventListener('click', function () { openGroupSheet(''); });
+
+      el('grpCreate').addEventListener('click', function () {
+        if (!myId) { setMsg(el('grpMsg'), 'nologin', 'fr.err.login', false); return; }
+        if (!picked.length) { setMsg(el('grpMsg'), 'nomember', 'fr.err.server', false); return; }
+        var btn = el('grpCreate');
+        btn.disabled = true;
+        gpost({ action: 'create', name: el('grpName').value || '', members: picked }).then(function (data) {
+          btn.disabled = false;
+          if (!data || !data.ok) {
+            setMsg(el('grpMsg'), data && data.code, 'fr.err.server', false);
+            return;
+          }
+          closeGroupSheet();
+          loadGroups(false);
+          if (data.group && data.group.id) w.location.href = 'group.html?gid=' + encodeURIComponent(data.group.id);
+        }, function () {
+          btn.disabled = false;
+          setMsg(el('grpMsg'), 'network', 'fr.err.server', false);
+        });
       });
 
       // 页面可见性变化：立即刷新一次（把后台期间的新消息/新申请补回来），并重置排期
@@ -821,6 +1133,7 @@
 
       /* ---------------- 初始化 ---------------- */
       refreshNotifyBtn();
+      loadGroups(true);
       loadList(false).then(function () { schedulePoll(); }, function () { schedulePoll(); });
     })(window, document);
   </script>
