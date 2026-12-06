@@ -805,8 +805,8 @@
 
   <script>
     (function () {
-      var TITLE_MIN = 10, TITLE_MAX = 120;
-      var BODY_MIN = 10, BODY_MAX = 20000;
+      var TITLE_MIN = 1, TITLE_MAX = 120;   // 标题可极短，不强制凑字数
+      var BODY_MIN = 1, BODY_MAX = 20000;  // 正文不强制凑字数
       var TAG_MAX = 5, TAG_LEN = 20;
       var LINK_MAX = 10;
       var IMG_MAX_COUNT = 6, IMG_MAX_BYTES = 300 * 1024, IMG_TOTAL_BYTES = Math.round(1.2 * 1024 * 1024);
