@@ -1291,6 +1291,8 @@
     'fr.findFriend': { zh: '找朋友', en: 'Find friends', ja: '友だちを探す', ko: '친구 찾기', es: 'Buscar amigos' },
     'fr.newFriend': { zh: '新的朋友', en: 'New friends', ja: '新しい友だち', ko: '새 친구', es: 'Nuevos amigos' },
     'fr.pickedTpl': { zh: '已选 {n} 人', en: '{n} selected', ja: '{n} 人選択済み', ko: '{n}명 선택', es: '{n} seleccionados' },
+    'fr.readAll': { zh: '全部已读', en: 'Mark all read', ja: 'すべて既読', ko: '모두 읽음', es: 'Marcar todo leído' },
+    'fr.readAllDone': { zh: '已全部标为已读', en: 'All marked as read', ja: 'すべて既読にしました', ko: '모두 읽음 처리했습니다', es: 'Todo marcado como leído' },
     'fr.msgTitle': { zh: '消息', en: 'Messages', ja: 'メッセージ', ko: '메시지', es: 'Mensajes' },
     'fr.newGroup': { zh: '新建群聊', en: 'New group', ja: 'グループ作成', ko: '그룹 만들기', es: 'Nuevo grupo' },
     'fr.roomEntry': { zh: '聊天室', en: 'Chat room', ja: 'チャットルーム', ko: '채팅방', es: 'Sala de chat' },

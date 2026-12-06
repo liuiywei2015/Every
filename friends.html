@@ -84,6 +84,22 @@
   .icon-btn:hover { background: rgba(var(--line-rgb), 0.12); }
   .icon-btn:active { transform: scale(0.94); }
   .icon-btn svg { width: 18px; height: 18px; }
+  .icon-btn[hidden] { display: none; }
+  .icon-btn:disabled { opacity: 0.5; cursor: default; }
+  body.sheet-open { overflow: hidden; }
+
+  /* 首屏骨架 */
+  .sk-row { display: flex; align-items: center; gap: 13px; padding: 14px 8px; }
+  .sk-av { width: 46px; height: 46px; border-radius: 50%; flex: 0 0 auto; }
+  .sk-lines { flex: 1; display: flex; flex-direction: column; gap: 9px; }
+  .sk-l1 { width: 36%; height: 12px; border-radius: 6px; }
+  .sk-l2 { width: 66%; height: 10px; border-radius: 5px; }
+  .sk-av, .sk-l1, .sk-l2 {
+    background: linear-gradient(90deg, rgba(var(--line-rgb), 0.07), rgba(var(--line-rgb), 0.16), rgba(var(--line-rgb), 0.07));
+    background-size: 200% 100%; animation: skShine 1.25s linear infinite;
+  }
+  @keyframes skShine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .sk-av, .sk-l1, .sk-l2 { animation: none; } }
 
   /* 圆形快捷入口（新的朋友 / 找朋友 / 建群 / 聊天室） */
   .quick { display: flex; gap: 18px; padding: 4px 6px 16px; overflow-x: auto; scrollbar-width: none; }
@@ -283,6 +299,9 @@
       <div class="mb-head">
         <h1 class="mb-title" data-i18n="fr.msgTitle">消息</h1>
         <div class="mb-acts">
+          <button type="button" class="icon-btn" id="btnReadAll" title="全部标为已读" aria-label="全部标为已读" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13.5l4.2 4.2L15.4 8.5"/><path d="M11.8 15.2l2.3 2.3L22 8"/></svg>
+          </button>
           <button type="button" class="icon-btn" id="btnNewGroup" title="新建群聊" aria-label="新建群聊">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
           </button>
@@ -591,22 +610,53 @@
         '</button>';
       }
 
+      var lastListHtml = null;
+
+      // 未读总数 -> 页面标题 + 顶部「全部已读」按钮
+      function updateUnreadUi() {
+        var all = state.convs || [];
+        var total = all.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+        d.title = (total > 0 ? '(' + total + ') ' : '') + T('fr.msgTitle') + ' - Cealin';
+        var btn = el('btnReadAll');
+        if (btn) btn.hidden = total === 0;
+        return total;
+      }
+
+      function skeletonHtml(n) {
+        var h = '';
+        for (var i = 0; i < n; i++) {
+          h += '<div class="sk-row" aria-hidden="true"><span class="sk-av"></span>' +
+            '<span class="sk-lines"><span class="sk-l1"></span><span class="sk-l2"></span></span></div>';
+        }
+        return h;
+      }
+      function renderSkeleton(n) {
+        lastListHtml = null;
+        el('convList').innerHTML = skeletonHtml(n);
+      }
+
       function renderConvs() {
         var box = el('convList');
         var all = state.convs;
         var list = state.tab === 'all' ? all : all.filter(function (c) { return c.kind === state.tab; });
 
         if (!list.length) {
-          box.innerHTML = '<div class="empty-box"><strong>' + esc(T('fr.noSession')) + '</strong>' +
+          var empty = '<div class="empty-box"><strong>' + esc(T('fr.noSession')) + '</strong>' +
             esc(state.tab === 'dm' ? T('fr.empty') : (state.tab === 'group' ? T('fr.noGroups') : T('fr.noSession'))) + '</div>';
+          if (empty !== lastListHtml) { box.innerHTML = empty; lastListHtml = empty; }
+          updateUnreadUi();
           return;
         }
-        box.innerHTML = list.map(convHtml).join('');
 
-        // 未读汇总写进页面标题 + 顶部角标
-        var total = all.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
-        var base = T('fr.msgTitle');
-        d.title = (total > 0 ? '(' + total + ') ' : '') + base + ' - Cealin';
+        // 内容未变则不重绘 DOM：轮询不再打断滚动位置与按压状态
+        var html = list.map(convHtml).join('');
+        if (html !== lastListHtml) {
+          var y = w.pageYOffset || d.documentElement.scrollTop || 0;
+          box.innerHTML = html;
+          lastListHtml = html;
+          if (y > 0) { try { w.scrollTo(0, y); } catch (e) { } }
+        }
+        updateUnreadUi();
       }
 
       function renderRequests(list) {
@@ -703,12 +753,37 @@
       }
 
       /* ---------------- 底部面板通用 ---------------- */
+      var SHEETS = [['frMask', 'frSheet'], ['ffMask', 'ffSheet'], ['grpMask', 'grpSheet']];
+      function anySheetOpen() {
+        for (var i = 0; i < SHEETS.length; i++) {
+          var m = el(SHEETS[i][0]);
+          if (m && m.classList.contains('on')) return true;
+        }
+        return false;
+      }
+      function onSheetKey(ev) {
+        if (ev.key === 'Escape' || ev.key === 'Esc') {
+          closeSheet('frMask', 'frSheet');
+          closeSheet('ffMask', 'ffSheet');
+          closeSheet('grpMask', 'grpSheet');
+        }
+      }
+      function syncSheetLock() {
+        if (anySheetOpen()) {
+          d.body.classList.add('sheet-open');
+          d.addEventListener('keydown', onSheetKey);
+        } else {
+          d.body.classList.remove('sheet-open');
+          d.removeEventListener('keydown', onSheetKey);
+        }
+      }
       function openSheet(maskId, sheetId) {
         var m = el(maskId), s = el(sheetId);
         if (!m || !s) return;
         m.classList.add('on');
         s.classList.add('on');
         s.setAttribute('aria-hidden', 'false');
+        syncSheetLock();
       }
       function closeSheet(maskId, sheetId) {
         var m = el(maskId), s = el(sheetId);
@@ -716,6 +791,7 @@
         m.classList.remove('on');
         s.classList.remove('on');
         s.setAttribute('aria-hidden', 'true');
+        syncSheetLock();
       }
 
       /* ---------------- 长按会话：操作面板 ---------------- */
@@ -752,7 +828,10 @@
           var id = pressStart.row.getAttribute('data-id');
           var name = pressStart.row.getAttribute('data-name') || id;
           var conv = state.convs.filter(function (c) { return c.kind === kind && c.id === id; })[0];
-          if (conv) openConvSheet(conv);
+          if (conv) {
+            openConvSheet(conv);
+            try { if (w.navigator && w.navigator.vibrate) w.navigator.vibrate(12); } catch (e) { }
+          }
         }, 480);
       }
       function onConvPointerMove(ev) {
@@ -793,6 +872,28 @@
           gpost({ action: 'read', gid: c.id }).then(function () { load(true); });
         }
       }
+      function actReadAll() {
+        var targets = (state.convs || []).filter(function (c) {
+          return c.unread > 0 && (c.kind === 'dm' || c.kind === 'group');
+        });
+        if (!targets.length) return;
+        var btn = el('btnReadAll');
+        if (btn) btn.disabled = true;
+        var i = 0;
+        // 串行写入，避免一次性并发打满 KV 写额度
+        function step() {
+          if (i >= targets.length) return Promise.resolve();
+          var c = targets[i++];
+          var req = c.kind === 'dm' ? fpost({ action: 'read', peer: c.id }) : gpost({ action: 'read', gid: c.id });
+          return req.then(step, step);
+        }
+        step().then(function () {
+          if (btn) btn.disabled = false;
+          setMsg(el('listMsg'), null, 'fr.readAllDone', true);
+          load(true);
+        });
+      }
+
       function actRemove() {
         if (!sheetCtx || sheetCtx.kind !== 'dm') return;
         var c = sheetCtx;
@@ -963,6 +1064,10 @@
         });
         el('btnFind').addEventListener('click', function () { openSheet('ffMask', 'ffSheet'); });
         el('btnNewGroup').addEventListener('click', openGroupSheet);
+        var rAll = el('btnReadAll');
+        rAll.title = T('fr.readAll');
+        rAll.setAttribute('aria-label', T('fr.readAll'));
+        rAll.addEventListener('click', actReadAll);
 
         // 通知开关
         el('btnNotify').addEventListener('click', function () {
@@ -1022,6 +1127,8 @@
           return;
         }
         bind();
+        renderSkeleton(6);
+        updateUnreadUi();
         load(false).then(function () {
           schedulePoll();
           if (w.cealinNotify && w.cealinNotify.supported) { /* 通知能力按需开启，不主动申请权限 */ }
