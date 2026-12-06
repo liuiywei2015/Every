@@ -500,9 +500,9 @@
   var TAG_MAX_COUNT = 5;
   var TAG_MAX_LEN = 20;
   var TITLE_MAX = 120;
-  var TITLE_MIN_ARTICLE = 10;
-  var TITLE_MIN_VIDEO = 2;
-  var BODY_MIN = 10;
+  var TITLE_MIN_ARTICLE = 1;   // 标题可极短，不要求凑字数
+  var TITLE_MIN_VIDEO = 1;
+  var BODY_MIN = 1;          // 正文不再强制凑字数
 
   // ============ 状态 ============
   var S = {
@@ -1376,11 +1376,8 @@
 
     if (kind === 'video') {
       if (!S.media) { tip('还没有选视频'); return; }
-      if (title.length < TITLE_MIN_VIDEO) { tip('写几个字当标题吧'); return; }
     } else {
-      if (body.length < BODY_MIN) { tip('正文至少 ' + BODY_MIN + ' 个字'); return; }
       if (!S.images.length) { tip('图文内容至少需要 1 张图片，或改为发布视频'); return; }
-      if (title.length < TITLE_MIN_ARTICLE) { tip('正文首行太短，标题至少 ' + TITLE_MIN_ARTICLE + ' 个字'); return; }
     }
 
     btnPublish.disabled = true;

@@ -39,9 +39,9 @@ const INDEX_MAX = 500;
 const ACCOUNT_PREFIX = 'account:';
 
 // 正文与结构约束（接口侧二次校验，不依赖前端）
-const TITLE_MIN = 10;
+const TITLE_MIN = 1;      // 标题可以为空或极短，留空时后端用正文首段兜底
 const TITLE_MAX = 120;
-const BODY_MIN = 10;
+const BODY_MIN = 1;       // 正文不再要求凑字数
 const BODY_MAX = 20000;
 const TAG_MAX_COUNT = 5;
 const TAG_MAX_LEN = 20;
@@ -119,8 +119,13 @@ const ASSET_RISK_EXT = ['exe', 'bat', 'cmd', 'ps1', 'vbs', 'js', 'jar', 'msi', '
 // 三档结论：block（违规且置信度达标，直接拦截）/ pass（正常且置信度达标，直接放行）
 //           / manual（无法判定或置信不足，转人工待审）
 // env.AI 未绑定时 hasAI() 为 false，投稿与评论完全保持原人工流程，不阻塞发布。
-const AI_BLOCK_SCORE = 60;      // 判定违规且置信度 >= 60 才拦截，避免误杀
-const AI_PASS_SCORE = 60;       // 判定正常且置信度 >= 60 才自动放行，否则转人工
+const AI_BLOCK_SCORE = 60;      // 评论：判定违规且置信度 >= 60 才拦截，避免误杀
+const AI_PASS_SCORE = 60;       // 评论：判定正常且置信度 >= 60 才自动放行，否则转人工
+// 投稿侧单独放宽：只对明确的违规拦，其余一律放行
+const AI_SUBMIT_BLOCK_SCORE = 92;  // 投稿违规置信度 >= 92 才拦截
+const AI_SUBMIT_PASS_SCORE = 20;   // 投稿正常置信度 >= 20 即自动放行
+// 投稿的标题 / 标签 / 外链 / 正文不再送模型审核（AI 只判定媒体内容，文本不参与）
+const AI_TEXT_GATE = false;
 const AI_GATE_TIMEOUT_MS = 20000; // 单次审核超时上限，超时按"无法判定"转人工，不阻塞提交
 const AI_CMT_TEXT_MAX = 500;    // 评论送模型的字数上限（与 CMT_TEXT_MAX 一致）
 
@@ -1230,7 +1235,7 @@ async function handleSubmit(env, body) {
   const authorEmail = author.email;
   if (!authorName) return fail(401, '账号不存在或已失效，请重新登录', 'bad_account');
 
-  const title = trimStr(body.title);
+  let title = trimStr(body.title);
   // 内容类型：article（图文） / video（视频）。视频条目与文章共用同一套 KV 数据结构
   const postKind = str(body.kind).toLowerCase() === KIND_VIDEO ? KIND_VIDEO : 'article';
 
@@ -1240,11 +1245,13 @@ async function handleSubmit(env, body) {
   const blocks = hasBlocks ? pickBlocks(body.blocks, incomingImages) : [];
   const bodyText = blocks.length ? blocksToText(blocks) : str(body.body).replace(/^\s+|\s+$/g, '');
 
-  const titleMin = postKind === KIND_VIDEO ? 2 : TITLE_MIN;
+  // 标题可以不写：留空时用正文首段自动兜底，避免用户为凑字数硬编标题
+  if (!title) {
+    title = (bodyText.replace(/\s+/g, ' ').trim() || '无标题').slice(0, 40);
+  }
+  const titleMin = postKind === KIND_VIDEO ? 1 : TITLE_MIN;
   if (title.length < titleMin || title.length > TITLE_MAX) {
-    return fail(400, postKind === KIND_VIDEO
-      ? '标题需要 ' + titleMin + '-' + TITLE_MAX + ' 字'
-      : '标题需要 ' + TITLE_MIN + '-' + TITLE_MAX + ' 字', 'title_len');
+    return fail(400, '标题最多 ' + TITLE_MAX + ' 字（可以不写）', 'title_len');
   }
   if (postKind === KIND_VIDEO) {
     // 视频简介可选，最长沿用正文上限
@@ -1413,7 +1420,7 @@ async function handleSubmit(env, body) {
     if (hasAI(env)) {
       gateAi = await aiGuard(function () { return aiReviewOne(env, article); });
       if (gateAi) {
-        const decision = aiDecide(gateAi);
+        const decision = aiDecide(gateAi, AI_SUBMIT_BLOCK_SCORE, AI_SUBMIT_PASS_SCORE);
         article.ai = aiRecord(gateAi, decision);
         article.aiDecision = decision;
         article.aiAt = article.ai.at;
@@ -1718,12 +1725,16 @@ async function aiReviewOne(env, article) {
   const images = Array.isArray(article.images) ? article.images : [];
   const files = Array.isArray(article.files) ? article.files : [];
 
-  // 1) 正文
+  // 1) 标题 / 标签 / 正文：AI_TEXT_GATE 关闭时完全不送模型，视为"无文本风险"
   let textRes;
-  try {
-    textRes = await aiTextJudge(env, article);
-  } catch (err) {
-    textRes = { violated: null, score: 0, reason: '正文判定失败：' + String((err && err.message) || err).slice(0, 80) };
+  if (!AI_TEXT_GATE) {
+    textRes = { violated: false, score: 100, reason: '标题与正文不参与自动审核' };
+  } else {
+    try {
+      textRes = await aiTextJudge(env, article);
+    } catch (err) {
+      textRes = { violated: null, score: 0, reason: '正文判定失败：' + String((err && err.message) || err).slice(0, 80) };
+    }
   }
 
   // 2) 图片（最多 AI_IMG_MAX 张，逐张串行）
@@ -1769,10 +1780,10 @@ async function aiReviewOne(env, article) {
     if (badAssets.length) chunks.push('附件：' + assetReason);
     reason = chunks.join('；');
   } else if (assetVerdict === '') {
-    // 附件（图片）未能完成自动判定：不得直接放行，转人工复核
-    verdict = '';
-    score = textRes.score;
-    reason = assetReason || '附件未能完成自动判定，请人工复核';
+    // 附件（图片）未能完成自动判定：放宽为直接放行，仅留痕供人工抽查
+    verdict = 'pass';
+    score = Math.max(0, textRes.score || 0);
+    reason = '附件未能完成自动判定，已放行（可人工抽查）';
   } else if (textRes.violated === false) {
     verdict = 'pass';
     score = textRes.score;
@@ -1824,11 +1835,13 @@ async function aiGuard(fn) {
 }
 
 // 判定结论 -> 发布决策；置信度不足或解析失败一律 manual（转人工待审）
-function aiDecide(ai) {
+function aiDecide(ai, blockScore, passScore) {
   if (!ai || (ai.verdict !== 'reject' && ai.verdict !== 'pass')) return 'manual';
+  const blockAt = typeof blockScore === 'number' ? blockScore : AI_BLOCK_SCORE;
+  const passAt = typeof passScore === 'number' ? passScore : AI_PASS_SCORE;
   const score = typeof ai.score === 'number' && isFinite(ai.score) ? ai.score : 0;
-  if (ai.verdict === 'reject') return score >= AI_BLOCK_SCORE ? 'block' : 'manual';
-  return score >= AI_PASS_SCORE ? 'pass' : 'manual';
+  if (ai.verdict === 'reject') return score >= blockAt ? 'block' : 'manual';
+  return score >= passAt ? 'pass' : 'manual';
 }
 
 // 评论侧判定：复用 aiTextJudge 链路，换成评论系统提示
