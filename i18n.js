@@ -1225,7 +1225,7 @@
     'title.write': { zh: '写文章 - 新林元素网', en: 'Write an article - Cealin', ja: '記事を書く - Cealin', ko: '글쓰기 - Cealin', es: 'Escribir un artículo - Cealin' },
 
     /* ---------- 好友 / 私聊 ---------- */
-    'nav.friends': { zh: '朋友', en: 'Friends', ja: 'フレンド', ko: '친구', es: 'Amigos' },
+    'nav.friends': { zh: '消息', en: 'Messages', ja: 'メッセージ', ko: '메시지', es: 'Mensajes' },
     'title.friends': { zh: '好友 - 新林元素网', en: 'Friends - Cealin', ja: 'フレンド - Cealin', ko: '친구 - Cealin', es: 'Amigos - Cealin' },
     'title.dm': { zh: '私聊 - 新林元素网', en: 'Private chat - Cealin', ja: '個別チャット - Cealin', ko: '1:1 채팅 - Cealin', es: 'Chat privado - Cealin' },
 
@@ -1280,6 +1280,17 @@
     'fr.err.server': { zh: '服务暂时不可用，请稍后重试', en: 'Service unavailable—try again later', ja: '一時的に利用できません。後でお試しください', ko: '일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요', es: 'Servicio no disponible: inténtalo más tarde' },
     'fr.err.network': { zh: '网络异常，请检查连接', en: 'Network error—check your connection', ja: '通信エラー：接続を確認してください', ko: '네트워크 오류: 연결을 확인하세요', es: 'Error de red: revisa la conexión' },
     'title.group': { zh: '群聊', en: 'Group chat', ja: 'グループチャット', ko: '그룹 채팅', es: 'Chat grupal' },
+    'title.messages': { zh: '消息 - 新林元素网', en: 'Messages - Cealin', ja: 'メッセージ - Cealin', ko: '메시지 - Cealin', es: 'Mensajes - Cealin' },
+    'fr.tabAll': { zh: '全部', en: 'All', ja: 'すべて', ko: '전체', es: 'Todo' },
+    'fr.tabDm': { zh: '私聊', en: 'Direct', ja: 'ダイレクト', ko: '1:1 채팅', es: 'Directos' },
+    'fr.tabGroup': { zh: '群聊', en: 'Groups', ja: 'グループ', ko: '그룹', es: 'Grupos' },
+    'fr.tabRoom': { zh: '聊天室', en: 'Chat room', ja: 'チャットルーム', ko: '채팅방', es: 'Sala de chat' },
+    'fr.noSession': { zh: '还没有会话', en: 'No conversations yet', ja: 'まだ会話がありません', ko: '아직 대화가 없습니다', es: 'Sin conversaciones' },
+    'fr.noMessage': { zh: '还没有消息', en: 'No messages yet', ja: 'まだメッセージがありません', ko: '아직 메시지가 없습니다', es: 'Sin mensajes' },
+    'fr.yesterday': { zh: '昨天', en: 'Yesterday', ja: '昨日', ko: '어제', es: 'Ayer' },
+    'fr.findFriend': { zh: '找朋友', en: 'Find friends', ja: '友だちを探す', ko: '친구 찾기', es: 'Buscar amigos' },
+    'fr.newFriend': { zh: '新的朋友', en: 'New friends', ja: '新しい友だち', ko: '새 친구', es: 'Nuevos amigos' },
+    'fr.pickedTpl': { zh: '已选 {n} 人', en: '{n} selected', ja: '{n} 人選択済み', ko: '{n}명 선택', es: '{n} seleccionados' },
     'fr.msgTitle': { zh: '消息', en: 'Messages', ja: 'メッセージ', ko: '메시지', es: 'Mensajes' },
     'fr.newGroup': { zh: '新建群聊', en: 'New group', ja: 'グループ作成', ko: '그룹 만들기', es: 'Nuevo grupo' },
     'fr.roomEntry': { zh: '聊天室', en: 'Chat room', ja: 'チャットルーム', ko: '채팅방', es: 'Sala de chat' },

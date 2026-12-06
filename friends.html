@@ -14,10 +14,10 @@
 <script src="presence.js?v=20261205c"></script>
 <link rel="stylesheet" href="theme.css?v=20261205c">
 <link rel="stylesheet" href="float-label.css?v=20261205c">
-<title data-i18n="title.friends">好友 - Cealin</title>
+<title data-i18n="title.messages">消息 - Cealin</title>
 <style>
   /* 主题变量统一由 theme.css 提供（含明亮模式），此处不再覆盖 */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
 
   body {
@@ -28,63 +28,36 @@
     background: var(--page-bg);
   }
 
-  .art-bg {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    background-image: url('assets/bg.jpg');
-    background-size: cover;
-    background-position: center;
-  }
-
+  .art-bg { position: fixed; inset: 0; z-index: 0; background-image: url('assets/bg.jpg'); background-size: cover; background-position: center; filter: var(--art-filter); }
   .glow {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
     background:
       radial-gradient(ellipse 55% 42% at 50% 46%, rgba(255, 196, 120, 0.20), transparent 62%),
       radial-gradient(ellipse 40% 35% at 50% 60%, rgba(230, 170, 90, 0.10), transparent 70%),
       linear-gradient(180deg, rgba(var(--veil-rgb), 0.30) 0%, rgba(var(--veil-rgb), 0) 30%, rgba(var(--veil-rgb), 0.20) 78%, rgba(var(--veil-rgb), 0.55) 100%);
   }
-
   .grain {
-    position: fixed;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    opacity: 0.07;
-    mix-blend-mode: overlay;
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    opacity: var(--grain-opacity); mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   /* ========== 顶部导航栏（苹果液态玻璃） ========== */
   .topbar {
-    position: fixed;
-    top: 14px;
-    left: 20px;
-    right: 20px;
-    z-index: 10;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 26px;
-    border-radius: 22px;
+    position: fixed; top: 14px; left: 20px; right: 20px; z-index: 10;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 26px; border-radius: 22px;
     background: linear-gradient(135deg, rgba(var(--line-rgb), 0.16), rgba(var(--line-rgb), 0.06) 48%, rgba(200, 169, 110, 0.08));
-    -webkit-backdrop-filter: blur(20px) saturate(170%);
-    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
     border: 1px solid rgba(var(--line-rgb), 0.18);
-    box-shadow:
-      0 12px 36px rgba(var(--shadow-rgb), 0.30),
-      inset 0 1px 0 rgba(var(--line-rgb), 0.25),
-      inset 0 -1px 0 rgba(var(--line-rgb), 0.05);
+    box-shadow: 0 12px 36px rgba(var(--shadow-rgb), 0.30), inset 0 1px 0 rgba(var(--line-rgb), 0.25), inset 0 -1px 0 rgba(var(--line-rgb), 0.05);
   }
-  .logo { font-size: 22px; font-weight: 800; letter-spacing: 0.06em; color: var(--fg); text-decoration: none; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 800; letter-spacing: 0.06em; color: var(--fg); text-decoration: none; }
+  .logo-mark { display: block; }
   .nav-right { display: flex; align-items: center; gap: 26px; }
   .menu { display: flex; gap: 22px; list-style: none; }
   .menu a { font-size: 15px; font-weight: 500; color: var(--muted); text-decoration: none; transition: color 0.3s ease; }
-  .menu a:hover { color: var(--fg); }
-  .menu a.active { color: var(--fg); }
+  .menu a:hover, .menu a.active { color: var(--fg); }
   .menu a.active::after { content: ""; display: block; height: 1px; margin-top: 3px; background: rgba(var(--fg-rgb), 0.45); }
   .avatar {
     width: 34px; height: 34px; border-radius: 50%;
@@ -94,288 +67,188 @@
   }
   .avatar::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid rgba(var(--hl-rgb), 0.15); }
 
-  /* ========== 页面主体 ========== */
-  .hero {
-    position: relative;
-    z-index: 5;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 110px 24px 70px;
-  }
-  .title {
-    font-size: clamp(40px, 7vw, 84px);
-    font-weight: 800;
-    letter-spacing: 0.10em;
-    text-indent: 0.10em;
-    line-height: 1;
-    color: var(--fg);
-    text-shadow: 0 4px 60px rgba(var(--shadow-rgb), 0.45);
-    user-select: none;
-    animation: fadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .page-sub {
-    margin-top: 22px;
-    max-width: 560px;
-    font-size: 14px;
-    line-height: 1.8;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    opacity: 0;
-    animation: fadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
-  }
+  /* ========== 消息页主体（抖音式：会话流） ========== */
+  .wrap { position: relative; z-index: 5; padding: 96px 16px 110px; display: flex; justify-content: center; }
+  .panel { width: min(720px, 100%); }
 
-  .card {
-    margin-top: 28px;
-    width: min(620px, 94vw);
-    background: rgba(var(--panel-rgb), 0.5);
-    border: 1px solid rgba(var(--line-rgb), 0.1);
-    border-radius: 18px;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 24px 80px rgba(var(--shadow-rgb), 0.45);
-    padding: 24px 26px 26px;
-    text-align: left;
-    opacity: 0;
-    animation: fadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  /* 标题栏 + 快捷入口 */
+  .mb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 6px 6px 14px; }
+  .mb-title { font-size: 34px; font-weight: 800; letter-spacing: 0.04em; line-height: 1.1; color: var(--fg); }
+  .mb-title .mb-dot { display: none; }
+  .mb-acts { display: flex; align-items: center; gap: 10px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(var(--line-rgb), 0.14); background: rgba(var(--line-rgb), 0.06);
+    color: var(--fg); cursor: pointer; transition: background 0.25s ease, transform 0.2s ease;
   }
-  .card.c1 { animation-delay: 0.45s; }
-  .card.c2 { animation-delay: 0.55s; }
-  .card.c3 { animation-delay: 0.65s; }
+  .icon-btn:hover { background: rgba(var(--line-rgb), 0.12); }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn svg { width: 18px; height: 18px; }
 
-  .card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
+  /* 圆形快捷入口（新的朋友 / 找朋友 / 建群 / 聊天室） */
+  .quick { display: flex; gap: 18px; padding: 4px 6px 16px; overflow-x: auto; scrollbar-width: none; }
+  .quick::-webkit-scrollbar { display: none; }
+  .q-item { flex: 0 0 auto; width: 62px; display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: transparent; cursor: pointer; color: inherit; font: inherit; }
+  .q-ico {
+    position: relative; width: 54px; height: 54px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(150deg, rgba(var(--line-rgb), 0.14), rgba(var(--line-rgb), 0.05));
+    border: 1px solid rgba(var(--line-rgb), 0.14); color: var(--fg);
+    box-shadow: 0 8px 22px rgba(var(--shadow-rgb), 0.28), inset 0 1px 0 rgba(var(--line-rgb), 0.16);
   }
-  .sec-title {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    color: var(--gold-light);
+  .q-ico svg { width: 22px; height: 22px; }
+  .q-name { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .q-badge {
+    position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(255, 107, 94, 0.42);
   }
-  .sec-count {
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-  }
+  .q-badge[hidden] { display: none; }
 
-  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
-  .field label { font-size: 12px; letter-spacing: 0.1em; color: var(--muted); }
-  .field input {
-    width: 100%;
-    padding: 11px 14px;
-    border-radius: 10px;
-    border: 1px solid rgba(var(--line-rgb), 0.14);
-    background: rgba(var(--line-rgb), 0.05);
-    color: var(--fg);
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-    transition: border-color 0.3s ease;
+  /* Tab：全部 / 私聊 / 群聊 / 聊天室 */
+  .mb-tabs { display: flex; gap: 22px; padding: 0 8px 10px; border-bottom: 1px solid rgba(var(--line-rgb), 0.08); }
+  .mb-tab {
+    position: relative; border: 0; background: transparent; cursor: pointer; font: inherit;
+    padding: 6px 2px 10px; font-size: 14px; font-weight: 500; color: var(--muted); transition: color 0.22s ease;
   }
-  .field input:focus { border-color: var(--gold); }
-  .field input::placeholder { color: var(--muted); }
+  .mb-tab.on { color: var(--fg); font-weight: 700; }
+  .mb-tab.on::after { content: ""; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); width: 18px; height: 2px; border-radius: 2px; background: var(--gold-light); }
 
-  .search-row { display: flex; gap: 10px; align-items: flex-end; }
-  .search-row .field { flex: 1; margin-bottom: 14px; }
-
-  .primary-btn {
-    display: inline-block;
-    padding: 11px 26px;
-    border-radius: 999px;
-    border: 1px solid rgba(200, 169, 110, 0.55);
-    background: rgba(200, 169, 110, 0.18);
-    color: var(--fg);
-    font-family: inherit;
-    font-size: 13px;
-    letter-spacing: 0.1em;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  /* 会话列表 */
+  .conv-list { padding: 4px 0 0; }
+  .conv {
+    display: flex; align-items: center; gap: 13px; width: 100%; text-align: left;
+    padding: 12px 10px; border: 0; border-radius: 16px; background: transparent;
+    cursor: pointer; color: inherit; font: inherit; transition: background 0.2s ease;
   }
-  .primary-btn:hover:not(:disabled) { background: rgba(200, 169, 110, 0.34); transform: translateY(-1px); box-shadow: 0 6px 22px rgba(200, 169, 110, 0.18); }
-  .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .ghost-btn {
-    display: inline-block;
-    padding: 7px 16px;
-    border-radius: 999px;
-    border: 1px solid rgba(var(--line-rgb), 0.18);
-    background: rgba(var(--line-rgb), 0.05);
-    color: var(--muted);
-    font-family: inherit;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+  .conv:hover { background: rgba(var(--line-rgb), 0.06); }
+  .conv:active { background: rgba(var(--line-rgb), 0.1); }
+  .cv-av {
+    flex: 0 0 auto; width: 50px; height: 50px; border-radius: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 700; color: #f7f4ee;
+    background: linear-gradient(150deg, hsl(var(--h, 40) 42% 46%), hsl(var(--h, 40) 34% 30%));
+    box-shadow: 0 6px 18px rgba(var(--shadow-rgb), 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    position: relative; overflow: hidden;
   }
-  .ghost-btn:hover:not(:disabled) { color: var(--fg); border-color: var(--gold); transform: translateY(-1px); }
-  .ghost-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .cv-av.room { background: linear-gradient(150deg, #c8a96e, #7c6034); }
+  .cv-av .cv-online {
+    position: absolute; right: 2px; bottom: 2px; width: 11px; height: 11px; border-radius: 50%;
+    background: var(--ok); border: 2px solid rgba(20, 24, 26, 0.9);
+  }
+  .cv-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .cv-line1 { display: flex; align-items: center; gap: 6px; }
+  .cv-name { font-size: 15px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62%; }
+  .cv-tag { flex: 0 0 auto; font-size: 10px; padding: 1px 6px; border-radius: 6px; color: var(--gold-light); border: 1px solid rgba(200, 169, 110, 0.35); }
+  .cv-time { margin-left: auto; font-size: 11px; color: var(--muted); flex: 0 0 auto; }
+  .cv-line2 { display: flex; align-items: center; gap: 8px; }
+  .cv-last { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cv-badge {
+    margin-left: auto; flex: 0 0 auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--danger); color: #fff; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .cv-badge[hidden] { display: none; }
 
-  .msg { min-height: 18px; margin-top: 10px; font-size: 12px; line-height: 1.7; letter-spacing: 0.05em; color: var(--err); }
+  .empty-box { text-align: center; padding: 54px 20px; color: var(--muted); font-size: 13px; line-height: 1.9; }
+  .empty-box strong { display: block; font-size: 15px; color: var(--fg); margin-bottom: 6px; font-weight: 600; }
+  .msg { margin: 10px 8px 0; font-size: 12.5px; color: var(--err); min-height: 16px; }
   .msg.ok { color: var(--ok); }
 
-  .empty { padding: 16px 2px; font-size: 12px; letter-spacing: 0.06em; color: var(--muted); }
+  .back-home { display: block; margin: 34px auto 0; text-align: center; font-size: 13px; color: var(--muted); text-decoration: none; }
+  .back-home:hover { color: var(--fg); }
 
-  /* 官方账号标识：金色渐变胶囊 + 对勾（与聊天室 V 标同一套视觉） */
-  .msg-official {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 1px 7px 1px 5px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: #2b2417;
-    background: linear-gradient(145deg, #f0cf8f, #c8a96e 55%, #a8874f);
-    box-shadow: 0 1px 7px rgba(200, 169, 110, 0.5), inset 0 1px 0 rgba(var(--line-rgb), 0.45);
-    vertical-align: 1px;
-    white-space: nowrap;
+  /* ========== 底部面板（长按操作 / 找朋友 / 建群） ========== */
+  .f-mask {
+    position: fixed; inset: 0; z-index: 60; background: rgba(4, 6, 6, 0.55);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    opacity: 0; pointer-events: none; transition: opacity 0.24s ease;
   }
-  .msg-official svg { display: block; width: 9px; height: 9px; }
+  .f-mask.on { opacity: 1; pointer-events: auto; }
+  .f-sheet {
+    position: fixed; left: 50%; bottom: 0; z-index: 61; transform: translate(-50%, 102%);
+    width: min(560px, 100%); max-height: 82vh; overflow-y: auto;
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--panel-bg) 92%, #0b0d0c);
+    background-color: rgba(var(--panel-rgb), 0.96);
+    border: 1px solid rgba(var(--line-rgb), 0.12); border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -18px 60px rgba(var(--shadow-rgb), 0.55);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .f-sheet.on { transform: translate(-50%, 0); }
+  .f-sheet-who { font-size: 12px; color: var(--muted); text-align: center; padding: 4px 0 12px; }
+  .f-sheet-btn {
+    display: block; width: 100%; padding: 15px 12px; margin-bottom: 8px; border-radius: 14px;
+    border: 1px solid rgba(var(--line-rgb), 0.1); background: rgba(var(--line-rgb), 0.05);
+    color: var(--fg); font: inherit; font-size: 14.5px; cursor: pointer; transition: background 0.2s ease;
+  }
+  .f-sheet-btn:hover { background: rgba(var(--line-rgb), 0.1); }
+  .f-sheet-btn.danger { color: var(--danger); }
+  .f-sheet-cancel {
+    display: block; width: 100%; padding: 15px 12px; margin-top: 6px; border-radius: 14px;
+    border: 1px solid rgba(var(--line-rgb), 0.12); background: transparent;
+    color: var(--muted); font: inherit; font-size: 14.5px; cursor: pointer;
+  }
+  .f-sheet-title { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 12px; }
+  .f-sheet-title strong { font-size: 15px; font-weight: 700; }
+  .f-sheet-x { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(var(--line-rgb), 0.12); background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; }
 
-  /* 搜索结果卡 */
-  .result {
-    margin-top: 4px;
-    padding: 14px 16px;
-    border-radius: 14px;
-    border: 1px dashed rgba(200, 169, 110, 0.5);
-    background: rgba(200, 169, 110, 0.08);
-    display: none;
+  /* 找朋友：搜索 + 申请列表 */
+  .ff-search { display: flex; gap: 10px; padding: 2px 0 12px; }
+  .ff-input {
+    flex: 1 1 auto; min-width: 0; padding: 12px 14px; border-radius: 13px; font: inherit; font-size: 14px;
+    border: 1px solid rgba(var(--line-rgb), 0.14); background: var(--input-bg); color: var(--fg); outline: none;
   }
-  .result.show { display: block; }
-  .r-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .r-name { font-size: 15px; font-weight: 600; color: var(--fg); }
-  .r-id { font-size: 12px; letter-spacing: 0.1em; color: var(--muted); font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace; }
-  .r-state { font-size: 12px; color: var(--gold-light); letter-spacing: 0.06em; }
-  .r-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .ff-input:focus { border-color: rgba(200, 169, 110, 0.55); }
+  .btn-solid {
+    flex: 0 0 auto; padding: 12px 18px; border-radius: 13px; border: 0; cursor: pointer;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold)); color: #23261f;
+    font: inherit; font-size: 14px; font-weight: 700;
+  }
+  .btn-solid:disabled { opacity: 0.55; cursor: default; }
+  .btn-line {
+    padding: 8px 14px; border-radius: 11px; cursor: pointer; font: inherit; font-size: 12.5px;
+    border: 1px solid rgba(var(--line-rgb), 0.16); background: transparent; color: var(--fg);
+  }
+  .ff-sec { font-size: 11px; letter-spacing: 0.12em; color: var(--gold-light); padding: 14px 2px 8px; }
+  .ff-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid rgba(var(--line-rgb), 0.06); }
+  .ff-row:last-child { border-bottom: 0; }
+  .ff-info { flex: 1 1 auto; min-width: 0; }
+  .ff-name { font-size: 14px; font-weight: 600; color: var(--fg); display: flex; align-items: center; gap: 6px; }
+  .ff-sub { font-size: 12px; color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ff-acts { display: flex; gap: 8px; flex: 0 0 auto; }
 
-  /* 在线状态点 */
-  .dot {
-    display: inline-block;
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: rgba(var(--fg-rgb), 0.28);
-    vertical-align: 1px;
-    margin-right: 4px;
-  }
-  .dot.online { background: var(--ok); box-shadow: 0 0 6px rgba(159, 198, 154, 0.8); }
+  /* 建群选人 */
+  .g-list { max-height: 46vh; overflow-y: auto; margin: 4px 0 10px; }
+  .g-row { display: flex; align-items: center; gap: 11px; padding: 9px 2px; cursor: pointer; }
+  .g-row input { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+  .g-av { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #f7f4ee; background: linear-gradient(150deg, hsl(var(--h, 40) 42% 46%), hsl(var(--h, 40) 34% 30%)); }
+  .g-name { flex: 1 1 auto; font-size: 14px; color: var(--fg); }
+  .g-name-input { width: 100%; padding: 12px 14px; border-radius: 13px; font: inherit; font-size: 14px; border: 1px solid rgba(var(--line-rgb), 0.14); background: var(--input-bg); color: var(--fg); outline: none; margin-bottom: 8px; }
+  .g-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
+  .g-count { font-size: 12.5px; color: var(--muted); }
 
-  /* 好友 / 申请行 */
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 4px;
-    border-top: 1px solid rgba(var(--line-rgb), 0.1);
-  }
-  .row:first-of-type { border-top: none; }
-  .row-main { flex: 1; min-width: 0; cursor: pointer; text-align: left; background: none; border: none; color: inherit; font: inherit; padding: 0; }
-  .row-name { font-size: 14px; font-weight: 500; color: var(--fg); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .row-sub { margin-top: 3px; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); }
-  .row-last {
-    margin-top: 4px;
-    font-size: 12px;
-    color: var(--muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
-  .unread {
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--danger);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 20px;
-    text-align: center;
-  }
-  .row-time { font-size: 10px; color: var(--muted); letter-spacing: 0.05em; }
+  /* 明亮模式兜底：玻璃面板加深描边与文字对比 */
+  html.light .conv:hover { background: rgba(92, 80, 54, 0.07); }
+  html.light .f-sheet { background-color: rgba(250, 248, 241, 0.98); }
+  html.light .cv-av { box-shadow: 0 6px 16px rgba(92, 80, 54, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+  html.light .q-ico { border-color: rgba(92, 80, 54, 0.22); }
+  html.light .cv-name, html.light .mb-title, html.light .ff-name, html.light .g-name { color: #23261f; }
+  html.light .cv-last, html.light .q-name, html.light .mb-tab { color: #4a5046; }
 
-  .req-msg {
-    margin-top: 5px;
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--fg);
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: rgba(var(--line-rgb), 0.05);
-    border: 1px solid rgba(var(--line-rgb), 0.08);
+  @media (max-width: 720px) {
+    .topbar { top: 8px; left: 10px; right: 10px; padding: 10px 14px; border-radius: 18px; }
+    .menu { display: none; }
+    .wrap { padding: 84px 10px 100px; }
+    .mb-title { font-size: 28px; }
+    .cv-av { width: 46px; height: 46px; border-radius: 14px; }
   }
-
-  @media (max-width: 480px) {
-    .search-row { flex-direction: column; align-items: stretch; }
-    .search-row .field { margin-bottom: 6px; }
-    .primary-btn { width: 100%; text-align: center; }
-    .row-sub, .row-last { font-size: 11px; }
-  }
-
-  .back-home {
-    margin-top: 30px;
-    font-size: 13px;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    text-decoration: none;
-    border-bottom: 1px solid rgba(var(--fg-rgb), 0.22);
-    padding-bottom: 3px;
-    transition: color 0.3s ease, border-color 0.3s ease;
-    opacity: 0;
-    animation: fadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
-  }
-  .back-home:hover { color: var(--fg); border-color: var(--fg); }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-    /* ---- 朋友模块：消息入口 / 长按操作面板 / 建群弹层 ---- */
-    .row[data-id] { touch-action: pan-y; -webkit-touch-callout: none; }
-    .f-mask { position: fixed; inset: 0; window: 0; background: rgba(8,10,12,0.55); z-index: 220; display: none; }
-    .f-mask.show { display: block; }
-    .f-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 221; max-width: 560px; margin: 0 auto;
-      background: var(--panel-bg, #171b1e); border: 1px solid var(--ui-border, rgba(255,255,255,0.12));
-      border-top-left-radius: 18px; border-top-right-radius: 18px; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-      transform: translateY(104%); transition: transform .22s ease; }
-    .f-sheet.show { transform: none; }
-    .f-sheet-who { font-size: 12px; color: var(--muted, rgba(247,244,238,0.55)); margin: 0 4px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .f-sheet-btn { display: block; width: 100%; text-align: left; padding: 13px 14px; margin-top: 8px; border-radius: 12px;
-      border: 1px solid var(--ui-border, rgba(255,255,255,0.12)); background: transparent; color: var(--fg, #f7f4ee); font-size: 14px; cursor: pointer; }
-    .f-sheet-btn:active { background: rgba(127,127,127,0.14); }
-    .f-sheet-btn.danger { color: #d9534f; }
-    .f-sheet-cancel { display: block; width: 100%; margin-top: 12px; padding: 11px; border: 0; background: transparent;
-      color: var(--muted, rgba(247,244,238,0.55)); font-size: 13px; cursor: pointer; }
-    .g-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    .g-head strong { font-size: 15px; color: var(--fg, #f7f4ee); }
-    .g-x { border: 0; background: transparent; color: var(--muted, rgba(247,244,238,0.55)); font-size: 22px; line-height: 1; cursor: pointer; }
-    .g-hint { font-size: 12px; color: var(--muted, rgba(247,244,238,0.55)); margin: 0 0 10px; }
-    .g-name { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; font-size: 13px;
-      border: 1px solid var(--ui-border, rgba(255,255,255,0.14)); background: transparent; color: var(--fg, #f7f4ee); }
-    .g-list { max-height: 42vh; overflow: auto; margin: 10px 0; border-radius: 10px; border: 1px solid var(--ui-border, rgba(255,255,255,0.1)); }
-    .g-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13px; color: var(--fg, #f7f4ee); cursor: pointer; }
-    .g-item + .g-item { border-top: 1px solid var(--ui-border, rgba(255,255,255,0.08)); }
-    .g-item input { width: 16px; height: 16px; accent-color: #c8a96e; }
-    .g-item .g-sub { font-size: 11px; color: var(--muted, rgba(247,244,238,0.5)); margin-left: auto; }
-    .g-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .g-count { font-size: 12px; color: var(--muted, rgba(247,244,238,0.55)); }
 </style>
-  <script src="notice-link.js?v=20261205c"></script>
-  <script src="i18n.js?v=20261205c"></script>
-<script src="feed.js?v=20261205c"></script>
-  <script src="notify.js?v=20261205c"></script>
+<script src="notice-link.js?v=20261205c"></script>
+<script src="i18n.js?v=20261205c"></script>
+<script src="notify.js?v=20261205c"></script>
 <link rel="stylesheet" href="ui.css?v=20261205c">
-<link rel="stylesheet" href="feed.css?v=20261205c">
 <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="theme-color" content="#0d1117">
@@ -404,95 +277,113 @@
     </div>
   </header>
 
-  <main class="hero">
-    <!-- 好友动态：抖音式竖滑流 -->
-    <section class="card c1 feed-card">
-      <h2 class="sec-title" data-i18n="fr.feedTitle">好友动态</h2>
-      <p class="hint" data-i18n="fr.feedHint">好友发布的视频与文章，上下滑动查看，右侧可直接私信</p>
-      <div class="feed-embed" id="friendFeed"></div>
-    </section>
-    <h1 class="title" data-i18n="fr.title">好友</h1>
-    <p class="page-sub" data-i18n="fr.sub">用编号找到彼此，对方同意后即可私聊</p>
+  <main class="wrap">
+    <div class="panel">
 
-    <!-- 添加好友 -->
-    <section class="card c1">
-      <div class="card-head">
-        <h2 class="sec-title" data-i18n="fr.searchTitle">添加好友</h2>
-      </div>
-      <div class="search-row">
-        <div class="field">
-          <label for="searchInput" data-i18n="fr.searchLabel">对方账号编号</label>
-          <input id="searchInput" type="text" maxlength="8" autocomplete="off" spellcheck="false" data-i18n-ph="fr.searchPh" placeholder="输入完整编号，如 ABCD2345">
+      <div class="mb-head">
+        <h1 class="mb-title" data-i18n="fr.msgTitle">消息</h1>
+        <div class="mb-acts">
+          <button type="button" class="icon-btn" id="btnNewGroup" title="新建群聊" aria-label="新建群聊">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btnNotify" title="开启新消息通知" aria-label="开启新消息通知">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btnFind" title="找朋友" aria-label="找朋友">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </button>
         </div>
-        <button type="button" class="primary-btn" id="btnSearch" data-i18n="fr.searchBtn">搜索</button>
       </div>
-      <div class="result" id="searchResult"></div>
-      <p class="msg" id="searchMsg"></p>
-    </section>
 
-    <!-- 待处理申请 -->
-    <section class="card c2" id="reqCard">
-      <div class="card-head">
-        <h2 class="sec-title" data-i18n="fr.reqTitle">待处理申请</h2>
-        <span class="sec-count" id="reqCount"></span>
+      <!-- 圆形快捷入口 -->
+      <div class="quick">
+        <button type="button" class="q-item" data-quick="newfriend">
+          <span class="q-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+            <span class="q-badge" id="reqBadge" hidden>0</span>
+          </span>
+          <span class="q-name" data-i18n="fr.newFriend">新的朋友</span>
+        </button>
+        <button type="button" class="q-item" data-quick="group">
+          <span class="q-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <span class="q-name" data-i18n="fr.newGroup">新建群聊</span>
+        </button>
+        <button type="button" class="q-item" data-quick="room">
+          <span class="q-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L3 21l1.1-9A8.4 8.4 0 1 1 21 11.5z"/></svg>
+          </span>
+          <span class="q-name" data-i18n="fr.roomEntry">聊天室</span>
+        </button>
+        <button type="button" class="q-item" data-quick="find">
+          <span class="q-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </span>
+          <span class="q-name" data-i18n="fr.findFriend">找朋友</span>
+        </button>
       </div>
-      <div id="reqList"><p class="empty" data-i18n="fr.noReq">暂无待处理申请</p></div>
-      <p class="msg" id="reqMsg"></p>
-    </section>
 
-    <!-- 消息：聊天室与群聊（聊天室已并入朋友模块，不再单列导航） -->
-    <section class="card c2">
-      <div class="card-head">
-        <h2 class="sec-title" data-i18n="fr.msgTitle">消息</h2>
-        <button type="button" class="ghost-btn" id="btnNewGroup" data-i18n="fr.newGroup">新建群聊</button>
+      <!-- 分类 Tab -->
+      <div class="mb-tabs" id="mbTabs">
+        <button type="button" class="mb-tab on" data-tab="all" data-i18n="fr.tabAll">全部</button>
+        <button type="button" class="mb-tab" data-tab="dm" data-i18n="fr.tabDm">私聊</button>
+        <button type="button" class="mb-tab" data-tab="group" data-i18n="fr.tabGroup">群聊</button>
+        <button type="button" class="mb-tab" data-tab="room" data-i18n="fr.tabRoom">聊天室</button>
       </div>
-      <div class="row">
-        <a class="row-main" href="chat.html">
-          <div class="row-name" data-i18n="fr.roomEntry">聊天室</div>
-          <div class="row-sub" data-i18n="fr.roomHint">公共聊天室，按房间代码进入</div>
-        </a>
-      </div>
-      <div id="groupList"><p class="empty" data-i18n="fr.noGroups">还没有群聊，选好友创建一个</p></div>
-      <p class="msg" id="groupMsg"></p>
-    </section>
 
-    <!-- 好友列表 -->
-    <section class="card c3">
-      <div class="card-head">
-        <h2 class="sec-title" data-i18n="fr.listTitle">好友列表</h2>
-        <button type="button" class="ghost-btn" id="btnNotify" data-i18n="fr.notifyOn">开启新消息通知</button>
+      <!-- 会话流 -->
+      <div class="conv-list" id="convList">
+        <div class="empty-box"><strong data-i18n="fr.loading">加载中…</strong></div>
       </div>
-      <div id="friendList"><p class="empty" data-i18n="fr.loading">加载中…</p></div>
       <p class="msg" id="listMsg"></p>
-    </section>
 
-    <a class="back-home" href="index.html" data-i18n="common.backHome">返回首页</a>
+      <a class="back-home" href="index.html" data-i18n="common.backHome">返回首页</a>
+    </div>
   </main>
 
-  <!-- 好友长按操作面板 -->
+  <!-- 长按操作面板 -->
   <div class="f-mask" id="frMask"></div>
   <div class="f-sheet" id="frSheet" role="dialog" aria-modal="true" aria-hidden="true">
     <p class="f-sheet-who" id="sheetWho"></p>
-    <button type="button" class="f-sheet-btn" data-sheet="msg">发消息</button>
+    <button type="button" class="f-sheet-btn" data-sheet="open">进入会话</button>
+    <button type="button" class="f-sheet-btn" data-sheet="read">标为已读</button>
     <button type="button" class="f-sheet-btn" data-sheet="group">拉群聊（新建群）</button>
-    <button type="button" class="f-sheet-btn" data-sheet="profile">查看资料</button>
     <button type="button" class="f-sheet-btn danger" data-sheet="remove">删除好友</button>
     <button type="button" class="f-sheet-cancel" data-sheet="cancel">取消</button>
   </div>
 
-  <!-- 建群弹层：只能从好友列表拉人 -->
+  <!-- 找朋友 / 新的朋友 -->
+  <div class="f-mask" id="ffMask"></div>
+  <div class="f-sheet" id="ffSheet" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="f-sheet-title">
+      <strong data-i18n="fr.findFriend">找朋友</strong>
+      <button type="button" class="f-sheet-x" id="ffClose" aria-label="关闭">×</button>
+    </div>
+    <div class="ff-search">
+      <input class="ff-input" id="searchInput" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="输入对方完整编号" data-i18n-ph="fr.searchPh">
+      <button type="button" class="btn-solid" id="btnSearch" data-i18n="fr.searchBtn">搜索</button>
+    </div>
+    <p class="msg" id="searchMsg"></p>
+    <div id="searchResult"></div>
+    <div class="ff-sec" data-i18n="fr.reqTitle">待处理申请</div>
+    <div id="reqList"><p class="empty-box" data-i18n="fr.noReq">暂无待处理申请</p></div>
+    <p class="msg" id="reqMsg"></p>
+  </div>
+
+  <!-- 建群面板：只能从好友列表拉人 -->
   <div class="f-mask" id="grpMask"></div>
   <div class="f-sheet" id="grpSheet" role="dialog" aria-modal="true" aria-hidden="true">
-    <div class="g-head">
+    <div class="f-sheet-title">
       <strong data-i18n="fr.newGroup">新建群聊</strong>
-      <button type="button" class="g-x" id="grpClose" aria-label="关闭">×</button>
+      <button type="button" class="f-sheet-x" id="grpClose" aria-label="关闭">×</button>
     </div>
-    <p class="g-hint" data-i18n="fr.groupHint">只能从好友列表里选人，创建后即可在「消息」里进入</p>
-    <input class="g-name" id="grpName" type="text" maxlength="20" autocomplete="off" placeholder="群名称（可留空）" data-i18n-ph="fr.groupNamePh">
+    <p class="hint" style="font-size:12px;color:var(--muted);padding:0 2px 10px;" data-i18n="fr.groupHint">只能从好友列表里选人，创建后即可在「消息」里进入</p>
+    <input class="g-name-input" id="grpName" type="text" maxlength="20" autocomplete="off" placeholder="群名称（可留空）" data-i18n-ph="fr.groupNamePh">
     <div class="g-list" id="grpFriends"></div>
     <div class="g-foot">
       <span class="g-count" id="grpCount">已选 0 人</span>
-      <button type="button" class="primary-btn" id="grpCreate">创建</button>
+      <button type="button" class="btn-solid" id="grpCreate">创建</button>
     </div>
     <p class="msg" id="grpMsg"></p>
   </div>
@@ -501,16 +392,16 @@
     (function (w, d) {
       'use strict';
 
-      var API = '/api/friends';
+      var API_FRIENDS = '/api/friends';
+      var API_GROUP = '/api/group';
       var SID_KEY = 'cealin_account_id';
       var SNAME_KEY = 'cealin_account_name';
 
-      // 轮询节奏（按 KV 免费额度标定：轮询全程只读，不产生任何写入）
-      //   前台：30 秒 + 0~10 秒抖动；后台：120 秒 + 0~30 秒抖动（只为推送通知，降低频率省流量）
-      var POLL_VISIBLE = 30000;
-      var POLL_VISIBLE_JITTER = 10000;
-      var POLL_HIDDEN = 120000;
-      var POLL_HIDDEN_JITTER = 30000;
+      // 轮询节奏：列表全程只读（好友列表含最后一条消息与未读数），前台 45 秒、后台 150 秒，均带抖动
+      var POLL_VISIBLE = 45000;
+      var POLL_VISIBLE_JITTER = 15000;
+      var POLL_HIDDEN = 150000;
+      var POLL_HIDDEN_JITTER = 45000;
 
       var T = function (k, p) { return w.cealinT ? w.cealinT(k, p) : k; };
       function el(id) { return d.getElementById(id); }
@@ -518,6 +409,17 @@
         return String(s === undefined || s === null ? '' : s)
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function hashHue(s) {
+        var h = 0, str = String(s || '');
+        for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+        return h;
+      }
+      function initial(name, id) {
+        var s = String(name || id || '').trim();
+        if (!s) return '?';
+        var ch = s.charAt(0);
+        return /[a-z]/i.test(ch) ? ch.toUpperCase() : ch;
       }
 
       var myId = '';
@@ -527,18 +429,23 @@
         myName = String(sessionStorage.getItem(SNAME_KEY) || '').trim();
       } catch (e) { myId = ''; myName = ''; }
 
-      var friendCount = 0;
-      var lastFriends = [];          // 最近一次拉取的好友列表，建群选人用
-      var lastGroups = [];           // 最近一次拉取的群列表
-      var searching = false;
-      var lastLookup = null;   // 最近一次搜索结果，语言切换后原地重绘
-      var noticePeer = '';
+      var state = {
+        tab: 'all',
+        friends: [],
+        groups: [],
+        requests: [],
+        convs: [],
+        loaded: false
+      };
+      var lastFriends = [];       // 建群选人用
       var pollTimer = null;
+      var sheetCtx = null;        // 长按面板上下文
+      var lastLookup = null;
 
       /* ---------------- 请求封装 ---------------- */
-      function post(payload) {
+      function post(api, payload) {
         payload.id = myId;
-        return fetch(API, {
+        return fetch(api, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -547,27 +454,24 @@
         }).then(function (resp) {
           return resp.json().then(function (data) {
             return (data && typeof data === 'object') ? data : { ok: false, code: 'server' };
-          }, function () {
-            return { ok: false, code: 'server' };
-          });
-        }, function () {
-          return { ok: false, code: 'network' };
-        });
+          }, function () { return { ok: false, code: 'server' }; });
+        }, function () { return { ok: false, code: 'network' }; });
       }
+      function fpost(p) { return post(API_FRIENDS, p); }
+      function gpost(p) { return post(API_GROUP, p); }
 
-      // 错误码 → 多语言文案；后端中文文案只作兜底（动态错误不翻译）
       function errKey(code) {
         if (!code) return '';
         var k = 'fr.err.' + code;
         return T(k) !== k ? k : '';
       }
-
       function setMsg(node, code, fallbackKey, ok) {
+        if (!node) return;
         node.className = ok ? 'msg ok' : 'msg';
         var k = errKey(code);
         if (k) { node.setAttribute('data-msg-key', k); node.textContent = T(k); return; }
         node.removeAttribute('data-msg-key');
-        node.textContent = T(fallbackKey);
+        node.textContent = fallbackKey ? T(fallbackKey) : '';
       }
 
       /* ---------------- 时间显示 ---------------- */
@@ -579,72 +483,155 @@
         var now = new Date();
         var sameDay = dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
         if (sameDay) return pad2(dt.getHours()) + ':' + pad2(dt.getMinutes());
-        return pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' ' + pad2(dt.getHours()) + ':' + pad2(dt.getMinutes());
+        var y = new Date(now.getTime() - 86400000);
+        var isYest = dt.getFullYear() === y.getFullYear() && dt.getMonth() === y.getMonth() && dt.getDate() === y.getDate();
+        if (isYest) return T('fr.yesterday');
+        if (dt.getFullYear() !== now.getFullYear()) return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
+        return pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
       }
 
-      /* ---------------- 好友列表渲染 ---------------- */
-      function friendRow(f) {
-        var officialHtml = f.official
-          ? '<span class="msg-official" title="' + esc(T('fr.official')) + '">' +
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-            esc(T('fr.official')) + '</span>'
-          : '';
-        var lastHtml = '';
-        if (f.last) {
-          var body = f.last.img ? '[' + esc(T('fr.image')) + ']' : esc(f.last.text || '');
-          var prefix = f.last.from === myId ? esc(T('fr.mine')) + ' ' : '';
-          lastHtml = '<div class="row-last">' + prefix + body + '</div>';
+      /* ---------------- 会话数据组装（聊天室 + 私聊 + 群聊） ---------------- */
+      function buildConvs() {
+        var convs = [];
+
+        // 1) 公共聊天室：固定置顶入口
+        convs.push({
+          kind: 'room',
+          id: 'room',
+          name: T('fr.roomEntry'),
+          sub: T('fr.roomHint'),
+          time: '',
+          unread: 0,
+          online: false,
+          href: 'chat.html'
+        });
+
+        // 2) 私聊（好友会话）
+        for (var i = 0; i < state.friends.length; i++) {
+          var f = state.friends[i];
+          var body = '';
+          if (f.last) {
+            var prefix = f.last.from === myId ? T('fr.mine') + ' ' : '';
+            body = prefix + (f.last.img ? '[' + T('fr.image') + ']' : String(f.last.text || ''));
+          } else {
+            body = T('fr.noMessage');
+          }
+          convs.push({
+            kind: 'dm',
+            id: f.id,
+            name: f.name || f.id,
+            sub: body,
+            time: f.last ? f.last.time : '',
+            unread: f.unread > 0 ? f.unread : 0,
+            online: !!f.online,
+            official: !!f.official,
+            hasLast: !!f.last,
+            href: 'dm.html?peer=' + encodeURIComponent(f.id)
+          });
         }
-        var unreadHtml = f.unread > 0 ? '<span class="unread">' + (f.unread > 99 ? '99+' : f.unread) + '</span>' : '';
-        return '<div class="row" data-id="' + esc(f.id) + '">' +
-          '<button type="button" class="row-main" data-act="open" data-id="' + esc(f.id) + '">' +
-            '<div class="row-name"><span class="dot' + (f.online ? ' online' : '') + '"></span>' +
-              esc(f.name) + officialHtml + '</div>' +
-            '<div class="row-sub">' + esc(f.id) + ' · ' + esc(f.online ? T('fr.online') : T('fr.offline')) + '</div>' +
-            lastHtml +
-          '</button>' +
-          '<div class="row-side">' + unreadHtml +
-            '<span class="row-time">' + esc(f.last ? fmtTime(f.last.time) : '') + '</span>' +
-            '<button type="button" class="ghost-btn" data-act="remove" data-id="' + esc(f.id) + '" data-name="' + esc(f.name) + '">' + esc(T('fr.delete')) + '</button>' +
-          '</div>' +
-        '</div>';
+
+        // 3) 群聊
+        for (var j = 0; j < state.groups.length; j++) {
+          var g = state.groups[j];
+          var gbody = '';
+          if (g.last) {
+            var gprefix = g.last.from === myId ? T('fr.mine') + ' ' : (g.last.name ? String(g.last.name) + '：' : '');
+            gbody = gprefix + String(g.last.text || '');
+          } else {
+            gbody = T('fr.groupNoMsg');
+          }
+          convs.push({
+            kind: 'group',
+            id: g.id,
+            name: g.name || g.id,
+            sub: gbody,
+            time: g.last ? g.last.time : '',
+            unread: g.unread > 0 ? g.unread : 0,
+            online: false,
+            hasLast: !!g.last,
+            href: 'group.html?gid=' + encodeURIComponent(g.id)
+          });
+        }
+
+        // 排序：聊天室恒在首位；其余按最后消息时间倒序，无消息的按名称
+        var head = convs.slice(0, 1);
+        var rest = convs.slice(1).sort(function (a, b) {
+          var ta = a.time ? String(a.time) : '';
+          var tb = b.time ? String(b.time) : '';
+          if (ta === tb) return String(a.name).localeCompare(String(b.name));
+          if (!ta) return 1;
+          if (!tb) return -1;
+          return ta < tb ? 1 : -1;
+        });
+        return head.concat(rest);
       }
 
-      function renderFriends(list) {
-        friendCount = list.length;
-        lastFriends = list.slice();
-        var box = el('friendList');
+      function convHtml(c) {
+        var avClass = 'cv-av' + (c.kind === 'room' ? ' room' : '');
+        var hue = c.kind === 'room' ? 40 : hashHue(c.id);
+        var tagHtml = '';
+        if (c.kind === 'group') tagHtml = '<span class="cv-tag">' + esc(T('fr.tabGroup')) + '</span>';
+        else if (c.official) tagHtml = '<span class="cv-tag">' + esc(T('fr.official')) + '</span>';
+        var onlineHtml = (c.kind === 'dm' && c.online) ? '<span class="cv-online"></span>' : '';
+        var unreadHtml = c.unread > 0 ? '<span class="cv-badge">' + (c.unread > 99 ? '99+' : c.unread) + '</span>' : '<span class="cv-badge" hidden>0</span>';
+        var icon = c.kind === 'room'
+          ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2a2419" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L3 21l1.1-9A8.4 8.4 0 1 1 21 11.5z"/></svg>'
+          : esc(initial(c.name, c.id));
+        return '<button type="button" class="conv" data-kind="' + c.kind + '" data-id="' + esc(c.id) + '" data-href="' + esc(c.href) + '" data-name="' + esc(c.name) + '">' +
+          '<span class="' + avClass + '" style="--h:' + hue + '">' + icon + onlineHtml + '</span>' +
+          '<span class="cv-main">' +
+            '<span class="cv-line1">' +
+              '<span class="cv-name">' + esc(c.name) + '</span>' + tagHtml +
+              '<span class="cv-time">' + esc(fmtTime(c.time)) + '</span>' +
+            '</span>' +
+            '<span class="cv-line2">' +
+              '<span class="cv-last">' + esc(c.sub) + '</span>' + unreadHtml +
+            '</span>' +
+          '</span>' +
+        '</button>';
+      }
+
+      function renderConvs() {
+        var box = el('convList');
+        var all = state.convs;
+        var list = state.tab === 'all' ? all : all.filter(function (c) { return c.kind === state.tab; });
+
         if (!list.length) {
-          box.innerHTML = '<p class="empty">' + esc(T('fr.empty')) + '</p>';
+          box.innerHTML = '<div class="empty-box"><strong>' + esc(T('fr.noSession')) + '</strong>' +
+            esc(state.tab === 'dm' ? T('fr.empty') : (state.tab === 'group' ? T('fr.noGroups') : T('fr.noSession'))) + '</div>';
           return;
         }
-        box.innerHTML = list.map(friendRow).join('');
+        box.innerHTML = list.map(convHtml).join('');
+
+        // 未读汇总写进页面标题 + 顶部角标
+        var total = all.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+        var base = T('fr.msgTitle');
+        d.title = (total > 0 ? '(' + total + ') ' : '') + base + ' - Cealin';
       }
 
       function renderRequests(list) {
+        state.requests = list.slice();
+        var badge = el('reqBadge');
+        if (list.length) { badge.hidden = false; badge.textContent = list.length > 99 ? '99+' : String(list.length); }
+        else { badge.hidden = true; badge.textContent = '0'; }
+
         var box = el('reqList');
-        var cnt = el('reqCount');
+        if (!box) return;
         if (!list.length) {
-          box.innerHTML = '<p class="empty">' + esc(T('fr.noReq')) + '</p>';
-          cnt.textContent = '';
+          box.innerHTML = '<p class="empty-box" style="padding:22px 10px;">' + esc(T('fr.noReq')) + '</p>';
           return;
         }
-        cnt.textContent = list.length + ' ' + T('fr.pending');
         box.innerHTML = list.map(function (r) {
-          var officialHtml = r.official
-            ? '<span class="msg-official" title="' + esc(T('fr.official')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(T('fr.official')) + '</span>'
-            : '';
-          var msgHtml = r.msg ? '<div class="req-msg">' + esc(r.msg) + '</div>' : '';
-          return '<div class="row">' +
-            '<div class="row-main" style="cursor:default">' +
-              '<div class="row-name">' + esc(r.name) + officialHtml + '</div>' +
-              '<div class="row-sub">' + esc(r.id) + ' · ' + esc(fmtTime(r.ts)) + '</div>' +
-              msgHtml +
-            '</div>' +
-            '<div class="row-side">' +
-              '<button type="button" class="primary-btn" style="padding:7px 16px;font-size:12px;" data-act="accept" data-id="' + esc(r.id) + '">' + esc(T('fr.accept')) + '</button>' +
-              '<button type="button" class="ghost-btn" data-act="reject" data-id="' + esc(r.id) + '">' + esc(T('fr.reject')) + '</button>' +
-            '</div>' +
+          return '<div class="ff-row">' +
+            '<span class="g-av" style="--h:' + hashHue(r.id) + '">' + esc(initial(r.name, r.id)) + '</span>' +
+            '<span class="ff-info">' +
+              '<span class="ff-name">' + esc(r.name || r.id) + '</span>' +
+              '<span class="ff-sub">' + esc((r.msg ? r.msg + ' · ' : '') + (r.id || '')) + '</span>' +
+            '</span>' +
+            '<span class="ff-acts">' +
+              '<button type="button" class="btn-solid" style="padding:8px 14px;font-size:12.5px;" data-act="accept" data-id="' + esc(r.id) + '">' + esc(T('fr.accept')) + '</button>' +
+              '<button type="button" class="btn-line" data-act="reject" data-id="' + esc(r.id) + '">' + esc(T('fr.reject')) + '</button>' +
+            '</span>' +
           '</div>';
         }).join('');
       }
@@ -655,6 +642,7 @@
         for (var i = 0; i < friends.length; i++) {
           var f = friends[i];
           if (!f.last || !f.last.time) continue;
+          if (f.last.from === myId) continue;
           w.cealinNotify.watch({
             key: 'dm:' + f.id,
             msgs: [{ from: f.last.from, name: f.name, text: f.last.text, img: f.last.img, time: f.last.time }],
@@ -667,17 +655,27 @@
       }
 
       /* ---------------- 拉取列表 ---------------- */
-      function loadList(silent) {
-        return post({ action: 'list' }).then(function (data) {
-          if (!data || !data.ok) {
-            if (!silent) setMsg(el('listMsg'), data && data.code, 'fr.err.server', false);
+      function load(silent) {
+        return Promise.all([
+          fpost({ action: 'list' }),
+          gpost({ action: 'list' })
+        ]).then(function (res) {
+          var fd = res[0] || {};
+          var gd = res[1] || {};
+          if (!fd.ok && !gd.ok) {
+            if (!silent) setMsg(el('listMsg'), fd.code || gd.code, 'fr.err.server', false);
+            if (!state.loaded) el('convList').innerHTML = '<div class="empty-box"><strong>' + esc(T('fr.err.server')) + '</strong></div>';
             return false;
           }
+          state.friends = Array.isArray(fd.friends) ? fd.friends : [];
+          state.groups = Array.isArray(gd.groups) ? gd.groups : [];
+          lastFriends = state.friends.slice();
+          renderRequests(Array.isArray(fd.requests) ? fd.requests : []);
+          state.convs = buildConvs();
+          state.loaded = true;
           el('listMsg').textContent = '';
-          renderFriends(data.friends || []);
-          renderRequests(data.requests || []);
-          loadGroups(true);
-          notifyFromList(data.friends || []);
+          renderConvs();
+          notifyFromList(state.friends);
           return true;
         }, function () {
           if (!silent) setMsg(el('listMsg'), 'network', 'fr.err.server', false);
@@ -685,550 +683,358 @@
         });
       }
 
-      /* ---------------- 轮询调度：前台 30 秒、后台 120 秒，均带抖动 ---------------- */
+      /* ---------------- 轮询 ---------------- */
       function nextDelay() {
         var hidden = false;
         try { hidden = !!(d.hidden || d.visibilityState === 'hidden'); } catch (e) { hidden = false; }
         if (hidden) return POLL_HIDDEN + Math.floor(Math.random() * (POLL_HIDDEN_JITTER + 1));
         return POLL_VISIBLE + Math.floor(Math.random() * (POLL_VISIBLE_JITTER + 1));
       }
-
       function schedulePoll() {
         if (pollTimer) clearTimeout(pollTimer);
         pollTimer = setTimeout(function () {
           pollTimer = null;
-          loadList(true).then(function () { schedulePoll(); }, function () { schedulePoll(); });
+          load(true).then(function () { schedulePoll(); }, function () { schedulePoll(); });
         }, nextDelay());
       }
+      function onVisible() {
+        if (!d.hidden) load(true);
+        schedulePoll();
+      }
 
-      /* ---------------- 搜索并添加 ---------------- */
-      function renderSearchResult(user, relation) {
-        var box = el('searchResult');
-        lastLookup = { user: user || {}, relation: relation || 'none' };
-        var officialHtml = user.official
-          ? '<span class="msg-official" title="' + esc(T('fr.official')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(T('fr.official')) + '</span>'
-          : '';
-        var stateHtml = '';
-        var actions = '';
-        if (relation === 'self') {
-          stateHtml = '<span class="r-state">' + esc(T('fr.self')) + '</span>';
-        } else if (relation === 'friend') {
-          stateHtml = '<span class="r-state">' + esc(T('fr.friend')) + '</span>';
-          actions = '<button type="button" class="primary-btn" data-act="open" data-id="' + esc(user.id) + '">' + esc(T('fr.goChat')) + '</button>';
-        } else if (relation === 'outgoing') {
-          stateHtml = '<span class="r-state">' + esc(T('fr.outgoing')) + '</span>';
-        } else if (relation === 'incoming') {
-          stateHtml = '<span class="r-state">' + esc(T('fr.incoming')) + '</span>';
-        } else {
-          actions = '<div class="field" style="margin-bottom:0;flex:1;min-width:200px;">' +
-            '<label for="verifyInput">' + esc(T('fr.verifyLabel')) + '</label>' +
-            '<input id="verifyInput" type="text" maxlength="60" autocomplete="off" placeholder="' + esc(T('fr.verifyPh')) + '"></div>' +
-            '<button type="button" class="primary-btn" data-act="request" data-id="' + esc(user.id) + '">' + esc(T('fr.sendReq')) + '</button>';
+      /* ---------------- 底部面板通用 ---------------- */
+      function openSheet(maskId, sheetId) {
+        var m = el(maskId), s = el(sheetId);
+        if (!m || !s) return;
+        m.classList.add('on');
+        s.classList.add('on');
+        s.setAttribute('aria-hidden', 'false');
+      }
+      function closeSheet(maskId, sheetId) {
+        var m = el(maskId), s = el(sheetId);
+        if (!m || !s) return;
+        m.classList.remove('on');
+        s.classList.remove('on');
+        s.setAttribute('aria-hidden', 'true');
+      }
+
+      /* ---------------- 长按会话：操作面板 ---------------- */
+      var pressTimer = null, pressMoved = false, pressStart = null, suppressClick = false;
+
+      function openConvSheet(conv) {
+        sheetCtx = conv;
+        el('sheetWho').textContent = conv.name + (conv.kind === 'dm' ? ' · ' + conv.id : '');
+        // 聊天室只有"进入会话"；群聊隐藏删除好友；私聊展示全部
+        var btns = el('frSheet').querySelectorAll('[data-sheet]');
+        for (var i = 0; i < btns.length; i++) {
+          var act = btns[i].getAttribute('data-sheet');
+          var show = true;
+          if (conv.kind === 'room') show = (act === 'open' || act === 'cancel');
+          else if (conv.kind === 'group') show = (act !== 'remove');
+          else show = true;
+          btns[i].style.display = show ? '' : 'none';
         }
-        box.innerHTML = '<div class="r-top">' +
-            '<span class="dot' + (user.online ? ' online' : '') + '"></span>' +
-            '<span class="r-name">' + esc(user.name) + '</span>' + officialHtml +
-            stateHtml +
-          '</div>' +
-          '<div class="r-sub" style="margin-top:6px;font-size:12px;color:var(--muted);">' +
-            esc(user.id) + ' · ' + esc(user.online ? T('fr.online') : T('fr.offline')) +
-          '</div>' +
-          (actions ? '<div class="r-actions">' + actions + '</div>' : '');
-        box.className = 'result show';
+        openSheet('frMask', 'frSheet');
       }
 
-      function doSearch() {
-        if (searching) return;
-        var id = String(el('searchInput').value || '').replace(/^\s+|\s+$/g, '');
-        el('searchMsg').textContent = '';
-        el('searchResult').className = 'result';
-        if (!/^[A-Za-z0-9@]{6,8}$/.test(id)) {
-          setMsg(el('searchMsg'), 'noid', 'fr.err.noid', false);
-          return;
-        }
-        searching = true;
-        el('btnSearch').disabled = true;
-        post({ action: 'search', to: id }).then(function (data) {
-          searching = false;
-          el('btnSearch').disabled = false;
-          if (!data || !data.ok) {
-            setMsg(el('searchMsg'), data && data.code, 'fr.err.server', false);
-            return;
-          }
-          renderSearchResult(data.user || {}, data.relation || 'none');
-        }, function () {
-          searching = false;
-          el('btnSearch').disabled = false;
-          setMsg(el('searchMsg'), 'network', 'fr.err.server', false);
-        });
-      }
-
-      function sendRequest(btn, to) {
-        if (btn.disabled) return;
-        var input = el('verifyInput');
-        var msg = input ? String(input.value || '') : '';
-        btn.disabled = true;
-        post({ action: 'request', to: to, msg: msg }).then(function (data) {
-          btn.disabled = false;
-          if (!data || !data.ok) {
-            setMsg(el('searchMsg'), data && data.code, 'fr.err.server', false);
-            return;
-          }
-          setMsg(el('searchMsg'), '', 'fr.reqSent', true);
-          doSearch();
-        }, function () {
-          btn.disabled = false;
-          setMsg(el('searchMsg'), 'network', 'fr.err.server', false);
-        });
-      }
-
-      /* ---------------- 申请处理 / 删除好友 ---------------- */
-      function decide(btn, act, from) {
-        if (btn.disabled) return;
-        btn.disabled = true;
-        post({ action: act, from: from }).then(function (data) {
-          if (!data || !data.ok) {
-            setMsg(el('reqMsg'), data && data.code, 'fr.err.server', false);
-            btn.disabled = false;
-            return;
-          }
-          setMsg(el('reqMsg'), '', act === 'accept' ? 'fr.accepted' : 'fr.rejected', true);
-          loadList(false);
-        }, function () {
-          btn.disabled = false;
-          setMsg(el('reqMsg'), 'network', 'fr.err.server', false);
-        });
-      }
-
-      function removeFriend(btn, peer, name) {
-        var ask = T('fr.delConfirm', { name: name || peer });
-        var sure = false;
-        try { sure = w.confirm(ask); } catch (e) { sure = false; }
-        if (!sure) return;
-        if (btn) btn.disabled = true;
-        post({ action: 'remove', peer: peer }).then(function (data) {
-          if (!data || !data.ok) {
-            setMsg(el('listMsg'), data && data.code, 'fr.err.server', false);
-            if (btn) btn.disabled = false;
-            return;
-          }
-          setMsg(el('listMsg'), '', 'fr.delOk', true);
-          loadList(false);
-        }, function () {
-          if (btn) btn.disabled = false;
-          setMsg(el('listMsg'), 'network', 'fr.err.server', false);
-        });
-      }
-
-      /* ---------------- 通知权限按钮 ---------------- */
-      function refreshNotifyBtn() {
-        var btn = el('btnNotify');
-        if (!btn) return;
-        if (!w.cealinNotify || !w.cealinNotify.supported()) {
-          btn.textContent = T('fr.notifyUnsupported');
-          btn.disabled = true;
-          return;
-        }
-        var perm = w.cealinNotify.permission();
-        if (perm === 'granted') {
-          btn.textContent = T('fr.notifyGranted');
-          btn.setAttribute('data-i18n', 'fr.notifyGranted');
-          btn.disabled = true;
-        } else if (perm === 'denied') {
-          btn.textContent = T('fr.notifyDenied');
-          btn.setAttribute('data-i18n', 'fr.notifyDenied');
-          btn.disabled = true;
-        } else {
-          btn.textContent = T('fr.notifyOn');
-          btn.setAttribute('data-i18n', 'fr.notifyOn');
-          btn.disabled = false;
-        }
-      }
-
-      /* ---------------- 事件绑定 ---------------- */
-      el('btnSearch').addEventListener('click', doSearch);
-      el('searchInput').addEventListener('keydown', function (e) {
-        if (e && e.keyCode === 13) { e.preventDefault(); doSearch(); }
-      });
-
-      el('btnNotify').addEventListener('click', function () {
-        if (!w.cealinNotify) return;
-        w.cealinNotify.request(function () { refreshNotifyBtn(); });
-      });
-
-      d.addEventListener('click', function (e) {
-        if (suppressUntil && Date.now() < suppressUntil) return; // 长按抬手不触发跳转
-        var t = e.target;
-        while (t && t !== d.body && !t.getAttribute) t = t.parentNode;
-        if (!t || !t.getAttribute) return;
-        var act = t.getAttribute('data-act');
-        if (!act) return;
-        var id = t.getAttribute('data-id') || '';
-        if (act === 'open') {
-          if (id) w.location.href = 'dm.html?peer=' + encodeURIComponent(id);
-          return;
-        }
-        if (act === 'request') { sendRequest(t, id); return; }
-        if (act === 'accept') { decide(t, 'accept', id); return; }
-        if (act === 'reject') { decide(t, 'reject', id); return; }
-        if (act === 'remove') { removeFriend(t, id, t.getAttribute('data-name')); return; }
-      });
-
-
-      /* ================= 群聊（好友之间，只能从好友列表拉人） ================= */
-      var GROUP_API = '/api/group';
-
-      function gpost(payload) {
-        payload.id = myId;
-        return fetch(GROUP_API, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          cache: 'no-store',
-          credentials: 'same-origin'
-        }).then(function (resp) {
-          return resp.json().then(function (data) {
-            return (data && typeof data === 'object') ? data : { ok: false, code: 'server' };
-          }, function () { return { ok: false, code: 'server' }; });
-        }, function () { return { ok: false, code: 'network' }; });
-      }
-
-      function groupRow(g) {
-        var last = g.last;
-        var lastHtml = last
-          ? '<div class="row-last">' + (last.from === myId ? esc(T('fr.mine')) + ' ' : '') + esc(last.text || '') + '</div>'
-          : '<div class="row-last">' + esc(T('fr.groupNoMsg')) + '</div>';
-        var unread = g.unread > 0 ? '<span class="unread">' + (g.unread > 99 ? '99+' : g.unread) + '</span>' : '';
-        return '<div class="row" data-gid="' + esc(g.id) + '">' +
-          '<a class="row-main" href="group.html?gid=' + encodeURIComponent(g.id) + '">' +
-            '<div class="row-name">' + esc(g.name) + '<span class="sec-count">' + g.memberCount + ' 人</span></div>' +
-            '<div class="row-sub">' + (last ? esc(last.name || '') : esc(T('fr.groupNew'))) + '</div>' +
-            lastHtml +
-          '</a>' +
-          '<div class="row-side">' + unread +
-            '<span class="row-time">' + esc(last ? fmtTime(last.time) : '') + '</span>' +
-          '</div>' +
-        '</div>';
-      }
-
-      function renderGroups(list) {
-        lastGroups = list.slice();
-        var box = el('groupList');
-        if (!box) return;
-        if (!list.length) {
-          box.innerHTML = '<p class="empty">' + esc(T('fr.noGroups')) + '</p>';
-          return;
-        }
-        box.innerHTML = list.map(groupRow).join('');
-      }
-
-      function loadGroups(silent) {
-        if (!myId) { renderGroups([]); return; }
-        gpost({ action: 'list' }).then(function (data) {
-          if (!data || !data.ok) {
-            if (!silent) setMsg(el('groupMsg'), data && data.code, 'fr.err.server', false);
-            return;
-          }
-          el('groupMsg').textContent = '';
-          renderGroups(data.groups || []);
-        }, function () {
-          if (!silent) setMsg(el('groupMsg'), 'network', 'fr.err.server', false);
-        });
-      }
-
-      /* ================= 好友长按：操作面板 ================= */
-      var pressTimer = null;
-      var pressInfo = null;
-
-      function nearestRow(node) {
-        var t = node;
-        while (t && t !== d.body) {
-          if (t.getAttribute && t.classList && t.classList.contains('row') && t.getAttribute('data-id')) return t;
-          t = t.parentNode;
-        }
-        return null;
-      }
-
-      var suppressUntil = 0;
-
-      function openSheet(id, name) {
-        pressInfo = { id: id, name: name };
-        el('sheetWho').textContent = name ? (name + ' · ' + id) : id;
-        suppressUntil = Date.now() + 800;
-        el('frMask').classList.add('show');
-        el('frSheet').classList.add('show');
-        el('frSheet').setAttribute('aria-hidden', 'false');
-      }
-
-      function closeSheet() {
-        el('frMask').classList.remove('show');
-        el('frSheet').classList.remove('show');
-        el('frSheet').setAttribute('aria-hidden', 'true');
-      }
-
-      function cancelPress() {
-        if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-        var sh = el('frSheet');
-        if (sh && sh.classList.contains('show')) return; // 已弹出面板，保留 pressInfo
-        pressInfo = null;
-      }
-
-      function onPressStart(e) {
-        if (e.button !== undefined && e.button !== 0) return;
-        var row = nearestRow(e.target);
+      function onConvPointerDown(ev) {
+        var row = ev.target && ev.target.closest ? ev.target.closest('.conv') : null;
         if (!row) return;
-        var id = String(row.getAttribute('data-id') || '');
-        if (!id) return;
-        var nameNode = row.querySelector('.row-name');
-        var name = nameNode ? String(nameNode.textContent || '').replace(/\s+/g, ' ').trim() : id;
-        var startX = e.clientX || 0;
-        var startY = e.clientY || 0;
+        pressMoved = false;
+        suppressClick = false;
+        pressStart = { x: ev.clientX || 0, y: ev.clientY || 0, row: row };
         if (pressTimer) clearTimeout(pressTimer);
         pressTimer = setTimeout(function () {
           pressTimer = null;
-          if (w.navigator && w.navigator.vibrate) { try { w.navigator.vibrate(10); } catch (err) {} }
-          openSheet(id, name);
-        }, 460);
-        row.__pressStart = { x: startX, y: startY };
+          if (pressMoved || !pressStart) return;
+          suppressClick = true;
+          var kind = pressStart.row.getAttribute('data-kind');
+          var id = pressStart.row.getAttribute('data-id');
+          var name = pressStart.row.getAttribute('data-name') || id;
+          var conv = state.convs.filter(function (c) { return c.kind === kind && c.id === id; })[0];
+          if (conv) openConvSheet(conv);
+        }, 480);
+      }
+      function onConvPointerMove(ev) {
+        if (!pressStart) return;
+        var dx = Math.abs((ev.clientX || 0) - pressStart.x);
+        var dy = Math.abs((ev.clientY || 0) - pressStart.y);
+        if (dx > 10 || dy > 10) {
+          pressMoved = true;
+          if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+        }
+      }
+      function onConvPointerUp() {
+        if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+        pressStart = null;
       }
 
-      function onPressMove(e) {
-        if (!pressTimer) return;
-        var row = nearestRow(e.target);
-        var st = row && row.__pressStart;
-        if (!st) return;
-        var dx = Math.abs((e.clientX || 0) - st.x);
-        var dy = Math.abs((e.clientY || 0) - st.y);
-        if (dx > 10 || dy > 10) cancelPress();
-      }
-
-      d.addEventListener('pointerdown', onPressStart, true);
-      d.addEventListener('pointermove', onPressMove, true);
-      d.addEventListener('pointerup', cancelPress, true);
-      d.addEventListener('pointercancel', cancelPress, true);
-      d.addEventListener('scroll', cancelPress, true);
-      // 桌面右键同样呼出面板
-      d.addEventListener('contextmenu', function (e) {
-        var row = nearestRow(e.target);
+      function onConvClick(ev) {
+        var row = ev.target && ev.target.closest ? ev.target.closest('.conv') : null;
         if (!row) return;
-        e.preventDefault();
-        var id = String(row.getAttribute('data-id') || '');
-        var nameNode = row.querySelector('.row-name');
-        var name = nameNode ? String(nameNode.textContent || '').replace(/\s+/g, ' ').trim() : id;
-        if (id) openSheet(id, name);
-      });
+        if (suppressClick) { suppressClick = false; return; }
+        var href = row.getAttribute('data-href');
+        if (href) w.location.href = href;
+      }
 
-      d.addEventListener('click', function (e) {
-        var t = e.target;
-        while (t && t !== d.body && !t.getAttribute) t = t.parentNode;
-        if (!t || !t.getAttribute) return;
-        var act = t.getAttribute('data-sheet');
-        if (!act) return;
-        if (act === 'cancel') { closeSheet(); return; }
-        if (!pressInfo) return;
-        var pid = pressInfo.id;
-        var pname = pressInfo.name;
-        if (act === 'msg') { w.location.href = 'dm.html?peer=' + encodeURIComponent(pid); return; }
-        if (act === 'profile') { w.location.href = 'profile.html?id=' + encodeURIComponent(pid); return; }
-        if (act === 'group') { closeSheet(); openGroupSheet(pid); return; }
-        if (act === 'remove') { closeSheet(); removeFriend(null, pid, pname); return; }
-      });
+      /* ---------------- 会话操作 ---------------- */
+      function actOpen() {
+        if (!sheetCtx) return;
+        closeSheet('frMask', 'frSheet');
+        if (sheetCtx.href) w.location.href = sheetCtx.href;
+      }
+      function actRead() {
+        if (!sheetCtx) return;
+        var c = sheetCtx;
+        closeSheet('frMask', 'frSheet');
+        if (c.kind === 'dm') {
+          fpost({ action: 'read', peer: c.id }).then(function () { load(true); });
+        } else if (c.kind === 'group') {
+          gpost({ action: 'read', gid: c.id }).then(function () { load(true); });
+        }
+      }
+      function actRemove() {
+        if (!sheetCtx || sheetCtx.kind !== 'dm') return;
+        var c = sheetCtx;
+        closeSheet('frMask', 'frSheet');
+        if (!w.confirm(T('fr.delConfirm'))) return;
+        fpost({ action: 'remove', peer: c.id }).then(function (data) {
+          if (data && data.ok) setMsg(el('listMsg'), null, 'fr.delOk', true);
+          else setMsg(el('listMsg'), data && data.code, 'fr.err.server', false);
+          load(true);
+        });
+      }
 
-      el('frMask').addEventListener('click', closeSheet);
-
-      /* ================= 建群弹层 ================= */
-      var picked = [];
-
-      function renderPickList(preselect) {
-        var box = el('grpFriends');
-        picked = preselect ? [preselect] : [];
-        if (!lastFriends.length) {
-          box.innerHTML = '<p class="empty" style="padding:12px">' + esc(T('fr.noFriendPick')) + '</p>';
-          updatePickCount();
+      /* ---------------- 找朋友：搜索 ---------------- */
+      function renderSearchResult(data) {
+        var box = el('searchResult');
+        if (!data) { box.innerHTML = ''; return; }
+        var u = data.user;
+        var rel = data.relation || 'none';
+        if (!u) {
+          box.innerHTML = '<div class="ff-row"><span class="ff-info"><span class="ff-name">' + esc(T('fr.err.notfound')) + '</span></span></div>';
           return;
         }
-        box.innerHTML = lastFriends.map(function (f) {
-          var on = picked.indexOf(f.id) !== -1;
-          return '<label class="g-item" data-id="' + esc(f.id) + '">' +
-            '<input type="checkbox" value="' + esc(f.id) + '"' + (on ? ' checked' : '') + '>' +
-            '<span>' + esc(f.name) + '</span>' +
-            '<span class="g-sub">' + esc(f.online ? T('fr.online') : T('fr.offline')) + '</span>' +
-          '</label>';
-        }).join('');
-        var boxes = box.querySelectorAll('input[type=checkbox]');
-        for (var i = 0; i < boxes.length; i++) {
-          boxes[i].addEventListener('change', function (ev) {
-            var v = ev.target.value;
-            if (ev.target.checked) { if (picked.indexOf(v) === -1) picked.push(v); }
-            else { picked = picked.filter(function (x) { return x !== v; }); }
-            updatePickCount();
-          });
+        var acts = '';
+        if (rel === 'self') {
+          acts = '<button type="button" class="btn-line" disabled>' + esc(T('fr.self')) + '</button>';
+        } else if (rel === 'friend') {
+          acts = '<button type="button" class="btn-solid" style="padding:8px 14px;font-size:12.5px;" data-act="chat" data-id="' + esc(u.id) + '">' + esc(T('fr.goChat')) + '</button>';
+        } else if (rel === 'outgoing') {
+          acts = '<button type="button" class="btn-line" disabled>' + esc(T('fr.outgoing')) + '</button>';
+        } else if (rel === 'incoming') {
+          acts = '<button type="button" class="btn-solid" style="padding:8px 14px;font-size:12.5px;" data-act="accept" data-id="' + esc(u.id) + '">' + esc(T('fr.accept')) + '</button>';
+        } else {
+          acts = '<button type="button" class="btn-solid" style="padding:8px 14px;font-size:12.5px;" data-act="request" data-id="' + esc(u.id) + '">' + esc(T('fr.sendReq')) + '</button>';
         }
-        updatePickCount();
+        box.innerHTML = '<div class="ff-row">' +
+          '<span class="g-av" style="--h:' + hashHue(u.id) + '">' + esc(initial(u.name, u.id)) + '</span>' +
+          '<span class="ff-info">' +
+            '<span class="ff-name">' + esc(u.name || u.id) + (u.official ? '<span class="cv-tag">' + esc(T('fr.official')) + '</span>' : '') + '</span>' +
+            '<span class="ff-sub">' + esc(u.id || '') + '</span>' +
+          '</span>' +
+          '<span class="ff-acts">' + acts + '</span>' +
+        '</div>';
       }
 
-      function updatePickCount() { el('grpCount').textContent = '已选 ' + picked.length + ' 人'; }
-
-      function openGroupSheet(preselect) {
-        el('grpMsg').textContent = '';
-        el('grpName').value = '';
-        renderPickList(preselect || '');
-        el('grpMask').classList.add('show');
-        el('grpSheet').classList.add('show');
-        el('grpSheet').setAttribute('aria-hidden', 'false');
-      }
-
-      function closeGroupSheet() {
-        el('grpMask').classList.remove('show');
-        el('grpSheet').classList.remove('show');
-        el('grpSheet').setAttribute('aria-hidden', 'true');
-      }
-
-      el('grpMask').addEventListener('click', closeGroupSheet);
-      el('grpClose').addEventListener('click', closeGroupSheet);
-      el('btnNewGroup').addEventListener('click', function () { openGroupSheet(''); });
-
-      el('grpCreate').addEventListener('click', function () {
-        if (!myId) { setMsg(el('grpMsg'), 'nologin', 'fr.err.login', false); return; }
-        if (!picked.length) { setMsg(el('grpMsg'), 'nomember', 'fr.err.server', false); return; }
-        var btn = el('grpCreate');
+      function doSearch() {
+        var v = String(el('searchInput').value || '').replace(/\s+/g, '');
+        if (!v) { setMsg(el('searchMsg'), null, 'fr.searchPh', false); return; }
+        var btn = el('btnSearch');
         btn.disabled = true;
-        gpost({ action: 'create', name: el('grpName').value || '', members: picked }).then(function (data) {
+        setMsg(el('searchMsg'), null, '', true);
+        fpost({ action: 'search', target: v }).then(function (data) {
           btn.disabled = false;
           if (!data || !data.ok) {
-            setMsg(el('grpMsg'), data && data.code, 'fr.err.server', false);
+            setMsg(el('searchMsg'), data && data.code, 'fr.err.server', false);
+            renderSearchResult(null);
             return;
           }
-          closeGroupSheet();
-          loadGroups(false);
-          if (data.group && data.group.id) w.location.href = 'group.html?gid=' + encodeURIComponent(data.group.id);
+          lastLookup = data;
+          renderSearchResult(data);
+        }, function () {
+          btn.disabled = false;
+          setMsg(el('searchMsg'), 'network', 'fr.err.server', false);
+        });
+      }
+
+      /* ---------------- 找朋友：申请处理 ---------------- */
+      function sendRequest(id) {
+        fpost({ action: 'request', to: id, msg: '' }).then(function (data) {
+          if (data && data.ok) setMsg(el('searchMsg'), null, 'fr.reqSent', true);
+          else setMsg(el('searchMsg'), data && data.code, 'fr.err.server', false);
+          load(true);
+        });
+      }
+      function decide(kind, id) {
+        fpost({ action: kind, from: id }).then(function (data) {
+          if (data && data.ok) setMsg(el('reqMsg'), null, kind === 'accept' ? 'fr.accepted' : 'fr.rejected', true);
+          else setMsg(el('reqMsg'), data && data.code, 'fr.err.server', false);
+          load(true);
+        });
+      }
+
+      /* ---------------- 建群 ---------------- */
+      function openGroupSheet() {
+        var box = el('grpFriends');
+        var list = lastFriends;
+        if (!list.length) {
+          box.innerHTML = '<p class="empty-box" style="padding:20px 8px;">' + esc(T('fr.noFriendPick')) + '</p>';
+        } else {
+          box.innerHTML = list.map(function (f) {
+            return '<label class="g-row">' +
+              '<input type="checkbox" value="' + esc(f.id) + '">' +
+              '<span class="g-av" style="--h:' + hashHue(f.id) + '">' + esc(initial(f.name, f.id)) + '</span>' +
+              '<span class="g-name">' + esc(f.name || f.id) + '</span>' +
+            '</label>';
+          }).join('');
+        }
+        el('grpName').value = '';
+        el('grpMsg').textContent = '';
+        updatePickCount();
+        openSheet('grpMask', 'grpSheet');
+      }
+      function pickedIds() {
+        var out = [];
+        var boxes = el('grpFriends').querySelectorAll('input[type=checkbox]');
+        for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) out.push(boxes[i].value);
+        return out;
+      }
+      function updatePickCount() {
+        var n = pickedIds().length;
+        el('grpCount').textContent = T('fr.pickedTpl', { n: String(n) });
+      }
+      function createGroup() {
+        var ids = pickedIds();
+        if (!ids.length) { setMsg(el('grpMsg'), null, 'fr.noFriendPick', false); return; }
+        var btn = el('grpCreate');
+        btn.disabled = true;
+        gpost({ action: 'create', name: String(el('grpName').value || '').trim(), members: ids }).then(function (data) {
+          btn.disabled = false;
+          if (data && data.ok) {
+            closeSheet('grpMask', 'grpSheet');
+            load(true);
+          } else {
+            setMsg(el('grpMsg'), data && data.code, 'fr.err.server', false);
+          }
         }, function () {
           btn.disabled = false;
           setMsg(el('grpMsg'), 'network', 'fr.err.server', false);
         });
-      });
-
-      // 页面可见性变化：立即刷新一次（把后台期间的新消息/新申请补回来），并重置排期
-      d.addEventListener('visibilitychange', function () {
-        loadList(true).then(function () { schedulePoll(); }, function () { schedulePoll(); });
-      });
-
-      /* ---------------- 多语言重绘 ---------------- */
-      function repaint() {
-        refreshNotifyBtn();
-        // 搜索结果面板（在线状态、按钮文案）随语言原地重绘，并保留已输入的验证语
-        var box = el('searchResult');
-        if (lastLookup && box && /(^|\s)show(\s|$)/.test(box.className || '')) {
-          var keep = '';
-          var vin = el('verifyInput');
-          if (vin) keep = String(vin.value || '');
-          renderSearchResult(lastLookup.user, lastLookup.relation);
-          var vin2 = el('verifyInput');
-          if (vin2 && keep) vin2.value = keep;
-        }
-        // 列表内容多为动态生成，语言切换后重新拉一次即可整体刷新
-        loadList(true);
       }
-      if (w.cealinOnLangChange) w.cealinOnLangChange(repaint);
 
-      /* ---------------- 初始化 ---------------- */
-      refreshNotifyBtn();
-      loadGroups(true);
-      loadList(false).then(function () { schedulePoll(); }, function () { schedulePoll(); });
+      /* ---------------- 事件绑定 ---------------- */
+      function bind() {
+        var list = el('convList');
+        list.addEventListener('pointerdown', onConvPointerDown);
+        list.addEventListener('pointermove', onConvPointerMove);
+        list.addEventListener('pointerup', onConvPointerUp);
+        list.addEventListener('pointercancel', onConvPointerUp);
+        list.addEventListener('click', onConvClick);
+        list.addEventListener('contextmenu', function (ev) {
+          var row = ev.target.closest ? ev.target.closest('.conv') : null;
+          if (!row) return;
+          ev.preventDefault();
+          var kind = row.getAttribute('data-kind'), id = row.getAttribute('data-id');
+          var conv = state.convs.filter(function (c) { return c.kind === kind && c.id === id; })[0];
+          if (conv) openConvSheet(conv);
+        });
+
+        // Tab
+        el('mbTabs').addEventListener('click', function (ev) {
+          var b = ev.target.closest ? ev.target.closest('.mb-tab') : null;
+          if (!b) return;
+          var tabs = el('mbTabs').querySelectorAll('.mb-tab');
+          for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('on');
+          b.classList.add('on');
+          state.tab = b.getAttribute('data-tab') || 'all';
+          renderConvs();
+        });
+
+        // 快捷入口
+        d.querySelectorAll('.quick .q-item').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var k = b.getAttribute('data-quick');
+            if (k === 'room') w.location.href = 'chat.html';
+            else if (k === 'group') openGroupSheet();
+            else if (k === 'find') { openSheet('ffMask', 'ffSheet'); }
+            else if (k === 'newfriend') { openSheet('ffMask', 'ffSheet'); el('searchInput').focus(); }
+          });
+        });
+        el('btnFind').addEventListener('click', function () { openSheet('ffMask', 'ffSheet'); });
+        el('btnNewGroup').addEventListener('click', openGroupSheet);
+
+        // 通知开关
+        el('btnNotify').addEventListener('click', function () {
+          if (!w.cealinNotify) { setMsg(el('listMsg'), null, 'fr.notifyUnsupported', false); return; }
+          w.cealinNotify.request().then(function (ok) {
+            setMsg(el('listMsg'), null, ok ? 'fr.notifyGranted' : 'fr.notifyDenied', ok);
+          });
+        });
+
+        // 长按面板
+        el('frMask').addEventListener('click', function () { closeSheet('frMask', 'frSheet'); });
+        el('frSheet').addEventListener('click', function (ev) {
+          var b = ev.target.closest ? ev.target.closest('[data-sheet]') : null;
+          if (!b) return;
+          var act = b.getAttribute('data-sheet');
+          if (act === 'open') actOpen();
+          else if (act === 'read') actRead();
+          else if (act === 'remove') actRemove();
+          else if (act === 'group') { closeSheet('frMask', 'frSheet'); openGroupSheet(); }
+          else closeSheet('frMask', 'frSheet');
+        });
+
+        // 找朋友面板
+        el('ffMask').addEventListener('click', function () { closeSheet('ffMask', 'ffSheet'); });
+        el('ffClose').addEventListener('click', function () { closeSheet('ffMask', 'ffSheet'); });
+        el('btnSearch').addEventListener('click', doSearch);
+        el('searchInput').addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); doSearch(); }
+        });
+        el('searchResult').addEventListener('click', function (ev) {
+          var b = ev.target.closest ? ev.target.closest('[data-act]') : null;
+          if (!b) return;
+          var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+          if (act === 'request') sendRequest(id);
+          else if (act === 'accept') { decide('accept', id); closeSheet('ffMask', 'ffSheet'); w.location.href = 'dm.html?peer=' + encodeURIComponent(id); }
+          else if (act === 'chat') w.location.href = 'dm.html?peer=' + encodeURIComponent(id);
+        });
+        el('reqList').addEventListener('click', function (ev) {
+          var b = ev.target.closest ? ev.target.closest('[data-act]') : null;
+          if (!b) return;
+          decide(b.getAttribute('data-act'), b.getAttribute('data-id'));
+        });
+
+        // 建群面板
+        el('grpMask').addEventListener('click', function () { closeSheet('grpMask', 'grpSheet'); });
+        el('grpClose').addEventListener('click', function () { closeSheet('grpMask', 'grpSheet'); });
+        el('grpFriends').addEventListener('change', updatePickCount);
+        el('grpCreate').addEventListener('click', createGroup);
+
+        d.addEventListener('visibilitychange', onVisible);
+        w.addEventListener('focus', function () { load(true); });
+      }
+
+      function boot() {
+        if (!myId) {
+          el('convList').innerHTML = '<div class="empty-box"><strong>' + esc(T('fr.err.noid')) + '</strong></div>';
+          return;
+        }
+        bind();
+        load(false).then(function () {
+          schedulePoll();
+          if (w.cealinNotify && w.cealinNotify.supported) { /* 通知能力按需开启，不主动申请权限 */ }
+        });
+      }
+
+      if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot);
+      else boot();
     })(window, document);
   </script>
-<script>
-  (function () {
-    'use strict';
-
-    var ARTICLE_API = '/api/articles';
-    var FRIEND_API = '/api/friends';
-    var feed = null;
-
-    function T(key, fallback, vars) {
-      var s = (typeof window.cealinT === 'function') ? window.cealinT(key, vars) : '';
-      return (!s || s === key) ? fallback : s;
-    }
-
-    function post(url, body) {
-      return fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      }).then(function (r) { return r.json(); });
-    }
-
-    function kindOf(tags) {
-      var i;
-      for (i = 0; i < tags.length; i++) { if (window.CealinFeed.isMusicTag(tags[i])) return 'music'; }
-      for (i = 0; i < tags.length; i++) { if (window.CealinFeed.isVideoTag(tags[i])) return 'video'; }
-      return 'article';
-    }
-
-    function mapItem(a, fallbackName) {
-      var tags = Array.isArray(a.tags) ? a.tags : [];
-      return {
-        id: a.id,
-        kind: kindOf(tags),
-        title: a.title || '',
-        summary: a.summary || '',
-        tags: tags,
-        authorId: a.authorId || '',
-        authorName: a.authorName || fallbackName || '',
-        official: !!a.official,
-        createdAt: a.createdAt,
-        views: a.views || 0
-      };
-    }
-
-    feed = window.CealinFeed.create({
-      mount: '#friendFeed',
-      kindDefault: 'article',
-      showFollow: true,
-      emptyText: T('fr.feedEmpty', '\u597d\u53cb\u8fd8\u6ca1\u6709\u53d1\u5e03\u5185\u5bb9'),
-      onOpen: function (item) {
-        window.location.href = 'article.html?id=' + encodeURIComponent(item.id);
-      }
-    });
-
-    function loadFeed() {
-      feed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
-      post(FRIEND_API, { action: 'list' }).then(function (fr) {
-        var list = (fr && Array.isArray(fr.friends)) ? fr.friends : [];
-        var names = {};
-        for (var i = 0; i < list.length; i++) {
-          var f = list[i];
-          if (f && f.id) names[f.id] = f.name || f.id;
-        }
-        if (!Object.keys(names).length) {
-          feed.showState(T('fr.feedNoFriend', '\u8fd8\u6ca1\u6709\u597d\u53cb\uff0c\u5148\u5728\u4e0b\u65b9\u6dfb\u52a0\u5427'));
-          return null;
-        }
-        return post(ARTICLE_API, { action: 'list', page: 1, pageSize: 50, sort: 'new' }).then(function (res) {
-          var all = (res && Array.isArray(res.articles)) ? res.articles : [];
-          var items = [];
-          for (var j = 0; j < all.length; j++) {
-            var it = all[j];
-            if (!it || !names[it.authorId]) continue;
-            items.push(mapItem(it, names[it.authorId]));
-          }
-          if (!items.length) {
-            feed.showState(T('fr.feedEmpty', '\u597d\u53cb\u8fd8\u6ca1\u6709\u53d1\u5e03\u5185\u5bb9'));
-            return;
-          }
-          feed.render(items, { page: 1, totalPages: 1 });
-        });
-      }).catch(function () {
-        feed.showState(T('mc.loadFail', '\u5185\u5bb9\u52a0\u8f7d\u5931\u8d25'));
-      });
-    }
-
-    loadFeed();
-  })();
-</script>
-<script src="float-label.js?v=20261205c"></script>
-<script src="nav.js?v=20261205c"></script>
+  <script src="float-label.js?v=20261205c"></script>
+  <script src="nav.js?v=20261205c"></script>
   <script src="tabs.js?v=20261205c"></script>
-<script src="shell.js?v=20261205c"></script>
+  <script src="shell.js?v=20261205c"></script>
 </body>
 </html>
