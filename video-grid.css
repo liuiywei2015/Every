@@ -381,3 +381,13 @@ html.feed-mode, body.feed-mode {
 body.feed-mode .topbar { display: flex !important; }
 body.feed-mode .feed-tags { pointer-events: auto !important; }
 body.feed-mode .back-home, body.feed-mode .hero, body.feed-mode .art-list { display: none !important; }
+
+/* 播放层打开时隐藏页面外壳，避免与画面互相遮挡 */
+body.vx-open .topbar,
+body.vx-open .vg-side,
+body.vx-open .feed-tags { display: none !important; }
+.vx-layer .feed-top { padding-top: 0 !important; }
+.vx-layer .feed-tags { display: none !important; }
+@media (max-width: 720px) {
+  .vx-close { top: 10px; right: 10px; width: 34px; height: 34px; }
+}

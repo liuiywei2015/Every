@@ -638,6 +638,7 @@
         if (!items.length) return;
         var list = items.slice(idx).concat(items.slice(0, idx));
         layerEl.classList.add('is-open');
+document.body.classList.add('vx-open');
         document.body.style.overflow = 'hidden';
         syncHash(items[idx] && items[idx].id);
         if (!player) {
@@ -672,6 +673,7 @@
       }
       function closePlayer() {
         layerEl.classList.remove('is-open');
+document.body.classList.remove('vx-open');
         document.body.style.overflow = '';
         syncHash('');
       }
