@@ -17,7 +17,7 @@
   };
 
   var CSS = ''
-    + '#' + MASK_ID + '{position:fixed;inset:0;z-index:9980;display:flex;align-items:center;justify-content:center;'
+    + '#' + MASK_ID + '{position:fixed;inset:0;z-index:9995;display:flex;align-items:center;justify-content:center;'
     + 'padding:18px;background:rgba(6,8,13,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);'
     + 'opacity:0;transition:opacity .22s ease;box-sizing:border-box;}'
     + '#' + MASK_ID + '.on{opacity:1;}'
@@ -48,7 +48,9 @@
     + '@media (max-width:420px){'
     + '#' + MASK_ID + ' .cnp-card{max-height:90vh;padding:18px 15px 14px;}'
     + '#' + MASK_ID + ' .cnp-body{max-height:56vh;font-size:14px;}'
-    + '}';
+    + '}'
+    /* 开屏公告始终位于登录层之上，保证每次打开站点都能看到 */
+    + 'html.ca-page-lock #' + MASK_ID + '{display:flex!important;}';
 
   var data = null;
   var mask = null;
@@ -182,32 +184,6 @@
     }, 260);
   }
 
-  /* 登录门控优先：登录层正在拦截时不叠着弹，等它处理完再弹公告 */
-  function gateVisible() {
-    var g = d.getElementById('cealinAuthMask');
-    if (!g) return false;
-    var cs = null;
-    try {
-      cs = w.getComputedStyle ? w.getComputedStyle(g) : null;
-    } catch (e) {
-      cs = null;
-    }
-    if (!cs) return false;
-    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
-    if (parseFloat(cs.opacity || '1') === 0) return false;
-    return true;
-  }
-
-  function tryOpen(tries) {
-    if (!noticeText()) return;
-    if (gateVisible() && tries > 0) {
-      setTimeout(function () { tryOpen(tries - 1); }, 700);
-      return;
-    }
-    /* 门控迟迟不消失时也照常弹出，登录层关闭后公告自然可见 */
-    open();
-  }
-
   function start() {
     var seen = readSeen();
     fetch('/api/notice', { cache: 'no-store' })
@@ -218,7 +194,7 @@
         if (!noticeText()) return;
         /* 用户已勾选「下次不再提醒」，且公告没更新 → 本次不打扰 */
         if (seen && seen === version()) return;
-        tryOpen(80);
+        setTimeout(open, 200);
       })
       .catch(function () {});
   }
