@@ -1027,6 +1027,19 @@
   .login-shell .qr-box { width: 168px !important; height: 168px !important; }
   .login-shell .qr-img { width: 140px !important; height: 140px !important; }
 }
+
+/* ---------- 深色底 + 白色登录卡（对齐目标视觉） ---------- */
+html, body { background: #0f1013 !important; }
+body .art-bg, body .glow, body .grain { display: none !important; }
+.topbar { background: transparent !important; border-bottom: 1px solid rgba(255,255,255,.07) !important; }
+.topbar .logo, .topbar .logo span, .topbar .menu a { color: #fff !important; }
+.topbar .menu a:hover { color: #fe2c55 !important; }
+.back-home { color: #b3b3b3 !important; border-color: rgba(255,255,255,.18) !important; }
+.back-home:hover { color: #fff !important; border-color: rgba(255,255,255,.4) !important; }
+.login-shell .login-left .title, .login-shell .login-left .page-sub,
+.login-shell .qr-title, .login-shell .qr-hint { color: #fff !important; }
+.login-shell .login-left .page-sub, .login-shell .qr-hint { color: #b3b3b3 !important; }
+.login-shell { box-shadow: 0 30px 90px rgba(0,0,0,.55) !important; }
 </style>
 
 </head>
