@@ -924,11 +924,13 @@
           if (!feed) return;
           var items = res.items;
           var totalPages = res.totalPages;
-          var startAt = 0;
+          /* 推荐区：随机挑一条排到首位，其余按原顺序环绕在后。
+             这样任何情况下都只有“继续下滑”，不会出现某条视频要往上滑才能看到。 */
           if (state.mode === 'reco' && items.length > 1) {
-            startAt = Math.floor(Math.random() * items.length);
+            var pivot = Math.floor(Math.random() * items.length);
+            if (pivot > 0) items = items.slice(pivot).concat(items.slice(0, pivot));
           }
-          feed.render(items, { page: totalPages, totalPages: totalPages, startAt: startAt });
+          feed.render(items, { page: totalPages, totalPages: totalPages });
           if (!items.length) {
             feed.showState(state.mode === 'reco'
               ? T('feed.emptyReco', '推荐区还没有视频')
