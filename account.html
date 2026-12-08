@@ -975,6 +975,58 @@
   }
   .login-shell .login-right .tab { font-size: 15px !important; }
 }
+
+/* ---------- 左栏：扫码登录 ---------- */
+.login-shell .login-left {
+  align-items: center !important;
+  text-align: center !important;
+  gap: 0 !important;
+}
+.login-shell .qr-title {
+  margin: 0 0 18px !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.01em !important;
+  color: #161823 !important;
+}
+.login-shell .qr-box {
+  width: 208px !important;
+  height: 208px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #fff !important;
+  border: 1px solid #ececf0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 26px rgba(22, 24, 35, .08) !important;
+}
+.login-shell .qr-img {
+  width: 176px !important;
+  height: 176px !important;
+  display: block !important;
+  border-radius: 4px !important;
+}
+.login-shell .qr-hint {
+  margin: 16px 0 0 !important;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  color: #61626b !important;
+}
+.login-shell .qr-foot {
+  margin: 10px 0 0 !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  color: #a1a2a8 !important;
+}
+.login-shell .login-tip {
+  margin-top: 18px !important;
+  max-width: 300px !important;
+  text-align: center !important;
+}
+@media (max-width: 900px) {
+  .login-shell .qr-box { width: 168px !important; height: 168px !important; }
+  .login-shell .qr-img { width: 140px !important; height: 140px !important; }
+}
 </style>
 
 </head>
@@ -1007,13 +1059,13 @@
   <!-- 页面主体 -->
   <main class="hero login-shell">
     <div class="login-left">
-      <h1 class="title" data-i18n="acc.heroTitle">Cealin，常联系。</h1>
-      <p class="page-sub" data-i18n="acc.sub">只用名称和密码注册，系统会自动分配一个唯一编号</p>
+      <h2 class="qr-title">扫码登录</h2>
+      <div class="qr-box">
+        <img class="qr-img" src="assets/brand/qr-login.png" alt="扫码访问 Cealin" width="176" height="176">
+      </div>
+      <p class="qr-hint">用手机相机扫码，在手机端打开 Cealin</p>
       <p class="login-tip" id="loginTip" data-i18n="acc.needLogin">未登录无法使用站内功能，请先注册或登录</p>
-      <ul class="login-points">
-        <li data-i18n="acc.heroPoint1">邮箱验证码注册，密码经加盐哈希存储</li>
-        <li data-i18n="acc.heroPoint2">一个账号，可用聊天室、文章、留言与下载</li>
-      </ul>
+      <p class="qr-foot">扫码仅用于在手机端访问，登录请使用右侧表单</p>
     </div>
 
     <div class="login-right">
