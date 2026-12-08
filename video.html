@@ -398,6 +398,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="theme-color" content="#0d1117">
 <style>#tagRow{display:none!important}</style>
+<link rel="stylesheet" href="video-grid.css?v=20261208a">
 </head>
 <body class="feed-mode has-feed-tags">
 
@@ -426,9 +427,35 @@
     </div>
   </header>
 
+  <!-- 左侧竖直导航 -->
+  <aside class="vg-side" id="vgSide">
+    <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg><span data-i18n="nav.home">首页</span></a>
+    <a class="on" href="video.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"/></svg><span data-i18n="vg.video">视频</span></a>
+    <a href="friends.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.2 2.5-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M16 5.6a3 3 0 0 1 0 5.6"/><path d="M17.5 14.8c2 .6 3.5 2.3 3.5 4.6"/></svg><span data-i18n="nav.friends">朋友</span></a>
+    <a href="mine.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.6-3.7 3.6-5.8 7.2-5.8s6.6 2.1 7.2 5.8"/></svg><span data-i18n="nav.mine">我的</span></a>
+    <div class="side-divider"></div>
+    <div class="side-group">创作</div>
+    <a href="write.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span data-i18n="pub.entry">发布</span></a>
+    <a href="download.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 20h16"/></svg><span data-i18n="nav.download">下载</span></a>
+  </aside>
+
   <!-- 页面主体 -->
-  <div class="feed-tags" id="tagRow"></div>
-  <div id="feedMount"></div>
+  <main class="vg-main">
+    <div class="vg-head">
+      <h1 data-i18n="vg.title">视频</h1>
+      <span class="vg-sub" id="vgCount"></span>
+    </div>
+    <div class="feed-tags" id="tagRow"></div>
+    <div class="vg-grid" id="vgGrid"><div class="vg-state">加载中…</div></div>
+  </main>
+
+  <!-- 沉浸播放层 -->
+  <div class="vx-layer" id="vxLayer">
+    <div id="vxMount"></div>
+    <button class="vx-close" id="vxClose" type="button" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
 
   <script>
     (function () {
@@ -442,9 +469,15 @@
 
       var state = { tags: DEFAULT_TAGS.slice(), sort: 'new', page: 1 };
       var allTags = [];
-      var feed = null;
       var tagRow = document.getElementById('tagRow');
-      var mount = document.getElementById('feedMount');
+      var gridEl = document.getElementById('vgGrid');
+      var countEl = document.getElementById('vgCount');
+      var layerEl = document.getElementById('vxLayer');
+      var vxMount = document.getElementById('vxMount');
+      var vxClose = document.getElementById('vxClose');
+      var player = null;
+      var items = [];
+      var SVG_PLAY = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,.35)"/><path d="M10 8.4 16.2 12 10 15.6z" fill="#fff"/></svg>';
 
       function T(key, fallback, vars) {
         var s = (typeof window.cealinT === 'function') ? window.cealinT(key, vars) : '';
@@ -503,13 +536,63 @@
           views: a.views || 0,
           likes: a.likes || 0,
           comments: a.comments || 0,
-          /* 列表接口直接给出播放地址与封面，feed 可免去 detail 往返 */
           video: a.video || null,
           cover: a.cover || null,
           files: Array.isArray(a.files) ? a.files : []
         };
       }
-
+      function fmtNum(n) {
+        n = Number(n) || 0;
+        if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + '亿';
+        if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + '万';
+        return String(n);
+      }
+      function coverOf(it) {
+        var c = it.cover;
+        var aid = it.id;
+        if (!c || !aid) return '';
+        var cid = (typeof c === 'string') ? c : (c.assetId || c.id || '');
+        if (!cid) return '';
+        if (cid.charAt(0) === '/' || cid.indexOf('http') === 0) return cid;
+        return '/api/articles?action=asset&id=' + encodeURIComponent(aid) + '&assetId=' + encodeURIComponent(cid);
+      }
+      function renderGrid() {
+        if (!items.length) {
+          gridEl.innerHTML = '<div class="vg-state">' + esc(T('feed.emptyVideo', '视频列表为空或已被删除')) + '</div>';
+          countEl.textContent = '';
+          return;
+        }
+        var html = '';
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          var cover = coverOf(it);
+          var first = String(it.title || 'C').slice(0, 1);
+          html += '<button type="button" class="vg-card" data-idx="' + i + '" title="' + esc(it.title || '') + '">'
+            + '<div class="vg-thumb">'
+            + (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy" class="vg-cover" data-id="' + esc(it.id) + '">' : '<span class="vg-ph">' + esc(first) + '</span>')
+            + '<span class="vg-kind">' + (it.kind === 'music' ? '音乐' : '视频') + '</span>'
+            + '<span class="vg-play">' + SVG_PLAY + '</span>'
+            + '</div>'
+            + '<div class="vg-info">'
+            + '<p class="vg-title">' + esc(it.title || '未命名作品') + '</p>'
+            + '<div class="vg-meta">'
+            + '<span class="vg-author">' + esc(it.authorName || T('common.anonymous', '匿名')) + '</span>'
+            + '<span>' + fmtNum(it.views) + ' 播放</span>'
+            + '<span>' + fmtNum(it.likes) + ' 赞</span>'
+            + '</div></div></button>';
+        }
+        gridEl.innerHTML = html;
+        countEl.textContent = items.length + ' 个作品';
+      }
+      function coverFail(el) {
+        if (!el) return;
+        el.style.display = 'none';
+        if (el.parentNode && el.parentNode.querySelector('.vg-ph')) return;
+        var ph = document.createElement('span');
+        ph.className = 'vg-ph';
+        ph.textContent = String(el.getAttribute('data-id') || 'C').slice(0, 1);
+        el.parentNode.insertBefore(ph, el.nextSibling);
+      }
       function renderTags() {
         var list = allTags.length ? allTags : DEFAULT_TAGS;
         var html = '';
@@ -537,25 +620,53 @@
 
       function load() {
         state.page = 1;
-        feed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
+        items = [];
+        gridEl.innerHTML = '<div class="vg-state">' + esc(T('feed.loading', '加载中...')) + '</div>';
         fetchPage(1).then(function (res) {
+          items = (res && res.items) || [];
           renderTags();
           writeUrl();
-          feed.render(res.items, { page: res.page, totalPages: res.totalPages });
-          if (!res.items.length) feed.showState(T('feed.emptyVideo', '\u8fd9\u91cc\u8fd8\u6ca1\u6709\u89c6\u9891\u6216\u97f3\u4e50'));
+          renderGrid();
         }).catch(function () {
-          feed.showState(T('feed.loadFail', '\u52a0\u8f7d\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5'));
+          gridEl.innerHTML = '<div class="vg-state">' + esc(T('feed.loadFail', '页面加载失败，请稍后重试')) + '</div>';
         });
       }
-
-      feed = window.CealinFeed.create({
-        mount: mount,
-        kindDefault: 'video',
-        emptyText: T('feed.emptyVideo', '\u8fd9\u91cc\u8fd8\u6ca1\u6709\u89c6\u9891\u6216\u97f3\u4e50'),
-        loadMore: fetchPage,
-        onClose: function () { location.href = 'index.html'; }
+      /* ---------- 沉浸播放层 ---------- */
+      function openPlayer(idx) {
+        if (!items.length) return;
+        var list = items.slice(idx).concat(items.slice(0, idx));
+        layerEl.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        if (!player) {
+          player = window.CealinFeed.create({
+            mount: vxMount,
+            kindDefault: 'video',
+            emptyText: T('feed.emptyVideo', '视频列表为空或已被删除'),
+            loadMore: function () { return Promise.resolve({ items: [], page: 1, totalPages: 1 }); },
+            onClose: closePlayer
+          });
+        }
+        player.render(list, { page: 1, totalPages: 1 });
+      }
+      function closePlayer() {
+        layerEl.classList.remove('is-open');
+        document.body.style.overflow = '';
+      }
+      if (vxClose) vxClose.addEventListener('click', closePlayer);
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && layerEl.classList.contains('is-open')) closePlayer();
       });
-
+      gridEl.addEventListener('click', function (ev) {
+        var card = ev.target;
+        while (card && card !== gridEl && !card.getAttribute('data-idx')) card = card.parentNode;
+        if (!card || card === gridEl) return;
+        var idx = parseInt(card.getAttribute('data-idx'), 10);
+        if (!isNaN(idx)) openPlayer(idx);
+      });
+      gridEl.addEventListener('error', function (ev) {
+        var el = ev.target;
+        if (el && el.classList && el.classList.contains('vg-cover')) coverFail(el);
+      }, true);
       tagRow.addEventListener('click', function (ev) {
         var btn = ev.target;
         while (btn && btn !== tagRow && !btn.getAttribute('data-tag') && !btn.getAttribute('data-sort')) btn = btn.parentNode;
@@ -573,7 +684,6 @@
         else state.tags = [tag];
         load();
       });
-
       readUrl();
       load();
 
