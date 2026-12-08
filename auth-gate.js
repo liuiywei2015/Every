@@ -277,7 +277,9 @@
       + '#cealinAuthMask .ca-ico svg{width:22px;height:22px;}'
       + '#cealinAuthMask .ca-title{font-size:17px;font-weight:600;letter-spacing:.01em;line-height:1.5;color:#161823;}'
       + '#cealinAuthMask .ca-sub{margin-top:8px;font-size:12.5px;line-height:1.65;color:#8a8b91;}'
-      + '#cealinAuthMask .ca-go{display:block;width:100%;height:48px;margin-top:22px;padding:0;border:0;'
+      + '#cealinAuthMask .ca-qr{display:flex;justify-content:center;margin:18px 0 2px;}'
++ '#cealinAuthMask .ca-qr img{width:132px;height:132px;border-radius:12px;background:#fff;padding:6px;box-sizing:content-box;}'
++ '#cealinAuthMask .ca-go{display:block;width:100%;height:48px;margin-top:22px;padding:0;border:0;'
       + 'border-radius:8px;font-size:16px;font-weight:600;letter-spacing:.02em;cursor:pointer;'
       + 'color:#fff;background:linear-gradient(135deg,#ff6b4a,#f2503a);'
       + 'box-shadow:0 10px 24px rgba(242,80,58,.28);'
@@ -324,7 +326,8 @@
         + '    <path d="M12 21s-7.6-4.7-9.6-9A5.6 5.6 0 0 1 12 5.7 5.6 5.6 0 0 1 21.6 12c-2 4.3-9.6 9-9.6 9z"/></svg></div>'
         + '  <div class="ca-title"></div>'
         + '  <div class="ca-sub"></div>'
-        + '  <button type="button" class="ca-go"></button>'
+        + '  <div class="ca-qr"><img src="assets/brand/qr-login.png" alt="扫码登录" width="132" height="132"></div>'
++ '  <button type="button" class="ca-go"></button>'
         + '  <button type="button" class="ca-later"></button>'
         + '</div>';
       d.body.appendChild(mask);
