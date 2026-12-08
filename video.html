@@ -624,9 +624,11 @@
         gridEl.innerHTML = '<div class="vg-state">' + esc(T('feed.loading', '加载中...')) + '</div>';
         fetchPage(1).then(function (res) {
           items = (res && res.items) || [];
+          var playKey = hashPlayKey();
           renderTags();
           writeUrl();
           renderGrid();
+          openByKey(playKey);
         }).catch(function () {
           gridEl.innerHTML = '<div class="vg-state">' + esc(T('feed.loadFail', '页面加载失败，请稍后重试')) + '</div>';
         });
@@ -637,6 +639,7 @@
         var list = items.slice(idx).concat(items.slice(0, idx));
         layerEl.classList.add('is-open');
         document.body.style.overflow = 'hidden';
+        syncHash(items[idx] && items[idx].id);
         if (!player) {
           player = window.CealinFeed.create({
             mount: vxMount,
@@ -648,9 +651,29 @@
         }
         player.render(list, { page: 1, totalPages: 1 });
       }
+      function hashPlayKey() {
+        var m = String(location.hash || '').match(/^#play=(.+)$/);
+        return m ? decodeURIComponent(m[1]) : '';
+      }
+      function openByKey(key) {
+        if (!key) return;
+        var idx = -1;
+        for (var i = 0; i < items.length; i++) {
+          if (String(items[i].id) === key) { idx = i; break; }
+        }
+        if (idx < 0) idx = parseInt(key, 10);
+        if (!isNaN(idx) && idx >= 0 && idx < items.length) openPlayer(idx);
+      }
+      function syncHash(id) {
+        try {
+          if (id) history.replaceState(null, '', '#play=' + encodeURIComponent(id));
+          else history.replaceState(null, '', location.pathname + location.search);
+        } catch (e) {}
+      }
       function closePlayer() {
         layerEl.classList.remove('is-open');
         document.body.style.overflow = '';
+        syncHash('');
       }
       if (vxClose) vxClose.addEventListener('click', closePlayer);
       document.addEventListener('keydown', function (ev) {
