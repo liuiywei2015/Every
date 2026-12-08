@@ -756,6 +756,14 @@
     <div id="feedMount"></div>
   </main>
 
+  <!-- 微博式文章信息流：文章列表可就地预览标题与正文摘要，点开进详情页全屏阅读 -->
+  <main class="ha-host" id="articleHost" hidden>
+    <div class="ha-feed" id="articleFeed" aria-live="polite"></div>
+    <div class="ha-state" id="articleState" hidden></div>
+    <div class="ha-more" id="articleMore" hidden><span data-i18n="idx.articleLoading">正在加载…</span></div>
+    <div class="ha-sentinel" id="articleSentinel" aria-hidden="true"></div>
+  </main>
+
   <script>
     (function () {
       function esc(s) {
@@ -822,6 +830,7 @@
       var state = { tags: DEFAULT_TAGS.slice(), sort: 'new', page: 1, mode: 'article' };
       var feed = null;
       var mount = document.getElementById('feedMount');
+      var articleHost = document.getElementById('articleHost');
 
       function T(key, fallback, vars) {
         var s = (typeof window.cealinT === 'function') ? window.cealinT(key, vars) : '';
@@ -951,31 +960,41 @@
         }
       }
 
-      /* 切换区域：销毁重建，起播位置与数据都重新计算 */
+      /* 切换区域：文章区走微博式信息流（普通滚动、可就地预览），推荐区走竖滑流
+         切换前一律先停掉当前媒体，避免后台继续播放 */
       function setMode(mode) {
         if (mode !== 'article' && mode !== 'reco') return;
-        var changed = state.mode !== mode;
         state.mode = mode;
         syncTabs();
-        if (!changed || !mount) return;
         stop();
         start();
       }
 
-      /* 启动首页内容流：创建竖滑流并拉取首屏数据 */
+      /* 启动首页内容：按当前区域分支 */
       function start() {
-        if (feed || !mount) return;
         syncTabs();
+        if (state.mode === 'article') {
+          document.body.classList.remove('feed-mode', 'home-feed');
+          document.body.classList.add('home-article');
+          articleHost && (articleHost.hidden = false);
+          if (window.CealinHomeArticles) window.CealinHomeArticles.start();
+          return;
+        }
+        document.body.classList.remove('home-article');
+        document.body.classList.add('feed-mode', 'home-feed');
+        articleHost && (articleHost.hidden = true);
+        if (window.CealinHomeArticles) window.CealinHomeArticles.stop();
+        if (feed || !mount) return;
         feed = window.CealinFeed.create({
           mount: mount,
-          kindDefault: state.mode === 'reco' ? 'video' : 'article',
+          kindDefault: 'video',
           emptyText: T('feed.emptyAll', '还没有内容'),
           loadMore: fetchPage
         });
         load();
       }
 
-      /* 停止内容流：先暂停所有媒体，再销毁组件并清空挂载点，避免后台继续播放 */
+      /* 停止内容流：先暂停所有媒体，再销毁组件并清空挂载点 */
       function stop() {
         if (!mount) return;
         var media = mount.querySelectorAll('video, audio');
@@ -1073,10 +1092,12 @@
     })();
   </script>
 
+  <script src="home-articles.js?v=20261208a"></script>
+
   <script>
-    /* 抖音式首页启动：文章与视频合并在同一条竖滑流里，不再有视频 / 文章模式切换
+    /* 抖音式首页启动：按区域启动内容（文章区微博式信息流 / 推荐区竖滑流）
        1) 清掉旧版本遗留的模式记忆键，避免旧逻辑再次把页面切成单一模式
-       2) 首屏直接启动内容流 */
+       2) 首屏直接启动内容 */
     (function () {
       'use strict';
       try { localStorage.removeItem('cealin_home_mode'); } catch (e) { /* 隐私模式忽略 */ }
