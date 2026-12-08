@@ -454,10 +454,6 @@
     for (var i = 0; i < slides.length; i++) this.paintLabels(slides[i], i);
   };
 
-  Feed.prototype.progressText = function (i) {
-    return T('feed.progress', '第 ' + (i + 1) + ' / ' + this.items.length, { n: i + 1, t: this.items.length });
-  };
-
   Feed.prototype.kindLabel = function (kind) {
     if (kind === 'music') return T('feed.kindMusic', '音乐');
     if (kind === 'video') return T('feed.kindVideo', '视频');
@@ -465,8 +461,6 @@
   };
 
   Feed.prototype.paintLabels = function (slide, i) {
-    var pill = slide.querySelector('[data-role="progress"]');
-    if (pill) pill.textContent = this.progressText(i);
     var kind = slide.getAttribute('data-kind');
     var kp = slide.querySelector('[data-role="kind"]');
     if (kp) kp.textContent = this.kindLabel(kind);
@@ -543,7 +537,6 @@
       + '  <div class="feed-top">'
       + '    <div class="top-left">'
       + '      <span class="feed-pill gold" data-role="kind">' + esc(this.kindLabel(kind)) + '</span>'
-      + '      <span class="feed-pill" data-role="progress">' + esc(this.progressText(i)) + '</span>'
       + '    </div>'
       + '    <div class="top-right">'
       + '      <button type="button" class="feed-icon-btn" data-act="mute"></button>'
@@ -592,7 +585,32 @@
     } else {
       this.hideState();
       this.nodes.track.scrollTop = 0;
-      if (slides.length) this.activate(slides[0]);
+      var startAt = (meta && typeof meta.startAt === 'number') ? Math.floor(meta.startAt) : 0;
+      if (slides.length) {
+        if (startAt > 0 && startAt < slides.length) {
+          var target = slides[startAt];
+          var self = this;
+          var jump = function () {
+            var track = self.nodes.track;
+            var top = 0;
+            if (target.offsetTop) top = target.offsetTop;
+            if (!top) {
+              var per = track.clientHeight || 0;
+              if (!per && slides.length) per = (track.scrollHeight || 0) / slides.length;
+              top = per * startAt;
+            }
+            var prev = track.style.scrollBehavior;
+            track.style.scrollBehavior = 'auto';
+            track.scrollTop = top;
+            track.style.scrollBehavior = prev;
+            self.activate(target);
+          };
+          jump();
+          if (window.requestAnimationFrame) window.requestAnimationFrame(jump);
+        } else {
+          this.activate(slides[0]);
+        }
+      }
     }
   };
 

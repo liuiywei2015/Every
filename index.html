@@ -680,7 +680,17 @@
       color: rgba(246, 241, 231, 0.52);
     }
     .ha-sentinel { height: 1px; }
-  </style>
+  
+  /* 首页区域切换：文章 / 推荐 */
+  .home-reco.home-tabs { display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 0; background: none; border: 0; box-shadow: none; pointer-events: auto; }
+  .home-reco.home-tabs::after { display: none; }
+  .home-tab { height: 34px; padding: 0 18px; border-radius: 17px; border: 0; cursor: pointer;
+    background: rgba(255, 255, 255, .14); color: #fff; font-size: 14px; font-weight: 600;
+    line-height: 34px; backdrop-filter: blur(8px); transition: background .18s ease, color .18s ease; }
+  .home-tab.on { background: #fe2c55; color: #fff; }
+  .home-tab:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 2px; }
+</style>
 
   <script src="feed.js?v=20261205c"></script>
   <script src="tabs.js?v=20261205c"></script>
@@ -714,7 +724,7 @@
   </header>
 
   <!-- 抖音式首页：顶部只有「推荐」，文章与视频混在同一条竖滑流里 -->
-  <div class="home-reco" id="homeReco"><span data-i18n="idx.reco">推荐</span></div>
+  <div class="home-reco home-tabs" id="homeReco" role="tablist"><button type="button" class="home-tab on" data-mode="article" role="tab" aria-selected="true" data-i18n="idx.article">文章</button><button type="button" class="home-tab" data-mode="reco" role="tab" aria-selected="false" data-i18n="idx.reco">推荐</button></div>
 
   <!-- 站点导航抽屉：原首页十项入口整体搬入，一个不丢 -->
   <div class="sitenav-backdrop" id="siteNavBackdrop"></div>
@@ -805,11 +815,11 @@
       }
 
       var API = '/api/articles';
-      var PAGE_SIZE = 12;
+      var PAGE_SIZE = 24;
       /* 空 tags = 不带标签过滤，服务端返回首页混流全量条目（文章 + 视频 + 音乐） */
       var DEFAULT_TAGS = [];
 
-      var state = { tags: DEFAULT_TAGS.slice(), sort: 'new', page: 1 };
+      var state = { tags: DEFAULT_TAGS.slice(), sort: 'new', page: 1, mode: 'article' };
       var feed = null;
       var mount = document.getElementById('feedMount');
 
@@ -867,43 +877,103 @@
         };
       }
 
-      function fetchPage(page) {
-        return post({ action: 'list', tags: state.tags, sort: state.sort, page: page, pageSize: PAGE_SIZE })
+      /* 区域划分：文章区只出文章，推荐区只出视频/音乐，两者不再混流 */
+      function kindMatch(kind) {
+        if (state.mode === 'reco') return kind === 'video' || kind === 'music';
+        return kind === 'article';
+      }
+
+      function fetchRaw(page) {
+        return post({
+          action: 'list',
+          tags: state.tags,
+          sort: state.sort,
+          page: page,
+          pageSize: PAGE_SIZE,
+          /* 服务端分区互斥：推荐区只要视频，文章区只要图文 */
+          kind: state.mode === 'reco' ? 'video' : 'article'
+        })
           .then(function (data) {
-            if (!data || !data.ok) throw new Error('list_fail');
+            var list = (data && data.articles) || [];
             var items = [];
-            var list = data.articles || [];
             for (var i = 0; i < list.length; i++) items.push(mapItem(list[i]));
-            return { items: items, page: data.page || page, totalPages: data.totalPages || 1 };
+            return {
+              items: items,
+              page: (data && data.page) || page,
+              totalPages: (data && data.totalPages) || 1
+            };
           });
       }
 
+      /* 供 feed 内部翻页使用：只返回当前区域对应类型的条目 */
+      function fetchPage(page) {
+        return fetchRaw(page).then(function (res) {
+          var out = [];
+          for (var i = 0; i < res.items.length; i++) {
+            if (kindMatch(res.items[i].kind)) out.push(res.items[i]);
+          }
+          return { items: out, page: res.page, totalPages: res.totalPages };
+        });
+      }
+
+      /* 首屏：连拉前几页再按区域过滤，保证单区内容充足；推荐区每次进入随机起播 */
       function load() {
         state.page = 1;
         feed.showState(T('feed.loading', '正在加载…'));
         fetchPage(1).then(function (res) {
           if (!feed) return;
-          feed.render(res.items, { page: res.page, totalPages: res.totalPages });
-          if (!res.items.length) feed.showState(T('feed.emptyAll', '还没有内容'));
+          var items = res.items;
+          var totalPages = res.totalPages;
+          var startAt = 0;
+          if (state.mode === 'reco' && items.length > 1) {
+            startAt = Math.floor(Math.random() * items.length);
+          }
+          feed.render(items, { page: totalPages, totalPages: totalPages, startAt: startAt });
+          if (!items.length) {
+            feed.showState(state.mode === 'reco'
+              ? T('feed.emptyReco', '推荐区还没有视频')
+              : T('feed.emptyArticle', '文章区还没有内容'));
+          }
         }).catch(function () {
           if (!feed) return;
           feed.showState(T('feed.loadFail', '加载失败，请稍后重试'));
         });
       }
 
-      /* 启动首页混流：创建竖滑流并拉取首屏数据 */
+      function syncTabs() {
+        var tabs = document.querySelectorAll('#homeReco .home-tab');
+        for (var i = 0; i < tabs.length; i++) {
+          var on = tabs[i].getAttribute('data-mode') === state.mode;
+          if (on) tabs[i].classList.add('on'); else tabs[i].classList.remove('on');
+          tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+        }
+      }
+
+      /* 切换区域：销毁重建，起播位置与数据都重新计算 */
+      function setMode(mode) {
+        if (mode !== 'article' && mode !== 'reco') return;
+        var changed = state.mode !== mode;
+        state.mode = mode;
+        syncTabs();
+        if (!changed || !mount) return;
+        stop();
+        start();
+      }
+
+      /* 启动首页内容流：创建竖滑流并拉取首屏数据 */
       function start() {
         if (feed || !mount) return;
+        syncTabs();
         feed = window.CealinFeed.create({
           mount: mount,
-          kindDefault: 'article',
+          kindDefault: state.mode === 'reco' ? 'video' : 'article',
           emptyText: T('feed.emptyAll', '还没有内容'),
           loadMore: fetchPage
         });
         load();
       }
 
-      /* 停止混流：先暂停所有媒体，再销毁组件并清空挂载点，避免后台继续播放 */
+      /* 停止内容流：先暂停所有媒体，再销毁组件并清空挂载点，避免后台继续播放 */
       function stop() {
         if (!mount) return;
         var media = mount.querySelectorAll('video, audio');
@@ -917,7 +987,32 @@
         mount.innerHTML = '';
       }
 
-      window.CealinHomeFeed = { start: start, stop: stop, isRunning: function () { return !!feed; } };
+      var tabsBox = document.getElementById('homeReco');
+      if (tabsBox) {
+        tabsBox.addEventListener('click', function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest('.home-tab') : null;
+          if (!btn) return;
+          setMode(btn.getAttribute('data-mode'));
+        });
+      }
+
+      /* 支持 ?mode=reco / #reco 直达指定区域 */
+      (function initMode() {
+        var m = String(location.hash || '').replace('#', '');
+        if (m !== 'reco' && m !== 'article') {
+          try { m = new URLSearchParams(location.search).get('mode') || ''; } catch (e) { m = ''; }
+        }
+        if (m === 'reco' || m === 'article') state.mode = m;
+        syncTabs();
+      })();
+
+      window.CealinHomeFeed = {
+        start: start,
+        stop: stop,
+        setMode: setMode,
+        mode: function () { return state.mode; },
+        isRunning: function () { return !!feed; }
+      };
     })();
   </script>
 
