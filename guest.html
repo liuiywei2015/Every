@@ -389,6 +389,14 @@
         // 已登录（sessionStorage 存有账号编号）：整卡不显示，display 收起占用空间，visibility 双保险
         var card = document.getElementById('accountEntry');
         if (!card) return;
+        // 登录入口带上来源页参数，登录完成后回到本页而不是首页
+        var entry = card.querySelector('.account-entry-btn');
+        if (entry) {
+          try {
+            entry.setAttribute('href', 'account.html?redirect=' +
+              encodeURIComponent(location.pathname + location.search));
+          } catch (e0) {}
+        }
         var sid = '';
         try { sid = String(sessionStorage.getItem('cealin_account_id') || '').trim(); } catch (e) { sid = ''; }
         if (/^[A-Za-z0-9@]{6,8}$/.test(sid)) {

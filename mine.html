@@ -1106,6 +1106,8 @@
           sessionStorage.removeItem(SID_KEY);
           sessionStorage.removeItem(SNAME_KEY);
           sessionStorage.removeItem(SEMAIL_KEY);
+          // 一并清掉登录回跳记录，避免退出后重新登录被旧来源页带偏
+          sessionStorage.removeItem('cealin_login_next');
         } catch (e) {}
         sessionId = '';
         // 退出登录后停止在线心跳，避免会话失效后继续上报

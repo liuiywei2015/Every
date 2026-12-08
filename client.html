@@ -356,7 +356,14 @@
         var iid = document.getElementById('accountId');
         if (iid) iid.textContent = t('client.guestId', '未登录');
         var btn = document.getElementById('guestLogin');
-        if (btn) btn.style.display = '';
+        if (btn) {
+          btn.style.display = '';
+          // 登录完成后回到客户端入口页，而不是跳到网页版首页
+          try {
+            btn.setAttribute('href', 'account.html?redirect=' +
+              encodeURIComponent(location.pathname + location.search));
+          } catch (e) {}
+        }
       }
       applyGuest();
       if (window.cealinOnLangChange) { try { cealinOnLangChange(applyGuest); } catch (e) {} }

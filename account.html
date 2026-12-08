@@ -1721,7 +1721,36 @@ body .art-bg, body .glow, body .grain { display: none !important; }
         requestCode({ btn: btnLoginCode, msg: loginMsg, scene: 'login', id: a.id, email: a.email, key: 'acc.sendCode' });
       };
 
-      // 登录成功后的统一收尾：写入会话身份并跳转「我的」
+      // 登录后去向：只接受站内相对路径，避免被拼成外站地址或回跳到登录页自身
+      function safeTarget(raw) {
+        var u = '';
+        try { u = decodeURIComponent(String(raw || '')).trim(); } catch (e) { u = ''; }
+        if (!u) return 'index.html';
+        // 绝对 URL（含协议）与协议相对地址一律拒绝
+        if (/^[a-z][a-z0-9+.-]*:/i.test(u) || u.indexOf('//') === 0) return 'index.html';
+        // 不允许回到登录页本身，否则会形成登录 → 登录页的往返
+        if (u.indexOf('account.html') >= 0) return 'index.html';
+        return u;
+      }
+
+      // 读取来源页：优先 URL 上的 ?redirect=，其次取 auth-gate.js 写入的会话记录
+      function nextTarget() {
+        var raw = '';
+        try {
+          var m = String(w.location.search || '').match(/[?&]redirect=([^&#]*)/);
+          if (m && m[1]) {
+            try { raw = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e1) { raw = ''; }
+          }
+        } catch (e2) { raw = ''; }
+        if (!raw) {
+          try { raw = sessionStorage.getItem('cealin_login_next') || ''; } catch (e3) { raw = ''; }
+        }
+        // 一次性消费，避免下次从别处登录被旧记录带偏
+        try { sessionStorage.removeItem('cealin_login_next'); } catch (e4) {}
+        return safeTarget(raw);
+      }
+
+      // 登录成功后的统一收尾：写入会话身份并回到登录前所在页面
       function afterLoginOk(data, a, msgEl) {
         try {
           sessionStorage.setItem(SID_KEY, data.id || a.id);
@@ -1737,7 +1766,9 @@ body .art-bg, body .glow, body .grain { display: none !important; }
         } catch (e) {}
         setBtnLabel(btnLogin, 'acc.loginBtn');
         setMsg(msgEl || loginMsg, 'acc.loginOk', 'ok');
-        setTimeout(function () { w.location.href = 'mine.html'; }, 800);
+        // 回到发起登录的那个页面：首页登录回首页、聊天室登录回聊天室
+        var back = nextTarget();
+        setTimeout(function () { w.location.href = back; }, 800);
         setTimeout(function () { btnLogin.disabled = false; }, 3000);
       }
 

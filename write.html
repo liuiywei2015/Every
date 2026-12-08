@@ -1914,7 +1914,10 @@ var blockEditor = document.getElementById('blockEditor');
               }
               showMsg(data.error || cealinT('wr.errNet'), false);
               if (data.code === 'login_required' || data.code === 'bad_account') {
-                setTimeout(function () { location.href = 'account.html'; }, 1200);
+                // 带来源页参数，登录后回到投稿页而不是首页
+                setTimeout(function () {
+                  location.href = 'account.html?redirect=' + encodeURIComponent(location.pathname + location.search);
+                }, 1200);
               }
               return;
             }
