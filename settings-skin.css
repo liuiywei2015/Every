@@ -1,0 +1,76 @@
+/* Cealin 设置页深色皮肤：与视频页（#121212 / #fe2c55）视觉统一
+   方式：覆盖 ui.css 的设计变量，不改动 ui.css 的 !important 收敛层 */
+html,
+html.light,
+html:not(.light) {
+  --page-bg: #121212;
+  --ui-surface: #1e1e1e;
+  --ui-subtle: #191919;
+  --panel-bg: #1e1e1e;
+  --panel-rgb: 30, 30, 30;
+  --panel-border: #2a2a2a;
+  --ui-border: #2a2a2a;
+  --input-bg: #232323;
+  --fg: #ffffff;
+  --fg-rgb: 255, 255, 255;
+  --fg-soft: #e6e6e6;
+  --ui-text: #ffffff;
+  --muted: #b3b3b3;
+  --ui-text-dim: #b3b3b3;
+  --line-rgb: 255, 255, 255;
+  --hl-rgb: 255, 255, 255;
+  --veil-rgb: 18, 18, 18;
+  --shadow-rgb: 0, 0, 0;
+  --ui-hover: #232323;
+  --ui-active: #2a2a2a;
+  --ui-accent: #fe2c55;
+  --gold: #fe2c55;
+  --gold-light: #fe2c55;
+  --ui-radius: 14px;
+  --ui-shadow: none;
+  --ok: #2ecc71;
+  --danger: #fe2c55;
+  --err: #fe2c55;
+  --art-filter: none;
+  --grain-opacity: 0;
+  --scroll-thumb: rgba(255, 255, 255, .18);
+}
+
+.settings-hero .title,
+.hero .title {
+  color: #ffffff !important;
+}
+
+.settings-hero .sub,
+.hero .sub {
+  color: #b3b3b3 !important;
+}
+
+.panel {
+  box-shadow: none !important;
+  border-radius: var(--ui-radius) !important;
+}
+
+.panel-row {
+  min-height: 58px !important;
+  padding: 0 18px !important;
+  border-bottom: 1px solid #262626 !important;
+}
+
+.panel-row:last-child {
+  border-bottom: 0 !important;
+}
+
+.switch.on {
+  background: #fe2c55 !important;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    margin-top: 70px !important;
+  }
+
+  .title {
+    font-size: 22px !important;
+  }
+}
