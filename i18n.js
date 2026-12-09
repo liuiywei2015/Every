@@ -1233,7 +1233,7 @@
     'title.write': { zh: '写文章 - 新林元素网', en: 'Write an article - Cealin', ja: '記事を書く - Cealin', ko: '글쓰기 - Cealin', es: 'Escribir un artículo - Cealin' },
 
     /* ---------- 好友 / 私聊 ---------- */
-    'nav.friends': { zh: '消息', en: 'Messages', ja: 'メッセージ', ko: '메시지', es: 'Mensajes' },
+    'nav.friends': { zh: '朋友', en: 'Friends', ja: '友だち', ko: '친구', es: 'Amigos' },
     'title.friends': { zh: '好友 - 新林元素网', en: 'Friends - Cealin', ja: 'フレンド - Cealin', ko: '친구 - Cealin', es: 'Amigos - Cealin' },
     'title.dm': { zh: '私聊 - 新林元素网', en: 'Private chat - Cealin', ja: '個別チャット - Cealin', ko: '1:1 채팅 - Cealin', es: 'Chat privado - Cealin' },
 
@@ -1301,7 +1301,7 @@
     'fr.pickedTpl': { zh: '已选 {n} 人', en: '{n} selected', ja: '{n} 人選択済み', ko: '{n}명 선택', es: '{n} seleccionados' },
     'fr.readAll': { zh: '全部已读', en: 'Mark all read', ja: 'すべて既読', ko: '모두 읽음', es: 'Marcar todo leído' },
     'fr.readAllDone': { zh: '已全部标为已读', en: 'All marked as read', ja: 'すべて既読にしました', ko: '모두 읽음 처리했습니다', es: 'Todo marcado como leído' },
-    'fr.msgTitle': { zh: '消息', en: 'Messages', ja: 'メッセージ', ko: '메시지', es: 'Mensajes' },
+    'fr.msgTitle': { zh: '朋友', en: 'Friends', ja: '友だち', ko: '친구', es: 'Amigos' },
     'fr.newGroup': { zh: '新建群聊', en: 'New group', ja: 'グループ作成', ko: '그룹 만들기', es: 'Nuevo grupo' },
     'fr.roomEntry': { zh: '聊天室', en: 'Chat room', ja: 'チャットルーム', ko: '채팅방', es: 'Sala de chat' },
     'fr.roomHint': { zh: '公共聊天室，按房间代码进入', en: 'Public room—join by room code', ja: '公開ルーム。ルームコードで参加', ko: '공개 채팅방, 방 코드로 입장', es: 'Sala pública: entra con el código' },

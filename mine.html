@@ -565,100 +565,26 @@
   </header>
 
   <!-- 页面主体 -->
+  <!-- 页面主体：抖音式个人主页（简介 + 我的作品） -->
   <main class="hero">
     <h1 class="title" data-i18n="mine.title">我的</h1>
-    <p class="page-sub" data-i18n="mine.sub">账号信息与安全设置都在这里</p>
 
-    <!-- 账号信息 -->
     <section class="card c1">
-      <h2 class="settings-title" data-i18n="mine.infoTitle">账号信息</h2>
-      <p class="settings-sub" data-i18n="mine.idLabel">账号编号</p>
-      <div class="id-box"><span class="id-num" id="myId">------</span></div>
-
-      <div class="info-row">
-        <span class="info-k" data-i18n="mine.nameLabel">名称</span>
-        <span class="info-v" id="myName">—</span>
+      <div style="display:flex;align-items:center;gap:16px">
+        <div id="pfAvatar" style="width:64px;height:64px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#f7f4ee;background:linear-gradient(150deg,#c8a96e,#8a6f3f)"></div>
+        <div style="flex:1 1 auto;min-width:0">
+          <div id="pfName" style="font-size:20px;font-weight:700">—</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:5px"><span data-i18n="mine.idLabel">账号编号</span> · <span id="pfId">------</span></div>
+        </div>
+        <a class="ghost-btn" href="settings.html" data-i18n="nav.settings" style="flex:0 0 auto;text-decoration:none;text-align:center">设置</a>
       </div>
-
-      <div class="info-row">
-        <span class="info-k" data-i18n="mine.emailLabel">邮箱</span>
-        <span class="info-v" id="myEmail">—</span>
-      </div>
-
-      <!-- 官方认证：非官方账号整行不渲染 -->
-      <div class="info-row" id="officialRow" style="display:none">
-        <span class="info-k" data-i18n="mine.official">官方认证</span>
-        <span class="info-v">
-          <span class="msg-official" id="myOfficialBadge" data-i18n-title="mine.official" title="官方认证">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-        </span>
-      </div>
-
-      <!-- 注册时间：没有 createdAt 数据时整行不渲染 -->
-      <div class="info-row" id="createdRow" style="display:none">
-        <span class="info-k" data-i18n="mine.created">注册时间</span>
-        <span class="info-v" id="myCreated">—</span>
-      </div>
-    </section>
-
-    <!-- 我的主页：抖音式个人主页入口（头像 / 简介 / 作品 / 关注关系） -->
-    <section class="card c1">
-      <h2 class="settings-title" data-i18n="profile.mineTitle">我的主页</h2>
-      <p class="settings-sub" data-i18n="profile.mineHint">头像、简介、作品与关注关系都在这里</p>
-
-      <div class="info-row">
-        <span class="info-k" data-i18n="profile.bioLabel">简介</span>
-        <span class="info-v" id="myBioText">—</span>
-      </div>
-
+      <p id="pfBio" style="margin:16px 0 0;font-size:14px;line-height:1.65;color:var(--fg)">—</p>
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
         <a class="primary-btn" id="entryProfile" href="profile.html" style="text-decoration:none;text-align:center" data-i18n="profile.openMine">进入我的主页</a>
-        <a class="primary-btn" id="entryBio" href="profile.html" style="text-decoration:none;text-align:center" data-i18n="profile.editBio">编辑简介</a>
+        <a class="ghost-btn" id="entryBio" href="profile.html" style="text-decoration:none;text-align:center" data-i18n="profile.editBio">编辑简介</a>
       </div>
     </section>
 
-    <!-- 设置名称：注册时若跳过，可在这里补设；名称允许重名 -->
-    <section class="card c2">
-      <div class="settings-sec first">
-        <h3 class="sec-title" data-i18n="mine.setNameTitle">设置名称</h3>
-        <p class="hint" data-i18n="mine.setNameHint">名称可以与他人重复，随时可以修改</p>
-        <div class="field">
-          <label for="setNameInput" data-i18n="mine.nameLabel">名称</label>
-          <input id="setNameInput" type="text" maxlength="20" autocomplete="off" spellcheck="false" data-i18n-ph="acc.namePh" placeholder="最多 20 个字符">
-        </div>
-        <div class="field">
-          <label for="setNamePwd" data-i18n="acc.pwd">密码</label>
-          <input id="setNamePwd" type="password" maxlength="64" autocomplete="current-password" data-i18n-ph="acc.pwdPh" placeholder="用于确认身份">
-        </div>
-        <button type="button" class="primary-btn" id="btnSetName" data-i18n="acc.setNameBtn">保存名称</button>
-        <p class="msg" id="setNameMsg"></p>
-      </div>
-    </section>
-
-    <!-- 更改密码 -->
-    <section class="card c3">
-      <div class="settings-sec first">
-        <h3 class="sec-title" data-i18n="acc.secPwd">更改密码</h3>
-        <div class="field">
-          <label for="curPwd" data-i18n="acc.curPwd">当前密码</label>
-          <input id="curPwd" type="password" maxlength="64" autocomplete="current-password" data-i18n-ph="acc.curPwdPh" placeholder="请输入当前密码">
-        </div>
-        <div class="field">
-          <label for="newPwd" data-i18n="acc.newPwd">新密码</label>
-          <input id="newPwd" type="password" maxlength="64" autocomplete="new-password" data-i18n-ph="acc.newPwdPh" placeholder="6–64 位">
-        </div>
-        <div class="field">
-          <label for="newPwd2" data-i18n="acc.confirmPwd">确认新密码</label>
-          <input id="newPwd2" type="password" maxlength="64" autocomplete="new-password" data-i18n-ph="acc.confirmPwdPh" placeholder="再输入一次新密码">
-        </div>
-        <p class="hint" data-i18n="acc.pwdRule">新密码 6–64 位，且不能与当前密码相同</p>
-        <button type="button" class="primary-btn" id="btnChangePwd" data-i18n="acc.pwdBtn">更改密码</button>
-        <p class="msg" id="pwdMsg"></p>
-      </div>
-    </section>
-
-    <!-- 更改编号（代码）：编号仍可改，也仍可作为登录标识；日常登录请用邮箱 -->
     <!-- 达人 -->
     <section class="card c1">
       <div class="settings-sec first">
@@ -673,7 +599,7 @@
       </div>
     </section>
 
-    <!-- 我的内容：文章 / 视频 -->
+    <!-- 我的作品：文章 / 视频 -->
     <section class="card c2">
       <div class="settings-sec first">
         <h3 class="sec-title" data-i18n="mine.myContent">我的内容</h3>
@@ -685,506 +611,9 @@
       </div>
     </section>
 
-    <!-- 好友动态：好友发布的文章 / 视频 -->
-    <section class="card c3">
-      <div class="settings-sec first">
-        <h3 class="sec-title" data-i18n="mine.friendFeed">好友动态</h3>
-        <p class="hint" data-i18n="mine.friendFeedHint">好友发布的文章与视频，点击即可直接观看</p>
-        <div class="feed-embed" id="friendFeed"></div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="settings-sec first">
-        <h3 class="sec-title" data-i18n="acc.secId">更改编号（代码）</h3>
-        <div class="field">
-          <label for="chgId" data-i18n="acc.newId">新编号</label>
-          <input id="chgId" type="text" maxlength="8" autocomplete="off" spellcheck="false" data-i18n-ph="acc.newIdPh" placeholder="8 位：数字、字母或 @">
-        </div>
-        <p class="hint" id="chgHint" data-i18n="acc.chgRule">须为 8 位，只能使用数字、字母（大小写均可）和 @，且不能与他人重复</p>
-        <div class="field">
-          <label for="chgPwd" data-i18n="acc.pwd">密码</label>
-          <input id="chgPwd" type="password" maxlength="64" autocomplete="current-password" data-i18n-ph="acc.pwdPh" placeholder="至少 6 位">
-        </div>
-        <button type="button" class="primary-btn" id="btnChangeId" data-i18n="acc.changeBtn">更改编号</button>
-        <p class="msg" id="chgMsg"></p>
-
-        <div class="chg-done" id="chgDone" style="display:none">
-          <p class="done-label" data-i18n="acc.changed">编号已更改，此后请使用新编号登录</p>
-          <div class="id-box"><span class="id-num" id="chgNewId">--------</span></div>
-          <button type="button" class="ghost-btn" id="btnCopyNew" data-i18n="acc.copy">复制编号</button>
-          <p class="msg ok" id="chgDoneMsg"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 退出登录（安全操作，置于最底部并使用次级按钮） -->
-    <section class="card c4">
-      <div class="settings-sec first sec-logout">
-        <h3 class="sec-title" data-i18n="acc.secSession">登录状态</h3>
-        <p class="hint" data-i18n="acc.logoutHint">退出后将清除本机的登录状态，需重新登录才能使用站内功能</p>
-        <button type="button" class="ghost-btn logout-btn" id="btnLogout" data-i18n="acc.logoutBtn">退出登录</button>
-        <p class="msg ok" id="logoutMsg"></p>
-      </div>
-    </section>
-
     <a class="back-home" href="index.html" data-i18n="common.backHome">返回首页</a>
   </main>
 
-  <script>
-    (function (w, d) {
-      'use strict';
-
-      var API = '/api/accounts';
-      var SID_KEY = 'cealin_account_id';
-      var SNAME_KEY = 'cealin_account_name';
-      var SEMAIL_KEY = 'cealin_account_email';
-      // 可选的资料键：后端接口目前不返回官方认证与注册时间，
-      // 若将来写入这两个会话键，账号信息卡会自动展示对应行，无需改页面
-      var SOFF_KEY = 'cealin_account_official';
-      var SCREATED_KEY = 'cealin_account_created';
-
-      function T(key, vars) {
-        return (w.cealinT ? w.cealinT(key, vars) : '') || '';
-      }
-
-      /* ---------------- 语言切换后重绘动态文案 ---------------- */
-      // 动态文案统一记在 data-msg-key 上，切语言时按 key 重取
-      function setMsg(el, key, cls) {
-        if (!el) return;
-        el.className = 'msg' + (cls ? ' ' + cls : '');
-        if (key) el.setAttribute('data-msg-key', key);
-        else el.removeAttribute('data-msg-key');
-        el.textContent = key ? T(key) : '';
-      }
-
-      function setBtnLabel(btn, key) {
-        btn.setAttribute('data-i18n', key);
-        btn.textContent = T(key);
-      }
-
-      function repaint() {
-        var nodes = d.querySelectorAll('[data-msg-key]');
-        for (var i = 0; i < nodes.length; i++) {
-          var k = nodes[i].getAttribute('data-msg-key');
-          if (k) nodes[i].textContent = T(k);
-        }
-        var badge = d.getElementById('myOfficialBadge');
-        if (badge) badge.setAttribute('title', T('mine.official'));
-      }
-      if (w.cealinOnLangChange) w.cealinOnLangChange(repaint);
-
-      /* ---------------- 哈希工具（Web Crypto：SHA-256 + 盐） ---------------- */
-      function bytesToHex(bytes) {
-        var s = '';
-        for (var i = 0; i < bytes.length; i++) {
-          s += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
-        }
-        return s;
-      }
-
-      // 字符串 → UTF-8 字节（ES5 下不依赖 TextEncoder）
-      function utf8Bytes(str) {
-        var enc = encodeURIComponent(str);
-        var out = [];
-        for (var i = 0; i < enc.length; i++) {
-          var c = enc.charAt(i);
-          if (c === '%') {
-            out.push(parseInt(enc.substr(i + 1, 2), 16));
-            i += 2;
-          } else {
-            out.push(enc.charCodeAt(i));
-          }
-        }
-        return new Uint8Array(out);
-      }
-
-      function sha256Hex(str) {
-        var subtle = w.crypto && w.crypto.subtle;
-        if (!subtle) return null;
-        return subtle.digest('SHA-256', utf8Bytes(str)).then(function (buf) {
-          return bytesToHex(new Uint8Array(buf));
-        });
-      }
-
-      function cryptoReady() {
-        return !!(w.crypto && w.crypto.subtle && w.crypto.getRandomValues);
-      }
-
-      /* ---------------- 请求封装 ---------------- */
-      function post(payload) {
-        return fetch(API, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }).then(function (resp) {
-          return resp.json().then(function (data) {
-            if (data && typeof data === 'object') return data;
-            return { ok: false, code: 'server' };
-          }, function () {
-            return { ok: false, code: 'server' };
-          });
-        });
-      }
-
-      // 错误码 → 多语言文案；后端文案只作兜底（后端提示不翻译）
-      function errKey(code) {
-        if (!code) return '';
-        var key = 'acc.err.' + code;
-        return T(key) ? key : '';
-      }
-
-      function showErr(el, data) {
-        var key = errKey(data && data.code);
-        if (key) { setMsg(el, key); return; }
-        el.className = 'msg';
-        el.removeAttribute('data-msg-key');
-        el.textContent = (data && data.error) ? data.error : T('acc.err.server');
-      }
-
-      /* ---------------- 复制（含旧浏览器兜底） ---------------- */
-      function legacyCopy(text) {
-        var ta = d.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', 'readonly');
-        ta.style.position = 'fixed';
-        ta.style.top = '-1000px';
-        ta.style.opacity = '0';
-        d.body.appendChild(ta);
-        ta.select();
-        var ok = false;
-        try { ok = d.execCommand('copy'); } catch (e) { ok = false; }
-        d.body.removeChild(ta);
-        return ok;
-      }
-
-      /* ---------------- 账号信息卡 ---------------- */
-      var myId = d.getElementById('myId');
-      var myName = d.getElementById('myName');
-      var officialRow = d.getElementById('officialRow');
-      var createdRow = d.getElementById('createdRow');
-      var myCreated = d.getElementById('myCreated');
-
-      var sessionId = '';
-      try { sessionId = sessionStorage.getItem(SID_KEY) || ''; } catch (e) { sessionId = ''; }
-
-      function pad2(n) {
-        return (n < 10 ? '0' : '') + n;
-      }
-
-      function fmtDate(ts) {
-        var dt = new Date(ts);
-        if (isNaN(dt.getTime())) return '';
-        return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
-      }
-
-      // 渲染账号信息：名称 / 官方认证 / 注册时间有数据才显示对应行
-      function renderInfo() {
-        myId.textContent = sessionId || '------';
-
-        var name = '';
-        try { name = sessionStorage.getItem(SNAME_KEY) || ''; } catch (e) { name = ''; }
-        myName.textContent = name || '—';
-
-        var mail = '';
-        try { mail = sessionStorage.getItem(SEMAIL_KEY) || ''; } catch (e) { mail = ''; }
-        var myEmail = d.getElementById('myEmail');
-        if (myEmail) myEmail.textContent = mail || '—';
-
-        var off = '';
-        var created = '';
-        try {
-          off = sessionStorage.getItem(SOFF_KEY) || '';
-          created = sessionStorage.getItem(SCREATED_KEY) || '';
-        } catch (e) { off = ''; created = ''; }
-
-        if (off === '1' || off === 'true') officialRow.style.display = '';
-
-        var stamp = created ? (/^\d+$/.test(created) ? parseInt(created, 10) : 0) : 0;
-        var text = stamp ? fmtDate(stamp) : created;
-        if (text) {
-          myCreated.textContent = text;
-          createdRow.style.display = '';
-        }
-      }
-
-      // 编号变更后同步本地登录态与页面展示
-      function syncId(newId) {
-        sessionId = newId;
-        myId.textContent = newId;
-        try { sessionStorage.setItem(SID_KEY, newId); } catch (e) {}
-      }
-
-      /* ---------------- 更改编号 ---------------- */
-      var chgId = d.getElementById('chgId');
-      var chgPwd = d.getElementById('chgPwd');
-      var chgMsg = d.getElementById('chgMsg');
-      var chgHint = d.getElementById('chgHint');
-      var btnChangeId = d.getElementById('btnChangeId');
-      var chgDone = d.getElementById('chgDone');
-      var chgNewId = d.getElementById('chgNewId');
-      var chgDoneMsg = d.getElementById('chgDoneMsg');
-      var btnCopyNew = d.getElementById('btnCopyNew');
-      var lastNewId = '';
-
-      // 新编号：必须 8 位，字符仅 0-9 A-Z a-z 与 @（@ 是唯一允许的特殊符号）
-      var ACCEPT_RE = /[^A-Za-z0-9@]/g;
-      var NEW_ID_RE = /^[A-Za-z0-9@]{8}$/;
-      var ID_ILLEGAL_RE = /[^A-Za-z0-9@]/;
-
-      function setHint(key) {
-        if (!chgHint) return;
-        chgHint.className = 'hint' + (key === 'acc.chgOk' ? ' hint-ok' : '');
-        chgHint.setAttribute('data-msg-key', key || 'acc.chgRule');
-        chgHint.textContent = T(key || 'acc.chgRule');
-      }
-
-      // 实时校验：非法字符当场剔除，并按「字符 → 位数 → 与原编号相同 → 可用」顺序给出提示
-      function liveCheck() {
-        var raw = chgId.value || '';
-        var clean = raw.replace(ACCEPT_RE, '').substr(0, 8);
-        if (clean !== raw) {
-          chgId.value = clean;
-          return 'acc.chgChar';
-        }
-        if (!clean) return 'acc.chgRule';
-        if (clean.length !== 8) return 'acc.chgLen';
-        if (sessionId && clean === sessionId) return 'acc.chgSame';
-        return 'acc.chgOk';
-      }
-
-      chgId.oninput = function () {
-        setHint(liveCheck());
-        setMsg(chgMsg, '');
-      };
-
-      btnChangeId.onclick = function () {
-        if (btnChangeId.disabled) return;
-        var raw = chgId.value || '';
-        var newId = raw.replace(ACCEPT_RE, '');
-        var pwd = chgPwd.value || '';
-
-        setMsg(chgMsg, '');
-        chgDone.style.display = 'none';
-
-        if (!sessionId) { setMsg(chgMsg, 'acc.err.not_login'); return; }
-        if (!newId) { setMsg(chgMsg, 'acc.err.new_id_required'); chgId.focus(); return; }
-        if (ID_ILLEGAL_RE.test(raw)) { setMsg(chgMsg, 'acc.err.id_char'); chgId.focus(); return; }
-        if (!NEW_ID_RE.test(newId)) { setMsg(chgMsg, 'acc.err.id_len'); chgId.focus(); return; }
-        if (newId === sessionId) { setMsg(chgMsg, 'acc.err.id_same'); chgId.focus(); return; }
-        if (!pwd) { setMsg(chgMsg, 'acc.err.pwd_required'); chgPwd.focus(); return; }
-        if (!cryptoReady()) { setMsg(chgMsg, 'acc.err.no_crypto'); return; }
-
-        btnChangeId.disabled = true;
-        setBtnLabel(btnChangeId, 'acc.changing');
-
-        // 先取当前编号的盐计算密码哈希，再提交改号：明文密码不出浏览器
-        post({ action: 'challenge', id: sessionId }).then(function (data) {
-          if (!data || !data.ok || !data.salt) return { ok: false, code: (data && data.code) || 'bad_cred' };
-          return sha256Hex(data.salt + ':' + pwd).then(function (pwdHash) {
-            if (!pwdHash) return { ok: false, code: 'no_crypto' };
-            return post({ action: 'changeId', id: sessionId, newId: newId, pwdHash: pwdHash });
-          });
-        }).then(function (data) {
-          btnChangeId.disabled = false;
-          setBtnLabel(btnChangeId, 'acc.changeBtn');
-          if (data && data.ok && data.id) {
-            lastNewId = data.id;
-            chgNewId.textContent = data.id;
-            chgDone.style.display = '';
-            chgPwd.value = '';
-            chgId.value = '';
-            // 同步登录态：编号已迁移，sessionStorage 不留旧编号，否则刷新后旧编号失效
-            syncId(data.id);
-            setMsg(chgDoneMsg, 'acc.changeOk', 'ok');
-            setHint('acc.chgRule');
-            return;
-          }
-          showErr(chgMsg, data);
-        }).catch(function () {
-          btnChangeId.disabled = false;
-          setBtnLabel(btnChangeId, 'acc.changeBtn');
-          setMsg(chgMsg, 'acc.err.net');
-        });
-      };
-
-      btnCopyNew.onclick = function () {
-        if (!lastNewId) return;
-        function ok() { setBtnLabel(btnCopyNew, 'acc.copied'); setTimeout(function () { setBtnLabel(btnCopyNew, 'acc.copy'); }, 1600); }
-        if (w.navigator && navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(lastNewId).then(ok, function () {
-            if (legacyCopy(lastNewId)) ok(); else setBtnLabel(btnCopyNew, 'acc.copy');
-          });
-        } else if (legacyCopy(lastNewId)) {
-          ok();
-        }
-      };
-
-      /* ---------------- 设置名称（可重名，需密码自证身份） ---------------- */
-      var setNameInput = d.getElementById('setNameInput');
-      var setNamePwd = d.getElementById('setNamePwd');
-      var btnSetName = d.getElementById('btnSetName');
-      var setNameMsg = d.getElementById('setNameMsg');
-
-      if (setNameInput) {
-        try { setNameInput.value = sessionStorage.getItem(SNAME_KEY) || ''; } catch (e) {}
-      }
-
-      if (btnSetName) btnSetName.onclick = function () {
-        if (btnSetName.disabled) return;
-        var nm = (setNameInput.value || '').replace(/^\s+|\s+$/g, '');
-        var pv = setNamePwd.value || '';
-
-        setMsg(setNameMsg, '');
-        if (!sessionId) { setMsg(setNameMsg, 'acc.err.not_login'); return; }
-        if (!nm) { setMsg(setNameMsg, 'acc.err.name_required'); setNameInput.focus(); return; }
-        if (nm.length > 20) { setMsg(setNameMsg, 'acc.err.name_long'); setNameInput.focus(); return; }
-        if (!pv) { setMsg(setNameMsg, 'acc.err.pwd_required'); setNamePwd.focus(); return; }
-        if (!cryptoReady()) { setMsg(setNameMsg, 'acc.err.no_crypto'); return; }
-
-        btnSetName.disabled = true;
-        setBtnLabel(btnSetName, 'acc.pwdChanging');
-
-        post({ action: 'challenge', id: sessionId }).then(function (data) {
-          if (!data || !data.ok || !data.salt) return { ok: false, code: (data && data.code) || 'bad_cred' };
-          var salt = data.salt;
-          return sha256Hex(salt + ':' + pv).then(function (hash) {
-            if (!hash) return { ok: false, code: 'no_crypto' };
-            return post({ action: 'setName', id: sessionId, name: nm, pwdHash: hash });
-          });
-        }).then(function (data) {
-          btnSetName.disabled = false;
-          setBtnLabel(btnSetName, 'acc.setNameBtn');
-          if (data && data.ok) {
-            setNamePwd.value = '';
-            try { sessionStorage.setItem(SNAME_KEY, data.name || nm); } catch (e) {}
-            myName.textContent = data.name || nm;
-            setMsg(setNameMsg, 'acc.nameOk', 'ok');
-            return;
-          }
-          showErr(setNameMsg, data);
-        }).catch(function () {
-          btnSetName.disabled = false;
-          setBtnLabel(btnSetName, 'acc.setNameBtn');
-          setMsg(setNameMsg, 'acc.err.net');
-        });
-      };
-
-      /* ---------------- 更改密码 ---------------- */
-      var curPwd = d.getElementById('curPwd');
-      var newPwd = d.getElementById('newPwd');
-      var newPwd2 = d.getElementById('newPwd2');
-      var btnChangePwd = d.getElementById('btnChangePwd');
-      var pwdMsg = d.getElementById('pwdMsg');
-
-      btnChangePwd.onclick = function () {
-        if (btnChangePwd.disabled) return;
-        var p = curPwd.value || '';
-        var n1 = newPwd.value || '';
-        var n2 = newPwd2.value || '';
-
-        setMsg(pwdMsg, '');
-        if (!sessionId) { setMsg(pwdMsg, 'acc.err.not_login'); return; }
-        if (!p) { setMsg(pwdMsg, 'acc.err.pwd_required'); curPwd.focus(); return; }
-        if (!n1) { setMsg(pwdMsg, 'acc.err.new_pwd_required'); newPwd.focus(); return; }
-        if (n1.length < 6) { setMsg(pwdMsg, 'acc.err.pwd_short'); newPwd.focus(); return; }
-        if (n1.length > 64) { setMsg(pwdMsg, 'acc.err.pwd_long'); newPwd.focus(); return; }
-        if (n1 !== n2) { setMsg(pwdMsg, 'acc.err.pwd_mismatch'); newPwd2.focus(); return; }
-        if (n1 === p) { setMsg(pwdMsg, 'acc.err.pwd_same'); newPwd.focus(); return; }
-        if (!cryptoReady()) { setMsg(pwdMsg, 'acc.err.no_crypto'); return; }
-
-        btnChangePwd.disabled = true;
-        setBtnLabel(btnChangePwd, 'acc.pwdChanging');
-
-        // 沿用账号已有的盐：当前密码与新密码都在浏览器本地算好哈希，明文不出浏览器；
-        // 盐不变时服务端可直接比对新旧哈希，从而拦住「新密码与旧密码相同」
-        post({ action: 'challenge', id: sessionId }).then(function (data) {
-          if (!data || !data.ok || !data.salt) return { ok: false, code: (data && data.code) || 'bad_cred' };
-          var salt = data.salt;
-          return sha256Hex(salt + ':' + p).then(function (curHash) {
-            if (!curHash) return { ok: false, code: 'no_crypto' };
-            return sha256Hex(salt + ':' + n1).then(function (newHash) {
-              if (!newHash) return { ok: false, code: 'no_crypto' };
-              return post({
-                action: 'changePwd',
-                id: sessionId,
-                pwdHash: curHash,
-                newPwdHash: newHash,
-                newSalt: salt
-              });
-            });
-          });
-        }).then(function (data) {
-          btnChangePwd.disabled = false;
-          setBtnLabel(btnChangePwd, 'acc.pwdBtn');
-          if (data && data.ok) {
-            // 不强制重新登录，只清空三个输入框
-            curPwd.value = '';
-            newPwd.value = '';
-            newPwd2.value = '';
-            if (data.id) syncId(data.id);
-            setMsg(pwdMsg, 'acc.pwdOk', 'ok');
-            return;
-          }
-          showErr(pwdMsg, data);
-        }).catch(function () {
-          btnChangePwd.disabled = false;
-          setBtnLabel(btnChangePwd, 'acc.pwdBtn');
-          setMsg(pwdMsg, 'acc.err.net');
-        });
-      };
-
-      /* ---------------- 退出登录 ---------------- */
-      var btnLogout = d.getElementById('btnLogout');
-      var logoutMsg = d.getElementById('logoutMsg');
-
-      btnLogout.onclick = function () {
-        if (btnLogout.disabled) return;
-        btnLogout.disabled = true;
-        // 清空所有账号相关会话标记（cealin_account*），admin 后台登录态不受影响；
-        // 退出后回到账号登录页，未登录状态由 guard.js 统一拦截
-        try {
-          var drop = [];
-          for (var i = 0; i < sessionStorage.length; i++) {
-            var k = sessionStorage.key(i);
-            if (k && k.indexOf('cealin_account') === 0) drop.push(k);
-          }
-          for (var j = 0; j < drop.length; j++) sessionStorage.removeItem(drop[j]);
-          sessionStorage.removeItem(SID_KEY);
-          sessionStorage.removeItem(SNAME_KEY);
-          sessionStorage.removeItem(SEMAIL_KEY);
-          // 一并清掉登录回跳记录，避免退出后重新登录被旧来源页带偏
-          sessionStorage.removeItem('cealin_login_next');
-        } catch (e) {}
-        sessionId = '';
-        // 退出登录后停止在线心跳，避免会话失效后继续上报
-        try {
-          if (w.cealinPresence && w.cealinPresence.stop) w.cealinPresence.stop();
-        } catch (e) {}
-        setMsg(logoutMsg, 'acc.logoutOk', 'ok');
-        setTimeout(function () { w.location.href = 'account.html'; }, 500);
-        // 万一跳转被拦截，2.5 秒后恢复按钮，避免卡死
-        setTimeout(function () { btnLogout.disabled = false; }, 2500);
-      };
-
-      /* ---------------- 回车提交 ---------------- */
-      function onEnter(input, btn) {
-        input.onkeydown = function (ev) {
-          var code = ev.keyCode || ev.which;
-          if (code === 13) { ev.preventDefault(); btn.click(); }
-        };
-      }
-      onEnter(chgId, btnChangeId);
-      onEnter(chgPwd, btnChangeId);
-      onEnter(curPwd, btnChangePwd);
-      onEnter(newPwd, btnChangePwd);
-      onEnter(newPwd2, btnChangePwd);
-
-      /* ---------------- 初始状态 ---------------- */
-      renderInfo();
-      setHint('acc.chgRule');
-    })(window, document);
-  </script>
 
 <script src="float-label.js?v=20261205c"></script>
 <script src="feed.js?v=20261205c"></script>
@@ -1193,10 +622,8 @@
     'use strict';
 
     var ARTICLE_API = '/api/articles';
-    var FRIEND_API = '/api/friends';
 
     var myFeed = null;
-    var frFeed = null;
     var myAll = [];
     var myKind = 'article';
 
@@ -1257,14 +684,6 @@
       onClose: function () { window.location.href = 'mine.html'; }
     });
 
-    frFeed = window.CealinFeed.create({
-      mount: '#friendFeed',
-      kindDefault: 'article',
-      showFollow: true,
-      emptyText: T('mc.emptyFriendFeed', '\u597d\u53cb\u8fd8\u6ca1\u6709\u53d1\u5e03\u5185\u5bb9'),
-      onOpen: openDetail
-    });
-
     function applyMine() {
       var picked = [];
       var wantVideo = (myKind === 'video');
@@ -1296,39 +715,6 @@
       });
     }
 
-    function loadFriends() {
-      frFeed.showState(T('feed.loading', '\u6b63\u5728\u52a0\u8f7d\u2026'));
-      post(FRIEND_API, { action: 'list' }).then(function (fr) {
-        var list = (fr && Array.isArray(fr.friends)) ? fr.friends : [];
-        var names = {};
-        for (var i = 0; i < list.length; i++) {
-          var f = list[i];
-          if (f && f.id) names[f.id] = f.name || f.id;
-        }
-        if (!Object.keys(names).length) {
-          frFeed.showState(T('mc.noFriend', '\u8fd8\u6ca1\u6709\u597d\u53cb\uff0c\u53bb\u670b\u53cb\u9875\u6dfb\u52a0\u5427'));
-          return null;
-        }
-        return post(ARTICLE_API, { action: 'list', page: 1, pageSize: 50, sort: 'new' }).then(function (res) {
-          var all = (res && Array.isArray(res.articles)) ? res.articles : [];
-          var items = [];
-          for (var j = 0; j < all.length; j++) {
-            var it = all[j];
-            if (!it || !names[it.authorId]) continue;
-            if (!it.authorName) it.authorName = names[it.authorId];
-            items.push(mapItem(it));
-          }
-          if (!items.length) {
-            frFeed.showState(T('mc.emptyFriendFeed', '\u597d\u53cb\u8fd8\u6ca1\u6709\u53d1\u5e03\u5185\u5bb9'));
-            return;
-          }
-          frFeed.render(items, { page: 1, totalPages: 1 });
-        });
-      }).catch(function () {
-        frFeed.showState(T('mc.loadFail', '\u5185\u5bb9\u52a0\u8f7d\u5931\u8d25'));
-      });
-    }
-
     var tabs = document.querySelectorAll('.mc-tab');
     for (var k = 0; k < tabs.length; k++) {
       tabs[k].addEventListener('click', function () {
@@ -1345,7 +731,15 @@
       try { uid = window.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { uid = ''; }
       var a1 = document.getElementById('entryProfile');
       var a2 = document.getElementById('entryBio');
-      var bio = document.getElementById('myBioText');
+      var bio = document.getElementById('pfBio');
+      var pfName = document.getElementById('pfName');
+      var pfId = document.getElementById('pfId');
+      var pfAv = document.getElementById('pfAvatar');
+      var nm = '';
+      try { nm = window.sessionStorage.getItem('cealin_account_name') || ''; } catch (e) { nm = ''; }
+      if (pfName) pfName.textContent = nm || '\u672a\u8bbe\u7f6e\u540d\u79f0';
+      if (pfId) pfId.textContent = uid || '------';
+      if (pfAv) pfAv.textContent = String(nm || uid || '?').charAt(0).toUpperCase();
       if (uid) {
         if (a1) a1.href = 'profile.html?id=' + encodeURIComponent(uid);
         if (a2) a2.href = 'profile.html?id=' + encodeURIComponent(uid) + '&edit=1';
@@ -1364,7 +758,6 @@
     })();
 
     loadMine();
-    loadFriends();
 
     /* ---------------- 作品操作：右键（桌面）/ 长按（手机）菜单 ---------------- */
     var workMenu = null;
@@ -1542,7 +935,7 @@
       if (workMenu && !workMenu.hidden) closeWorkMenu();
     });
 
-    window.cealinMineFeed = { reload: function () { loadMine(); loadFriends(); } };
+    window.cealinMineFeed = { reload: function () { loadMine(); } };
   })();
 </script>
 <script src="nav.js?v=20261205c"></script>

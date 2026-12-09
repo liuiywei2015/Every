@@ -320,6 +320,11 @@
 
   button:hover:active:not(:disabled) { transform: translateY(0) scale(0.97); }
 
+  .sgroup { margin-top: 20px; }
+  .sgroup-title { padding: 14px 26px 10px; font-size: 12px; letter-spacing: 0.14em; font-weight: 700; color: var(--gold-light, #c8a96e); text-align: left; }
+  .srow { text-decoration: none; color: inherit; }
+  .ssel { background: var(--input-bg); color: var(--fg); border: 1px solid rgba(var(--line-rgb), 0.16); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 13.5px; outline: none; }
+  .ssel:focus { border-color: rgba(200, 169, 110, 0.55); }
 </style>
   <script src="notice-link.js?v=20261205c"></script>
   <script src="i18n.js?v=20261205c"></script>
@@ -359,55 +364,78 @@
   <main class="hero">
     <h1 class="title" data-i18n="settings.title">设置</h1>
 
-    <div class="panel">
-      <div class="panel-row">
-        <span data-i18n="settings.dark">深色模式</span>
-        <span class="switch on" id="swDark" onclick="toggleDark()"></span>
-      </div>
-      <div class="panel-row">
-        <span data-i18n="settings.followSystem">跟随系统外观</span>
-        <span class="switch" id="swFollow" onclick="toggleFollow()"></span>
-      </div>
-      <div class="panel-row">
-        <span data-i18n="settings.notify">通知提醒</span>
-        <span class="switch on" id="swNotify" onclick="toggleNotify()"></span>
-      </div>
-      <div class="panel-row">
-        <span data-i18n="settings.autoplay">自动播放</span>
-        <span class="switch" id="swAuto" onclick="toggleAuto()"></span>
-      </div>
+    <div class="panel sgroup">
+      <div class="sgroup-title">账户与安全</div>
+      <a class="srow panel-row" href="security.html"><span>账号信息</span><span class="lbl">编号 · 名称 · 邮箱 ›</span></a>
+      <a class="srow panel-row" href="security.html"><span>修改密码</span><span class="lbl">›</span></a>
+      <a class="srow panel-row" href="security.html"><span>修改编号（代码）</span><span class="lbl">›</span></a>
 
       <!-- 二级验证：账号级开关，状态存储在服务端（未登录或无账号时整行隐藏） -->
       <div class="panel-row" id="rowTwofa" style="display:none;">
-        <span data-i18n="settings.twofa">二级验证（登录邮箱验证码）</span>
+        <span>二级验证（登录邮箱验证码）</span>
         <span class="switch" id="swTwofa"></span>
       </div>
       <div class="twofa-note" id="twofaNote" style="display:none;">
-        <p class="hint" data-i18n="settings.twofaHint">开启后登录需邮箱验证码；关闭则仅凭密码登录</p>
+        <p class="hint">开启后登录需邮箱验证码；关闭则仅凭密码登录</p>
         <p class="hint" id="twofaMail" style="display:none;"></p>
         <div class="twofa-pwd" id="twofaPwd" style="display:none;">
-          <input id="twofaPwdInput" type="password" maxlength="64" autocomplete="current-password" data-i18n-ph="settings.twofaPwdTip" placeholder="请输入当前密码以确认">
+          <input id="twofaPwdInput" type="password" maxlength="64" autocomplete="current-password" placeholder="请输入当前密码以确认">
           <div class="twofa-btns">
-            <button type="button" class="primary-btn" id="btnTwofaOk" data-i18n="settings.confirm">确定</button>
-            <button type="button" class="ghost-btn" id="btnTwofaCancel" data-i18n="settings.cancel">取消</button>
+            <button type="button" class="primary-btn" id="btnTwofaOk">确定</button>
+            <button type="button" class="ghost-btn" id="btnTwofaCancel">取消</button>
           </div>
         </div>
         <p class="msg" id="twofaMsg"></p>
       </div>
 
-      <a class="panel-row" href="profile.html" id="rowProfile" style="text-decoration:none;color:inherit;">
-        <span data-i18n="profile.mineTitle">我的主页</span>
-        <span class="lbl">›</span>
-      </a>
+      <a class="srow panel-row" href="security.html"><span>登录状态与退出登录</span><span class="lbl">›</span></a>
+    </div>
 
-      <a class="panel-row" href="suggestion.html" style="text-decoration:none;color:inherit;">
-        <span data-i18n="settings.feedback">意见反馈</span>
-        <span class="lbl">›</span>
-      </a>
-      <div class="panel-row">
-        <span data-i18n="settings.about">关于</span>
-        <span class="lbl">Cealin v26.11.6</span>
+    <div class="panel sgroup">
+      <div class="sgroup-title">通知设置</div>
+      <div class="panel-row"><span>通知提醒</span><span class="switch on" id="swNotify" onclick="toggleNotify()"></span></div>
+      <div class="panel-row"><span>评论与回复</span><span class="switch" data-sk="comment"></span></div>
+      <div class="panel-row"><span>点赞与收藏</span><span class="switch" data-sk="like"></span></div>
+      <div class="panel-row"><span>提到我（@）</span><span class="switch" data-sk="mention"></span></div>
+      <div class="panel-row"><span>私信与好友申请</span><span class="switch" data-sk="dm"></span></div>
+      <div class="panel-row"><span>系统公告</span><span class="switch" data-sk="system"></span></div>
+    </div>
+
+    <div class="panel sgroup">
+      <div class="sgroup-title">内容与播放</div>
+      <div class="panel-row"><span>自动播放</span><span class="switch" id="swAuto" onclick="toggleAuto()"></span></div>
+      <div class="panel-row"><span>默认静音播放</span><span class="switch" data-sk="mute"></span></div>
+      <div class="panel-row"><span>默认发布类型</span>
+        <select class="ssel" data-sel="publishKind"><option value="article">文章</option><option value="video">视频</option></select>
       </div>
+      <div class="panel-row"><span>播放清晰度</span>
+        <select class="ssel" data-sel="quality"><option value="auto">自动</option><option value="hd">高清</option><option value="sd">省流</option></select>
+      </div>
+    </div>
+
+    <div class="panel sgroup">
+      <div class="sgroup-title">隐私</div>
+      <div class="panel-row"><span>作品可见范围</span>
+        <select class="ssel" data-sel="worksVisible"><option value="public">所有人可见</option><option value="friend">仅好友可见</option><option value="self">仅自己可见</option></select>
+      </div>
+      <div class="panel-row"><span>允许陌生人私信</span><span class="switch" data-sk="allowStrangerDm"></span></div>
+      <div class="panel-row"><span>展示在线状态</span><span class="switch" data-sk="showOnline"></span></div>
+    </div>
+
+    <div class="panel sgroup">
+      <div class="sgroup-title">通用</div>
+      <div class="panel-row"><span>深色模式</span><span class="switch on" id="swDark" onclick="toggleDark()"></span></div>
+      <div class="panel-row"><span>跟随系统外观</span><span class="switch" id="swFollow" onclick="toggleFollow()"></span></div>
+      <div class="panel-row"><span>字号</span>
+        <select class="ssel" data-sel="fontScale"><option value="normal">标准</option><option value="large">大号</option><option value="small">小号</option></select>
+      </div>
+    </div>
+
+    <div class="panel sgroup">
+      <div class="sgroup-title">其他</div>
+      <a class="srow panel-row" href="profile.html" id="rowProfile"><span>我的主页</span><span class="lbl">›</span></a>
+      <a class="srow panel-row" href="suggestion.html"><span>意见反馈</span><span class="lbl">›</span></a>
+      <div class="panel-row"><span>关于</span><span class="lbl">Cealin v26.11.6</span></div>
     </div>
 
     <p class="hint" data-i18n="settings.hint">设置会自动保存到本地，下次打开仍然生效</p>
@@ -427,7 +455,13 @@
   <script>
     (function () {
       var KEY = 'cealin_settings';
-      var def = { notify: true, autoplay: false };
+      var def = {
+        notify: true, autoplay: false,
+        comment: true, like: true, mention: true, dm: true, system: true,
+        mute: false, publishKind: 'article', quality: 'auto',
+        worksVisible: 'public', allowStrangerDm: true, showOnline: true,
+        fontScale: 'normal'
+      };
       var s;
 
       function load() {
@@ -455,11 +489,53 @@
         return window.cealinTheme ? window.cealinTheme.preference() === 'system' : true;
       }
 
+      function setNodeSwitch(el, on) {
+        if (el) el.classList.toggle('on', !!on);
+      }
+
       function apply() {
         setSwitch('swDark', themeIsDark());
         setSwitch('swFollow', themeFollowsSystem());
         setSwitch('swNotify', s.notify);
         setSwitch('swAuto', s.autoplay);
+
+        // 其余自定义设置：开关走 data-sk，下拉走 data-sel
+        var ks = document.querySelectorAll('[data-sk]');
+        for (var i = 0; i < ks.length; i++) {
+          setNodeSwitch(ks[i], s[ks[i].getAttribute('data-sk')]);
+        }
+        var sels = document.querySelectorAll('[data-sel]');
+        for (var j = 0; j < sels.length; j++) {
+          var key = sels[j].getAttribute('data-sel');
+          if (s[key] != null) sels[j].value = s[key];
+        }
+        // 字号：全局根字号，下次打开仍生效
+        var fs = s.fontScale === 'large' ? '17px' : (s.fontScale === 'small' ? '14px' : '');
+        document.documentElement.style.fontSize = fs;
+      }
+
+      function bindPrefs() {
+        var ks = document.querySelectorAll('[data-sk]');
+        for (var i = 0; i < ks.length; i++) {
+          (function (el) {
+            el.onclick = function () {
+              var key = el.getAttribute('data-sk');
+              s[key] = !s[key];
+              save();
+              apply();
+            };
+          })(ks[i]);
+        }
+        var sels = document.querySelectorAll('[data-sel]');
+        for (var j = 0; j < sels.length; j++) {
+          (function (el) {
+            el.onchange = function () {
+              s[el.getAttribute('data-sel')] = el.value;
+              save();
+              apply();
+            };
+          })(sels[j]);
+        }
       }
 
       window.toggleDark = function () {
@@ -491,6 +567,7 @@
       };
 
       load();
+      bindPrefs();
       apply();
     })();
   </script>
