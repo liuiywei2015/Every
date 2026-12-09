@@ -289,9 +289,41 @@
     }
   }
 
+  /* ---- 全站回到顶部：轻量、可复用；页面若已有 .to-top 则不重复注入 ---- */
+  function bindBackToTop() {
+    if (d.querySelector('.to-top')) return;
+    var btn = d.createElement('button');
+    btn.type = 'button';
+    btn.className = 'to-top';
+    btn.setAttribute('aria-label', '回到顶部');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    d.body.appendChild(btn);
+    if (!d.getElementById('cealinToTopStyle')) {
+      var st = d.createElement('style');
+      st.id = 'cealinToTopStyle';
+      st.textContent = '.to-top{position:fixed;right:22px;bottom:22px;z-index:60;width:42px;height:42px;border-radius:50%;' +
+        'cursor:pointer;border:1px solid var(--ui-border,#30363d);background:var(--ui-surface,#16191d);' +
+        'color:var(--ui-accent,#6d93e8);box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;align-items:center;' +
+        'justify-content:center;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}' +
+        '.to-top.show{opacity:1;visibility:visible;transform:translateY(0)}' +
+        '.to-top:hover{transform:translateY(-3px)}.to-top svg{width:18px;height:18px}' +
+        '@media(prefers-reduced-motion:reduce){.to-top{transition:none}.to-top:hover{transform:none}}';
+      d.head.appendChild(st);
+    }
+    btn.addEventListener('click', function () {
+      try { w.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { w.scrollTo(0, 0); }
+    });
+    var onScroll = function () {
+      if (w.scrollY > 320) btn.classList.add('show'); else btn.classList.remove('show');
+    };
+    w.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
   function start() {
     build(collect());
     bindAvatarEntry();
+    bindBackToTop();
     if (w.cealinOnLangChange) {
       try { w.cealinOnLangChange(function () { w.setTimeout(bindAvatarEntry, 30); }); } catch (e) {}
     }
