@@ -8,17 +8,19 @@
   --fg: #f7f4ee;
   --fg-rgb: 247, 244, 238;
   --muted: rgba(247, 244, 238, 0.55);
-  --gold: #c8a96e;
-  --gold-light: #e8c07a;
-  --ok: #9fc69a;
-  --err: #e8a08c;
+  --gold: #d3b37a;
+  --gold-light: #f0cd8a;
+  --blue: #7d9ce8;
+  --blue-light: #a8bff5;
+  --ok: #a6cfa1;
+  --err: #eda58f;
   --danger: #ff6b5e;
 
   --page-bg: #14181a;
-  --panel-rgb: 10, 11, 10;
-  --panel-bg: rgba(10, 11, 10, 0.62);
-  --panel-border: rgba(255, 255, 255, 0.12);
-  --input-bg: rgba(255, 255, 255, 0.07);
+  --panel-rgb: 16, 18, 18;
+  --panel-bg: rgba(16, 18, 18, 0.66);
+  --panel-border: rgba(255, 255, 255, 0.14);
+  --input-bg: rgba(255, 255, 255, 0.08);
 
   /* 白色/深色叠加层：描边、玻璃高光、遮罩 */
   --line-rgb: 255, 255, 255;
@@ -37,15 +39,17 @@ html.light {
   --fg: #23261f;
   --fg-rgb: 35, 38, 31;
   --muted: rgba(35, 38, 31, 0.78);
-  --gold: #8f7230;
+  --gold: #96762f;
   --gold-light: #8a6a26;
+  --blue: #3a5fcd;
+  --blue-light: #6d8ae0;
   --ok: #4c7a45;
   --err: #b8382f;
   --danger: #b8382f;
 
-  --page-bg: #efece3;
-  --panel-rgb: 250, 248, 241;
-  --panel-bg: rgba(250, 248, 241, 0.85);
+  --page-bg: #f2efe6;
+  --panel-rgb: 252, 250, 244;
+  --panel-bg: rgba(252, 250, 244, 0.88);
   --panel-border: rgba(92, 80, 54, 0.18);
   --input-bg: rgba(92, 80, 54, 0.05);
 
@@ -173,4 +177,30 @@ html.light .pub-entry { color: #fff; }
 
 @media (max-width: 720px) {
   .pub-entry { padding: 7px 13px; font-size: 12px; }
+}
+
+/* ========== 设计增强（纯 theme.css 页面，如发布页） ========== */
+/* 顶栏：柔和渐变 + 悬浮阴影 */
+.topbar {
+  box-shadow: 0 10px 34px rgba(var(--shadow-rgb), 0.22), inset 0 1px 0 rgba(var(--hl-rgb), 0.10);
+}
+/* 发布按钮：暖金渐变 + 投影 + 悬停轻抬 */
+.pub-entry {
+  box-shadow: 0 6px 18px rgba(200, 169, 110, 0.30);
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.pub-entry:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(200, 169, 110, 0.42);
+}
+/* 卡片与面板：分层阴影 */
+.latest-card, .login-gate-card, .card, .panel {
+  box-shadow: 0 8px 26px rgba(var(--shadow-rgb), 0.16), 0 1px 2px rgba(var(--shadow-rgb), 0.10);
+}
+/* 头像：细描边 + 阴影 */
+.avatar { box-shadow: 0 2px 8px rgba(var(--shadow-rgb), 0.20); }
+/* 尊重减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  .pub-entry { transition: none !important; }
+  .pub-entry:hover { transform: none; }
 }

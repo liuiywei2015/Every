@@ -802,3 +802,38 @@ body.feed-mode.has-feed-tags .feed-top {
 .feed-bili.is-mounted .feed-bili-badge {
   display: none;
 }
+
+/* ========== 设计增强：信息流舞台的质感（保持黑底白字） ========== */
+/* 桌面舞台：更柔和的外发光与描边，像一块悬浮的屏幕 */
+@media (min-width: 900px) {
+  .feed-stage {
+    box-shadow:
+      0 30px 90px rgba(0, 0, 0, 0.68),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 0 60px rgba(125, 156, 232, 0.07);
+  }
+}
+/* 互动按钮：细腻的玻璃质感与悬停反馈 */
+.feed-rail .rail-btn,
+.feed-top .feed-icon-btn {
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.feed-rail .rail-btn:hover,
+.feed-top .feed-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+/* 头像：细亮描边，层次更清晰 */
+.feed-rail .rail-avatar {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+/* 标签 chip：玻璃描边 */
+.feed-tags .chip {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+.feed-tags .chip:hover { background: rgba(255, 255, 255, 0.20); }
+/* 顶部胶囊：柔和高光 */
+.feed-pill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10); }
+@media (prefers-reduced-motion: reduce) {
+  .feed-rail .rail-btn, .feed-top .feed-icon-btn { transition: none; }
+}

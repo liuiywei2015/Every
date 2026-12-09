@@ -1,8 +1,8 @@
-/* Cealin UI 重置层（去装饰化 / GitHub 风格侧边导航）
+/* Cealin UI 设计层（温暖极简 / 有呼吸感的设计系统）
  * 引入方式：所有页面在 </head> 前引入 <link rel="stylesheet" href="ui.css">
  * 设计原则：
- *   1) 只做视觉收敛（去油画背景、氛围光、噪点、玻璃模糊、渐变与发光），不改布局尺寸与交互逻辑
- *   2) 色板收敛为中性灰 + 单一强调蓝，圆角统一 6px，边框统一 1px 实线
+ *   1) 只做视觉增强（柔和层次、细腻渐变、悬停反馈、节奏留白），不改布局尺寸与交互逻辑
+ *   2) 色板为暖纸中性色 + 靛蓝主强调 + 暖橙点缀，圆角分级、边框统一 1px 实线
  *   3) 需要盖住页面内联样式，关键属性使用 !important（仅限本文件）
  */
 
@@ -30,16 +30,25 @@
   --veil-rgb: 253, 250, 243;
   --shadow-rgb: 92, 80, 54;
 
-  --ui-radius: 6px;
-  --ui-border: #ded7c6;
+  /* 圆角分级：小控件 / 常规卡片 / 大面板，统一而不再是单一 6px */
+  --ui-radius-sm: 7px;
+  --ui-radius: 10px;
+  --ui-radius-lg: 16px;
+  --ui-border: #e2dbca;
   --ui-hover: #f2eee2;
   --ui-active: #e9e3d2;
-  --ui-accent: #2a63d6;
-  --ui-surface: #faf8f1;
-  --ui-subtle: #f4f0e6;
+  --ui-accent: #3a5fcd;          /* 靛蓝：比纯蓝更沉稳、更有人味 */
+  --ui-accent-2: #6d8ae0;        /* 渐变终点 */
+  --ui-accent-soft: #eaeffb;     /* 强调色浅底 */
+  --ui-warm: #c9762f;            /* 暖橙点缀：发布/角标 */
+  --ui-surface: #fcfaf4;
+  --ui-subtle: #f5f1e7;
   --ui-text: #23261f;
   --ui-text-dim: #5b6156;
-  --ui-shadow: 0 1px 2px rgba(92, 80, 54, 0.07);
+  /* 阴影分级：让卡片浮起来，产生呼吸感与层次 */
+  --ui-shadow-sm: 0 1px 2px rgba(74, 62, 38, 0.06), 0 2px 6px rgba(74, 62, 38, 0.04);
+  --ui-shadow: 0 2px 10px rgba(74, 62, 38, 0.08), 0 1px 2px rgba(74, 62, 38, 0.05);
+  --ui-shadow-lg: 0 14px 38px rgba(74, 62, 38, 0.14), 0 3px 10px rgba(74, 62, 38, 0.06);
   /* 正文次级前景色（页面内多处引用，此前未定义会退化继承） */
   --fg-soft: #33362d;
 }
@@ -53,19 +62,28 @@ html:not(.light) {
   --panel-bg: #16191d;
   --panel-border: #30363d;
   --input-bg: #0d1117;
-  --ui-border: #30363d;
-  --ui-hover: #1f242c;
-  --ui-active: #262d36;
-  --ui-surface: #16191d;
-  --ui-subtle: #12151a;
+  --ui-radius-sm: 7px;
+  --ui-radius: 10px;
+  --ui-radius-lg: 16px;
+  --ui-border: #303841;
+  --ui-hover: #202731;
+  --ui-active: #2a323d;
+  --ui-accent: #6d93e8;          /* 暗色下提亮的靛蓝，保证对比度 */
+  --ui-accent-2: #8aa6f0;
+  --ui-accent-soft: #1d2740;
+  --ui-warm: #e0a165;
+  --ui-surface: #171b21;
+  --ui-subtle: #12161c;
   --ui-text: #e6edf3;
-  --ui-text-dim: #9198a1;
+  --ui-text-dim: #9aa4b0;
   --fg-soft: #c9d1d9;
   --page-bg: #0d1117;
   --hl-rgb: 255, 255, 255;
   --veil-rgb: 6, 8, 7;
   --shadow-rgb: 0, 0, 0;
-  --ui-shadow: none;
+  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ui-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --ui-shadow-lg: 0 16px 42px rgba(0, 0, 0, 0.5), 0 3px 10px rgba(0, 0, 0, 0.4);
   --art-filter: none;
   --grain-opacity: 0;
   --scroll-thumb: rgba(230, 237, 243, 0.2);
@@ -821,3 +839,149 @@ html.light .pf-player-bar,
 html.light .pf-player-close,
 html.light .img-cell .cell-del,
 html.light .unread { color: #ffffff; }
+
+/* ==========================================================================
+ * 15. 设计增强层 · Living Design
+ * 只增强视觉：柔和光晕、层次阴影、渐变强调、悬停反馈与更细腻的间距节奏。
+ * 所有规则置于末尾并用同等优先级覆盖上文，不改动任何布局尺寸与交互逻辑。
+ * ========================================================================== */
+
+/* ---- 页面底：极淡的两处光晕，让大面积底色不再死板（不影响卡片可读性） ---- */
+body {
+  background-image:
+    radial-gradient(ellipse 60% 44% at 12% 0%, rgba(109, 138, 224, 0.10), transparent 64%),
+    radial-gradient(ellipse 52% 40% at 96% 96%, rgba(201, 118, 47, 0.07), transparent 66%) !important;
+  background-attachment: fixed !important;
+}
+html:not(.light) body {
+  background-image:
+    radial-gradient(ellipse 60% 44% at 12% 0%, rgba(109, 147, 232, 0.12), transparent 64%),
+    radial-gradient(ellipse 52% 40% at 96% 96%, rgba(224, 161, 101, 0.08), transparent 66%) !important;
+}
+
+/* ---- 顶栏：轻微渐变 + 悬浮阴影 + 品牌色圆点 ---- */
+.topbar {
+  background: linear-gradient(104deg,
+    var(--ui-surface) 0%,
+    var(--ui-surface) 62%,
+    var(--ui-accent-soft) 100%) !important;
+  box-shadow: var(--ui-shadow) !important;
+  border-bottom: 1px solid var(--ui-border) !important;
+}
+.topbar .logo { letter-spacing: -0.01em !important; }
+.topbar .logo .logo-mark {
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(var(--shadow-rgb), 0.18);
+}
+
+/* ---- 侧边抽屉：品牌区渐变、激活项左侧色条、图标微动 ---- */
+.sidenav { box-shadow: var(--ui-shadow-lg) !important; }
+.sn-head {
+  background: linear-gradient(120deg, var(--ui-accent-soft), transparent 80%);
+}
+.sn-brand .sn-brand-mark { border-radius: 8px !important; }
+.sn-item { position: relative; transition: background 0.16s ease, color 0.16s ease, padding-left 0.16s ease; }
+.sn-item.on::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 7px; bottom: 7px;
+  width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--ui-accent);
+}
+.sn-item.on { padding-left: 14px !important; }
+.sn-item:hover svg { transform: scale(1.06); }
+.sn-item svg { transition: transform 0.16s ease; }
+
+/* ---- 卡片 / 面板：更圆的角 + 分层阴影 + 悬停轻抬 ---- */
+.card, .latest-card, .msg-item, .login-gate-card, .panel, .box {
+  border-radius: var(--ui-radius) !important;
+  box-shadow: var(--ui-shadow) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
+}
+.card:hover, .latest-card:hover, .msg-item:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: var(--ui-shadow-lg) !important;
+  border-color: var(--ui-accent-2) !important;
+}
+
+/* ---- 按钮：主按钮渐变 + 柔和投影 + 悬停反馈；幽灵按钮保留平面 ---- */
+.primary-btn, .login-btn, .login-gate-btn {
+  background: linear-gradient(135deg, var(--ui-accent), var(--ui-accent-2)) !important;
+  border-color: var(--ui-accent) !important;
+  border-radius: var(--ui-radius-sm) !important;
+  box-shadow: 0 3px 10px rgba(58, 95, 205, 0.24) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
+}
+.primary-btn:hover, .login-btn:hover, .login-gate-btn:hover {
+  filter: brightness(1.05) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 16px rgba(58, 95, 205, 0.32) !important;
+}
+.ghost-btn { transition: background 0.16s ease, border-color 0.16s ease !important; }
+.ghost-btn:hover { border-color: var(--ui-accent-2) !important; }
+
+/* ---- 发布按钮：暖橙点缀，与主色形成对比 ---- */
+.pub-entry {
+  box-shadow: 0 4px 12px rgba(201, 118, 47, 0.24) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+.pub-entry:hover { transform: translateY(-1px) !important; }
+
+/* ---- 头像：细描边 + 柔和阴影，悬停轻微放大 ---- */
+.avatar {
+  border-radius: 8px !important;
+  box-shadow: 0 1px 4px rgba(var(--shadow-rgb), 0.14) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+.avatar:hover { transform: scale(1.06) !important; box-shadow: 0 3px 10px rgba(var(--shadow-rgb), 0.22) !important; }
+
+/* ---- 输入控件：更大圆角、聚焦光环更柔 ---- */
+input[type="text"], input[type="password"], input[type="email"],
+input[type="number"], input[type="search"], textarea, select {
+  border-radius: var(--ui-radius-sm) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+input:focus, textarea:focus, select:focus {
+  box-shadow: 0 0 0 3px rgba(58, 95, 205, 0.12) !important;
+}
+
+/* ---- 区块小标题：加一枚强调色竖标，节奏更清晰 ---- */
+.latest-title, .sec-title {
+  padding-left: 10px !important;
+  position: relative;
+}
+.latest-title::before, .sec-title::before {
+  content: "";
+  position: absolute; left: 0; top: 50%;
+  width: 3px; height: 12px; margin-top: -6px;
+  border-radius: 2px; background: var(--ui-accent);
+}
+
+/* ---- chip 标签：激活项渐变，未激活悬停上色 ---- */
+.chip, .vol, .home-tab, .mtab-item { transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease !important; }
+.chip.on, .vol.on {
+  background: linear-gradient(135deg, var(--ui-accent), var(--ui-accent-2)) !important;
+  border-color: var(--ui-accent) !important;
+  box-shadow: 0 2px 8px rgba(58, 95, 205, 0.22) !important;
+}
+
+/* ---- 最新动态卡片：逐条更透气 ---- */
+.latest-card {
+  border-radius: var(--ui-radius-sm) !important;
+  padding: 11px 13px !important;
+}
+
+/* ---- 滚动条：主题强调色拇指 ---- */
+::-webkit-scrollbar-thumb { border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- 图片 / 缩略图：柔化边角 ---- */
+img, .ha-img, .pf-cover { border-radius: var(--ui-radius-sm); }
+
+/* ---- 尊重减少动效偏好 ---- */
+@media (prefers-reduced-motion: reduce) {
+  .card, .latest-card, .msg-item, .primary-btn, .login-btn, .login-gate-btn,
+  .pub-entry, .avatar, .chip, .vol, .home-tab, .mtab-item, .sn-item { transition: none !important; }
+  .card:hover, .latest-card:hover, .msg-item:hover,
+  .primary-btn:hover, .pub-entry:hover, .avatar:hover { transform: none !important; }
+}
