@@ -690,6 +690,113 @@
     line-height: 34px; backdrop-filter: blur(8px); transition: background .18s ease, color .18s ease; }
   .home-tab.on { background: #fe2c55; color: #fff; }
   .home-tab:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 2px; }
+
+  /* ============================================================
+   * 首页焕新 · Living Home（仅视觉，不改结构 / 交互 / 数据逻辑）
+   * 目标：更有设计感与活力，降低长时间浏览的视觉疲劳。
+   * 本段位于 ui.css 之后引入，用 !important 精确覆盖全站通用样式。
+   * ============================================================ */
+
+  /* ---- 顶栏：暖紫蓝柔光渐变 + 底边流光 + 更强毛玻璃 ---- */
+  body.feed-mode.home-feed .topbar,
+  body.home-article .topbar {
+    background: linear-gradient(180deg, rgba(22, 17, 32, 0.9) 0%, rgba(11, 10, 18, 0.58) 60%, rgba(8, 7, 12, 0) 100%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+    backdrop-filter: blur(14px) saturate(150%) !important;
+  }
+  body.feed-mode.home-feed .topbar::after,
+  body.home-article .topbar::after {
+    content: ''; position: absolute; left: 10%; right: 10%; bottom: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 158, 120, 0.7) 30%, rgba(150, 178, 255, 0.6) 70%, transparent);
+    pointer-events: none;
+  }
+
+  /* ---- logo：暖橙到天蓝的柔和渐变字，重拾品牌辨识度 ---- */
+  .topbar .logo span {
+    background: linear-gradient(100deg, #ffd9ac 0%, #ff9f86 46%, #a8c6ff 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent !important;
+    font-weight: 800; letter-spacing: 0.02em;
+  }
+
+  /* ---- 模式切换：玻璃胶囊容器 + 活泼高亮 ---- */
+  .home-reco.home-tabs {
+    background: rgba(16, 14, 24, 0.55) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 999px !important;
+    padding: 4px !important;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
+  }
+  .home-tab {
+    font-size: 13.5px !important;
+    padding: 7px 20px !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+  }
+  /* 推荐（首页默认）：暖红粉渐变实心 + 呼吸小点 */
+  .home-tab[data-mode="reco"].on {
+    background: linear-gradient(120deg, #ff6b6b, #ff8e72) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 14px rgba(255, 107, 107, 0.42) !important;
+  }
+  .home-tab[data-mode="reco"].on::before {
+    content: ''; display: inline-block;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #fff; margin-right: 7px; vertical-align: 1px;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    animation: homeDot 1.8s ease-in-out infinite;
+  }
+  /* 文章（次页）：柔和蓝渐变 */
+  .home-tab[data-mode="article"].on {
+    background: linear-gradient(120deg, #6d8ae0, #8fb4f0) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 14px rgba(109, 138, 224, 0.4) !important;
+  }
+  @keyframes homeDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* ---- 站点导航按钮：右上角暖色呼吸点 ---- */
+  .sitenav-btn { position: relative; }
+  .sitenav-btn::after {
+    content: ''; position: absolute; top: 5px; right: 5px;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #ff9f86; box-shadow: 0 0 7px rgba(255, 159, 134, 0.9);
+  }
+
+  /* ---- 文章卡片（次页）：抬升 + 暖光晕 + 头像渐变环 ---- */
+  body.home-article { background: #0b0a11 !important; }
+  .ha-card { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important; }
+  .ha-card:hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(255, 159, 134, 0.28) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(255, 159, 134, 0.08) !important;
+  }
+  .ha-ava { box-shadow: 0 0 0 2px rgba(255, 207, 150, 0.22); }
+  .ha-title { color: #f6f1e7 !important; }
+  .ha-text { color: #ded7c9 !important; }
+
+  /* ---- 站点导航抽屉：顶部品牌光晕 + 渐变标题 ---- */
+  .sitenav {
+    background: linear-gradient(160deg, rgba(28, 22, 40, 0.98), rgba(11, 14, 19, 0.98)) !important;
+  }
+  .sitenav-head {
+    padding-bottom: 12px; margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .sitenav-title {
+    background: linear-gradient(100deg, #ffd9ac, #ff9f86 50%, #a8c6ff);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sitenav-body a { transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease !important; }
+  .sitenav-body a:hover { transform: translateY(-2px); }
+
+  /* ---- 竖滑流标签：更柔和的描边 ---- */
+  body.feed-mode.home-feed .feed-tags .chip { border-color: rgba(255, 255, 255, 0.14) !important; }
+
+  /* ---- 减少动效偏好 ---- */
+  @media (prefers-reduced-motion: reduce) {
+    .home-tab[data-mode="reco"].on::before { animation: none !important; }
+    .ha-card:hover, .sitenav-body a:hover { transform: none !important; }
+  }
 </style>
 
   <script src="feed.js?v=20261205c"></script>
@@ -724,7 +831,7 @@
   </header>
 
   <!-- 抖音式首页：顶部只有「推荐」，文章与视频混在同一条竖滑流里 -->
-  <div class="home-reco home-tabs" id="homeReco" role="tablist"><button type="button" class="home-tab on" data-mode="article" role="tab" aria-selected="true" data-i18n="idx.article">文章</button><button type="button" class="home-tab" data-mode="reco" role="tab" aria-selected="false" data-i18n="idx.reco">推荐</button></div>
+  <div class="home-reco home-tabs" id="homeReco" role="tablist"><button type="button" class="home-tab on" data-mode="reco" role="tab" aria-selected="true" data-i18n="idx.reco">推荐</button><button type="button" class="home-tab" data-mode="article" role="tab" aria-selected="false" data-i18n="idx.article">文章</button></div>
 
   <!-- 站点导航抽屉：原首页十项入口整体搬入，一个不丢 -->
   <div class="sitenav-backdrop" id="siteNavBackdrop"></div>
@@ -827,7 +934,7 @@
       /* 空 tags = 不带标签过滤，服务端返回首页混流全量条目（文章 + 视频 + 音乐） */
       var DEFAULT_TAGS = [];
 
-      var state = { tags: DEFAULT_TAGS.slice(), sort: 'new', page: 1, mode: 'article' };
+      var state = { tags: DEFAULT_TAGS.slice(), sort: 'new', page: 1, mode: 'reco' };
       var feed = null;
       var mount = document.getElementById('feedMount');
       var articleHost = document.getElementById('articleHost');
