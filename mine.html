@@ -481,6 +481,53 @@
   }
   .mc-modal-body { padding: 14px 16px 18px; }
   .mc-modal-video { width: 100%; border-radius: 12px; background: #000; display: block; }
+
+  /* 我的作品：右键 / 长按操作菜单 */
+  .mc-work-menu {
+    position: fixed; z-index: 10040; min-width: 150px; padding: 6px;
+    border-radius: 14px; background: var(--card-bg, #171717);
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 18px 44px rgba(0,0,0,.5);
+  }
+  .mc-work-menu[hidden] { display: none; }
+  .mc-work-menu-btn {
+    display: block; width: 100%; padding: 11px 12px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--fg, #f4f4f5); font-family: inherit;
+    font-size: 13.5px; text-align: left; cursor: pointer; line-height: 1.2;
+  }
+  .mc-work-menu-btn:hover, .mc-work-menu-btn:active { background: rgba(255,255,255,.1); }
+  .mc-work-menu-btn.is-danger { color: #ff6b6b; }
+  .mc-work-menu-btn.is-danger:hover { background: rgba(255,107,107,.14); }
+  .mc-work-confirm {
+    position: fixed; inset: 0; z-index: 10050; padding: 22px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.66);
+  }
+  .mc-work-confirm[hidden] { display: none; }
+  .mc-work-confirm-inner {
+    width: min(340px, 100%); padding: 18px 18px 14px; border-radius: 18px;
+    background: var(--card-bg, #171717); border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 22px 60px rgba(0,0,0,.55);
+  }
+  .mc-work-confirm-title { font-size: 15px; font-weight: 600; }
+  .mc-work-confirm-tip { margin-top: 8px; font-size: 12.5px; line-height: 1.6; opacity: .68; }
+  .mc-work-confirm-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .mc-work-btn {
+    padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16);
+    background: transparent; color: var(--fg, #f4f4f5); font-family: inherit;
+    font-size: 13px; cursor: pointer;
+  }
+  .mc-work-btn.ghost { opacity: .8; }
+  .mc-work-btn.danger { background: #e5484d; border-color: #e5484d; color: #fff; font-weight: 600; }
+  .mc-work-tip {
+    position: fixed; left: 50%; bottom: 76px; z-index: 10060; transform: translate(-50%, 10px);
+    padding: 10px 16px; border-radius: 999px; font-size: 13px;
+    background: rgba(20,20,20,.94); color: #fff; border: 1px solid rgba(255,255,255,.14);
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+  }
+  .mc-work-tip.show { opacity: 1; transform: translate(-50%, 0); }
+  /* 长按时不要触发系统的图片 / 链接菜单 */
+  #myFeed .feed-slide { -webkit-touch-callout: none; }
 </style>
   <script src="notice-link.js?v=20261205c"></script>
   <script src="i18n.js?v=20261205c"></script>
@@ -1206,6 +1253,7 @@
       kindDefault: 'article',
       emptyText: T('mc.emptyArticle', '\u8fd8\u6ca1\u6709\u5185\u5bb9'),
       onOpen: openDetail,
+      onItemMenu: openWorkMenu,
       onClose: function () { window.location.href = 'mine.html'; }
     });
 
@@ -1317,6 +1365,182 @@
 
     loadMine();
     loadFriends();
+
+    /* ---------------- 作品操作：右键（桌面）/ 长按（手机）菜单 ---------------- */
+    var workMenu = null;
+    var workMenuOpenedAt = 0;
+    var workMenuItem = null;
+    var workConfirm = null;
+    var workConfirmItem = null;
+    var workTipEl = null;
+    var workTipTimer = null;
+
+    function escWork(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function showWorkTip(msg, hold) {
+      if (!workTipEl) {
+        workTipEl = document.createElement('div');
+        workTipEl.className = 'mc-work-tip';
+        document.body.appendChild(workTipEl);
+      }
+      workTipEl.textContent = String(msg || '');
+      workTipEl.classList.add('show');
+      if (workTipTimer) window.clearTimeout(workTipTimer);
+      workTipTimer = window.setTimeout(function () {
+        workTipEl.classList.remove('show');
+      }, hold || 2200);
+    }
+
+    function closeWorkMenu() {
+      if (workMenu) workMenu.hidden = true;
+      workMenuItem = null;
+    }
+
+    function closeWorkConfirm() {
+      if (workConfirm) workConfirm.hidden = true;
+      workConfirmItem = null;
+    }
+
+    function ensureWorkMenu() {
+      if (workMenu) return workMenu;
+      workMenu = document.createElement('div');
+      workMenu.className = 'mc-work-menu';
+      workMenu.hidden = true;
+      workMenu.innerHTML =
+        '<button type="button" class="mc-work-menu-btn" data-work-act="repost">' + escWork(T('mc.actRepost', '重发')) + '</button>' +
+        '<button type="button" class="mc-work-menu-btn is-danger" data-work-act="remove">' + escWork(T('mc.actRemove', '删除')) + '</button>';
+      document.body.appendChild(workMenu);
+      workMenu.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      workMenu.addEventListener('click', function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== workMenu && !(btn.getAttribute && btn.getAttribute('data-work-act'))) btn = btn.parentNode;
+        if (!btn || btn === workMenu) return;
+        var act = btn.getAttribute('data-work-act');
+        var item = workMenuItem;
+        closeWorkMenu();
+        if (!item) return;
+        if (act === 'repost') repostWork(item);
+        else if (act === 'remove') askRemoveWork(item);
+      });
+      return workMenu;
+    }
+
+    function openWorkMenu(item, pos) {
+      if (!item || !item.id) return;
+      var el = ensureWorkMenu();
+      workMenuItem = item;
+      closeWorkConfirm();
+      el.hidden = false;
+      workMenuOpenedAt = Date.now();
+      el.style.left = '0px';
+      el.style.top = '0px';
+      var mw = el.offsetWidth;
+      var mh = el.offsetHeight;
+      var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      var x = (pos && pos.x) || 0;
+      var y = (pos && pos.y) || 0;
+      if (x + mw + 10 > vw) x = vw - mw - 10;
+      if (y + mh + 10 > vh) y = vh - mh - 10;
+      if (x < 10) x = 10;
+      if (y < 10) y = 10;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    }
+
+    function ensureWorkConfirm() {
+      if (workConfirm) return workConfirm;
+      workConfirm = document.createElement('div');
+      workConfirm.className = 'mc-work-confirm';
+      workConfirm.hidden = true;
+      workConfirm.innerHTML =
+        '<div class="mc-work-confirm-inner">' +
+          '<div class="mc-work-confirm-title"></div>' +
+          '<div class="mc-work-confirm-tip"></div>' +
+          '<div class="mc-work-confirm-actions">' +
+            '<button type="button" class="mc-work-btn ghost" data-work-confirm="cancel"></button>' +
+            '<button type="button" class="mc-work-btn danger" data-work-confirm="ok"></button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(workConfirm);
+      workConfirm.addEventListener('click', function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== workConfirm && !(btn.getAttribute && btn.getAttribute('data-work-confirm'))) btn = btn.parentNode;
+        if (btn && btn !== workConfirm) {
+          var act = btn.getAttribute('data-work-confirm');
+          var item = workConfirmItem;
+          closeWorkConfirm();
+          if (act === 'ok' && item) removeWork(item);
+          return;
+        }
+        if (ev.target === workConfirm) closeWorkConfirm();
+      });
+      return workConfirm;
+    }
+
+    function askRemoveWork(item) {
+      if (!item || !item.id) return;
+      var el = ensureWorkConfirm();
+      workConfirmItem = item;
+      var titleEl = el.querySelector('.mc-work-confirm-title');
+      var tipEl = el.querySelector('.mc-work-confirm-tip');
+      var cancelBtn = el.querySelector('[data-work-confirm="cancel"]');
+      var okBtn = el.querySelector('[data-work-confirm="ok"]');
+      if (titleEl) titleEl.textContent = T('mc.removeTitle', '删除这条内容？');
+      if (tipEl) tipEl.textContent = T('mc.removeTip', '删除后图片、视频与评论会一起清除，无法恢复。');
+      if (cancelBtn) cancelBtn.textContent = T('mc.cancel', '取消');
+      if (okBtn) okBtn.textContent = T('mc.actRemove', '删除');
+      el.hidden = false;
+      if (okBtn) { try { okBtn.focus(); } catch (e) {} }
+    }
+
+    /* 重发：沿用原有的文字 / 视频，只调整标签、圈子等内容后重新提交审核 */
+    function repostWork(item) {
+      window.location.href = 'write.html?id=' + encodeURIComponent(item.id);
+    }
+
+    function removeWork(item) {
+      var uid = myId();
+      if (!uid) { showWorkTip(T('feed.loginFirst', '请先登录后再查看')); return; }
+      showWorkTip(T('mc.removing', '正在删除…'), 20000);
+      post(ARTICLE_API, { action: 'remove', id: item.id, authorId: uid }).then(function (res) {
+        if (!res || !res.ok) {
+          showWorkTip((res && res.error) || T('mc.removeFail', '删除失败，请稍后再试'));
+          return;
+        }
+        for (var i = 0; i < myAll.length; i++) {
+          if (myAll[i] && String(myAll[i].id) === String(item.id)) { myAll.splice(i, 1); break; }
+        }
+        applyMine();
+        showWorkTip(T('mc.removed', '已删除'));
+      }).catch(function () {
+        showWorkTip(T('mc.removeFail', '删除失败，请稍后再试'));
+      });
+    }
+
+    document.addEventListener('click', function (ev) {
+      if (!workMenu || workMenu.hidden) return;
+      // 长按抬手时浏览器会补发一次 click，需吞掉它，否则菜单刚弹出就被自己关掉、或误触到按钮
+      var byTouch = !!(ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents);
+      if (byTouch && Date.now() - workMenuOpenedAt < 700) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      if (!workMenu.contains(ev.target)) closeWorkMenu();
+    }, true);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { closeWorkMenu(); closeWorkConfirm(); }
+    });
+    document.addEventListener('scroll', function () {
+      if (workMenu && !workMenu.hidden) closeWorkMenu();
+    }, true);
+    window.addEventListener('resize', function () {
+      if (workMenu && !workMenu.hidden) closeWorkMenu();
+    });
 
     window.cealinMineFeed = { reload: function () { loadMine(); loadFriends(); } };
   })();

@@ -370,6 +370,8 @@
 
     /* 点击：交互栏 / 播放暂停 */
     this.nodes.track.addEventListener('click', function (ev) {
+      /* 右键 / 长按菜单刚弹出时，吞掉随之而来的这一次点击，避免顺手打开详情 */
+      if (self.suppressUntil && Date.now() < self.suppressUntil) return;
       var btn = ev.target;
       while (btn && btn !== self.nodes.track && !btn.getAttribute('data-act')) btn = btn.parentNode;
       var slide = ev.target;
@@ -396,6 +398,7 @@
 
     /* 触摸设备双击识别 */
     this.nodes.track.addEventListener('touchend', function (ev) {
+      if (self.suppressUntil && Date.now() < self.suppressUntil) return;
       var now = Date.now();
       var slide = ev.target;
       while (slide && slide !== self.nodes.track && !slide.classList.contains('feed-slide')) slide = slide.parentNode;
@@ -408,6 +411,60 @@
       }
       self.lastTap = now;
     }, { passive: true });
+
+    /* 右键 / 长按菜单：只有外部传入 onItemMenu 时才启用（例如「我的」页管理自己的作品） */
+    if (typeof this.opts.onItemMenu === 'function') {
+      var slideOf = function (target) {
+        var el = target;
+        while (el && el !== self.nodes.track && !(el.classList && el.classList.contains('feed-slide'))) el = el.parentNode;
+        if (!el || el === self.nodes.track) return null;
+        return el;
+      };
+
+      /* 桌面端：鼠标右键 */
+      this.nodes.track.addEventListener('contextmenu', function (ev) {
+        var slide = slideOf(ev.target);
+        if (!slide) return;
+        ev.preventDefault();
+        self.menuAt(slide, ev.clientX, ev.clientY);
+      });
+
+      /* 移动端：长按 0.5 秒；手指移动超过 12px 视为滚动，取消长按 */
+      var pressTimer = null;
+      var pressX = 0;
+      var pressY = 0;
+      var pressSlide = null;
+      var clearPress = function () {
+        if (pressTimer) { w.clearTimeout(pressTimer); pressTimer = null; }
+        pressSlide = null;
+      };
+
+      this.nodes.track.addEventListener('touchstart', function (ev) {
+        if (!ev.touches || ev.touches.length !== 1) { clearPress(); return; }
+        var slide = slideOf(ev.target);
+        if (!slide) { clearPress(); return; }
+        pressSlide = slide;
+        pressX = ev.touches[0].clientX;
+        pressY = ev.touches[0].clientY;
+        if (pressTimer) w.clearTimeout(pressTimer);
+        pressTimer = w.setTimeout(function () {
+          pressTimer = null;
+          var target = pressSlide;
+          pressSlide = null;
+          if (!target) return;
+          self.suppressUntil = Date.now() + 900;
+          self.menuAt(target, pressX, pressY);
+        }, 500);
+      }, { passive: true });
+
+      this.nodes.track.addEventListener('touchmove', function (ev) {
+        if (!pressTimer || !ev.touches || !ev.touches[0]) return;
+        if (Math.abs(ev.touches[0].clientX - pressX) > 12 || Math.abs(ev.touches[0].clientY - pressY) > 12) clearPress();
+      }, { passive: true });
+
+      this.nodes.track.addEventListener('touchcancel', clearPress);
+      this.nodes.track.addEventListener('touchend', clearPress);
+    }
 
     /* 滚轮逐屏 */
     this.nodes.track.addEventListener('wheel', function (ev) {
@@ -976,6 +1033,15 @@
     var id = slide ? slide.getAttribute('data-id') : '';
     for (var i = 0; i < this.items.length; i++) if (String(this.items[i].id) === String(id)) return this.items[i];
     return null;
+  };
+
+  /* 右键 / 长按触发：把命中的条目与屏幕坐标交给外部菜单层 */
+  Feed.prototype.menuAt = function (slide, x, y) {
+    var item = this.itemOf(slide);
+    if (!item) return;
+    try {
+      this.opts.onItemMenu(item, { x: Number(x) || 0, y: Number(y) || 0 });
+    } catch (err) { /* 外部菜单异常不影响列表本身 */ }
   };
 
   Feed.prototype.open = function (item) {

@@ -2093,6 +2093,29 @@ async function handleReview(env, body) {
   }
 }
 
+// 删除一篇内容的全部数据：附件键、正文、点赞 / 评论统计键、索引条目
+// 管理员删除（delete）与作者本人删除（remove）共用这一段，避免两处逻辑走偏
+async function removeArticleById(env, id) {
+  // 先删全部附件键（article:{id}:asset:），再删正文，最后摘掉索引条目
+  const assetNames = await listKeys(env, PREFIX_ARTICLE + id + ':asset:');
+  for (const name of assetNames) {
+    await env.GUESTBOOK.delete(name);
+  }
+  await env.GUESTBOOK.delete(PREFIX_ARTICLE + id);
+
+  // 连同点赞 / 评论两个独立键一起清理，避免残留脏数据
+  try {
+    await env.GUESTBOOK.delete(PREFIX_LIKE + id);
+    await env.GUESTBOOK.delete(PREFIX_CMT + id);
+  } catch (err) { /* 统计键清理失败不影响删除主流程 */ }
+
+  const index = await readIndex(env);
+  const next = index.filter(function (it) { return !(it && it.id === id); });
+  await writeIndex(env, next);
+
+  return { removedAssets: assetNames.length };
+}
+
 async function handleDelete(env, body) {
   const password = trimStr(body.password);
   const adminPwd = await getAdminPwd(env);
@@ -2102,24 +2125,37 @@ async function handleDelete(env, body) {
   if (!id) return fail(400, '缺少文章 ID', 'id_required');
 
   try {
-    // 先删全部附件键（article:{id}:asset:），再删正文，最后摘掉索引条目
-    const assetNames = await listKeys(env, PREFIX_ARTICLE + id + ':asset:');
-    for (const name of assetNames) {
-      await env.GUESTBOOK.delete(name);
-    }
-    await env.GUESTBOOK.delete(PREFIX_ARTICLE + id);
+    const res = await removeArticleById(env, id);
+    return json({ ok: true, deleted: true, removedAssets: res.removedAssets });
+  } catch (err) {
+    return fail(500, '服务异常，请稍后重试', 'server');
+  }
+}
 
-    // 连同点赞 / 评论两个独立键一起清理，避免残留脏数据
-    try {
-      await env.GUESTBOOK.delete(PREFIX_LIKE + id);
-      await env.GUESTBOOK.delete(PREFIX_CMT + id);
-    } catch (err) { /* 统计键清理失败不影响删除主流程 */ }
+// 作者本人删除自己的作品：authorId 必须与文章作者一致；管理员密码同样放行
+async function handleRemove(env, body) {
+  const id = trimStr(body.id);
+  if (!id) return fail(400, '缺少文章 ID', 'id_required');
 
-    const index = await readIndex(env);
-    const next = index.filter(function (it) { return !(it && it.id === id); });
-    await writeIndex(env, next);
+  let article = null;
+  try {
+    article = await env.GUESTBOOK.get(PREFIX_ARTICLE + id, 'json');
+  } catch (err) { /* 读取异常按「不存在」返回，避免泄露内部错误 */ }
+  if (!article || typeof article !== 'object') return fail(404, '文章不存在或已被删除', 'not_found');
 
-    return json({ ok: true, deleted: true, removedAssets: assetNames.length });
+  const authorId = trimStr(body.authorId);
+  const okAuthor = !!authorId && authorId === article.authorId;
+  let okAdmin = false;
+  if (!okAuthor) {
+    const password = trimStr(body.password);
+    const adminPwd = await getAdminPwd(env);
+    okAdmin = !!password && password === adminPwd;
+  }
+  if (!okAuthor && !okAdmin) return fail(403, '只能删除自己的作品', 'not_owner');
+
+  try {
+    const res = await removeArticleById(env, id);
+    return json({ ok: true, deleted: true, removedAssets: res.removedAssets });
   } catch (err) {
     return fail(500, '服务异常，请稍后重试', 'server');
   }
@@ -2470,6 +2506,7 @@ export async function onRequest(context) {
     if (action === 'submit') return await handleSubmit(env, body);
     if (action === 'review') return await handleReview(env, body);
     if (action === 'delete') return await handleDelete(env, body);
+    if (action === 'remove') return await handleRemove(env, body);
     if (action === 'like') return await handleLike(env, body, false);
     if (action === 'unlike') return await handleLike(env, body, true);
     if (action === 'commentList') return await handleCommentList(env, body);
