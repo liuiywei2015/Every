@@ -1,0 +1,1664 @@
+{
+ "systems": {
+  "63": {
+   "name": "六三制",
+   "desc": "小学 6 年 + 初中 3 年 + 高中 3 年，全国大部分地区采用。",
+   "stages": [
+    "小学",
+    "初中",
+    "高中"
+   ]
+  },
+  "54": {
+   "name": "五四制",
+   "desc": "小学 5 年 + 初中 4 年 + 高中 3 年，上海、山东部分地区等采用；六年级为初中预备年级。",
+   "stages": [
+    "小学",
+    "初中",
+    "高中"
+   ]
+  }
+ },
+ "items": [
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "语文",
+   "path": "study-materials/63/小学/1-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "数学",
+   "path": "study-materials/63/小学/1-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "英语",
+   "path": "study-materials/63/小学/1-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "科学",
+   "path": "study-materials/63/小学/1-science.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/小学/1-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "美术",
+   "path": "study-materials/63/小学/1-art.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "音乐",
+   "path": "study-materials/63/小学/1-music.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "体育与健康",
+   "path": "study-materials/63/小学/1-pe.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "语文",
+   "path": "study-materials/63/小学/2-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "数学",
+   "path": "study-materials/63/小学/2-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "英语",
+   "path": "study-materials/63/小学/2-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "科学",
+   "path": "study-materials/63/小学/2-science.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/小学/2-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "美术",
+   "path": "study-materials/63/小学/2-art.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "音乐",
+   "path": "study-materials/63/小学/2-music.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "体育与健康",
+   "path": "study-materials/63/小学/2-pe.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "语文",
+   "path": "study-materials/63/小学/3-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "数学",
+   "path": "study-materials/63/小学/3-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "英语",
+   "path": "study-materials/63/小学/3-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "科学",
+   "path": "study-materials/63/小学/3-science.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/小学/3-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "美术",
+   "path": "study-materials/63/小学/3-art.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "音乐",
+   "path": "study-materials/63/小学/3-music.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "体育与健康",
+   "path": "study-materials/63/小学/3-pe.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "语文",
+   "path": "study-materials/63/小学/4-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "数学",
+   "path": "study-materials/63/小学/4-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "英语",
+   "path": "study-materials/63/小学/4-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "科学",
+   "path": "study-materials/63/小学/4-science.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/小学/4-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "美术",
+   "path": "study-materials/63/小学/4-art.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "音乐",
+   "path": "study-materials/63/小学/4-music.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "体育与健康",
+   "path": "study-materials/63/小学/4-pe.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "语文",
+   "path": "study-materials/63/小学/5-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "数学",
+   "path": "study-materials/63/小学/5-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "英语",
+   "path": "study-materials/63/小学/5-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "科学",
+   "path": "study-materials/63/小学/5-science.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/小学/5-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "美术",
+   "path": "study-materials/63/小学/5-art.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "音乐",
+   "path": "study-materials/63/小学/5-music.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "体育与健康",
+   "path": "study-materials/63/小学/5-pe.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "六年级",
+   "subject": "语文",
+   "path": "study-materials/63/小学/6-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "六年级",
+   "subject": "数学",
+   "path": "study-materials/63/小学/6-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "六年级",
+   "subject": "英语",
+   "path": "study-materials/63/小学/6-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "六年级",
+   "subject": "科学",
+   "path": "study-materials/63/小学/6-science.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "六年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/小学/6-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "六年级",
+   "subject": "美术",
+   "path": "study-materials/63/小学/6-art.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "六年级",
+   "subject": "音乐",
+   "path": "study-materials/63/小学/6-music.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "小学",
+   "grade": "六年级",
+   "subject": "体育与健康",
+   "path": "study-materials/63/小学/6-pe.html",
+   "points": 5
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "语文",
+   "path": "study-materials/63/初中/1-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "数学",
+   "path": "study-materials/63/初中/1-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "英语",
+   "path": "study-materials/63/初中/1-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "物理",
+   "path": "study-materials/63/初中/1-physics.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "化学",
+   "path": "study-materials/63/初中/1-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "生物",
+   "path": "study-materials/63/初中/1-biology.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "历史",
+   "path": "study-materials/63/初中/1-history.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "地理",
+   "path": "study-materials/63/初中/1-geography.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/初中/1-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "语文",
+   "path": "study-materials/63/初中/2-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "数学",
+   "path": "study-materials/63/初中/2-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "英语",
+   "path": "study-materials/63/初中/2-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "物理",
+   "path": "study-materials/63/初中/2-physics.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "化学",
+   "path": "study-materials/63/初中/2-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "生物",
+   "path": "study-materials/63/初中/2-biology.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "历史",
+   "path": "study-materials/63/初中/2-history.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "地理",
+   "path": "study-materials/63/初中/2-geography.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/初中/2-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "语文",
+   "path": "study-materials/63/初中/3-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "数学",
+   "path": "study-materials/63/初中/3-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "英语",
+   "path": "study-materials/63/初中/3-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "物理",
+   "path": "study-materials/63/初中/3-physics.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "化学",
+   "path": "study-materials/63/初中/3-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "生物",
+   "path": "study-materials/63/初中/3-biology.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "历史",
+   "path": "study-materials/63/初中/3-history.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "地理",
+   "path": "study-materials/63/初中/3-geography.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "道德与法治",
+   "path": "study-materials/63/初中/3-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "语文",
+   "path": "study-materials/63/高中/1-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "数学",
+   "path": "study-materials/63/高中/1-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "英语",
+   "path": "study-materials/63/高中/1-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "物理",
+   "path": "study-materials/63/高中/1-physics.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "化学",
+   "path": "study-materials/63/高中/1-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "生物",
+   "path": "study-materials/63/高中/1-biology.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "历史",
+   "path": "study-materials/63/高中/1-history.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "地理",
+   "path": "study-materials/63/高中/1-geography.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "思想政治",
+   "path": "study-materials/63/高中/1-politics.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "语文",
+   "path": "study-materials/63/高中/2-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "数学",
+   "path": "study-materials/63/高中/2-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "英语",
+   "path": "study-materials/63/高中/2-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "物理",
+   "path": "study-materials/63/高中/2-physics.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "化学",
+   "path": "study-materials/63/高中/2-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "生物",
+   "path": "study-materials/63/高中/2-biology.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "历史",
+   "path": "study-materials/63/高中/2-history.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "地理",
+   "path": "study-materials/63/高中/2-geography.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "思想政治",
+   "path": "study-materials/63/高中/2-politics.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "语文",
+   "path": "study-materials/63/高中/3-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "数学",
+   "path": "study-materials/63/高中/3-math.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "英语",
+   "path": "study-materials/63/高中/3-english.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "物理",
+   "path": "study-materials/63/高中/3-physics.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "化学",
+   "path": "study-materials/63/高中/3-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "生物",
+   "path": "study-materials/63/高中/3-biology.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "历史",
+   "path": "study-materials/63/高中/3-history.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "地理",
+   "path": "study-materials/63/高中/3-geography.html",
+   "points": 8
+  },
+  {
+   "system": "63",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "思想政治",
+   "path": "study-materials/63/高中/3-politics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "语文",
+   "path": "study-materials/54/小学/1-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "数学",
+   "path": "study-materials/54/小学/1-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "英语",
+   "path": "study-materials/54/小学/1-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "科学",
+   "path": "study-materials/54/小学/1-science.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/小学/1-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "美术",
+   "path": "study-materials/54/小学/1-art.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "音乐",
+   "path": "study-materials/54/小学/1-music.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "一年级",
+   "subject": "体育与健康",
+   "path": "study-materials/54/小学/1-pe.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "语文",
+   "path": "study-materials/54/小学/2-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "数学",
+   "path": "study-materials/54/小学/2-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "英语",
+   "path": "study-materials/54/小学/2-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "科学",
+   "path": "study-materials/54/小学/2-science.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/小学/2-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "美术",
+   "path": "study-materials/54/小学/2-art.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "音乐",
+   "path": "study-materials/54/小学/2-music.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "二年级",
+   "subject": "体育与健康",
+   "path": "study-materials/54/小学/2-pe.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "语文",
+   "path": "study-materials/54/小学/3-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "数学",
+   "path": "study-materials/54/小学/3-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "英语",
+   "path": "study-materials/54/小学/3-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "科学",
+   "path": "study-materials/54/小学/3-science.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/小学/3-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "美术",
+   "path": "study-materials/54/小学/3-art.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "音乐",
+   "path": "study-materials/54/小学/3-music.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "三年级",
+   "subject": "体育与健康",
+   "path": "study-materials/54/小学/3-pe.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "语文",
+   "path": "study-materials/54/小学/4-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "数学",
+   "path": "study-materials/54/小学/4-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "英语",
+   "path": "study-materials/54/小学/4-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "科学",
+   "path": "study-materials/54/小学/4-science.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/小学/4-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "美术",
+   "path": "study-materials/54/小学/4-art.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "音乐",
+   "path": "study-materials/54/小学/4-music.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "四年级",
+   "subject": "体育与健康",
+   "path": "study-materials/54/小学/4-pe.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "语文",
+   "path": "study-materials/54/小学/5-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "数学",
+   "path": "study-materials/54/小学/5-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "英语",
+   "path": "study-materials/54/小学/5-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "科学",
+   "path": "study-materials/54/小学/5-science.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/小学/5-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "美术",
+   "path": "study-materials/54/小学/5-art.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "音乐",
+   "path": "study-materials/54/小学/5-music.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "小学",
+   "grade": "五年级",
+   "subject": "体育与健康",
+   "path": "study-materials/54/小学/5-pe.html",
+   "points": 5
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "语文",
+   "path": "study-materials/54/初中/1-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "数学",
+   "path": "study-materials/54/初中/1-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "英语",
+   "path": "study-materials/54/初中/1-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "物理",
+   "path": "study-materials/54/初中/1-physics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "化学",
+   "path": "study-materials/54/初中/1-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "生物",
+   "path": "study-materials/54/初中/1-biology.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "历史",
+   "path": "study-materials/54/初中/1-history.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "地理",
+   "path": "study-materials/54/初中/1-geography.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "六年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/初中/1-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "语文",
+   "path": "study-materials/54/初中/2-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "数学",
+   "path": "study-materials/54/初中/2-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "英语",
+   "path": "study-materials/54/初中/2-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "物理",
+   "path": "study-materials/54/初中/2-physics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "化学",
+   "path": "study-materials/54/初中/2-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "生物",
+   "path": "study-materials/54/初中/2-biology.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "历史",
+   "path": "study-materials/54/初中/2-history.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "地理",
+   "path": "study-materials/54/初中/2-geography.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "七年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/初中/2-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "语文",
+   "path": "study-materials/54/初中/3-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "数学",
+   "path": "study-materials/54/初中/3-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "英语",
+   "path": "study-materials/54/初中/3-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "物理",
+   "path": "study-materials/54/初中/3-physics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "化学",
+   "path": "study-materials/54/初中/3-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "生物",
+   "path": "study-materials/54/初中/3-biology.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "历史",
+   "path": "study-materials/54/初中/3-history.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "地理",
+   "path": "study-materials/54/初中/3-geography.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "八年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/初中/3-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "语文",
+   "path": "study-materials/54/初中/4-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "数学",
+   "path": "study-materials/54/初中/4-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "英语",
+   "path": "study-materials/54/初中/4-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "物理",
+   "path": "study-materials/54/初中/4-physics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "化学",
+   "path": "study-materials/54/初中/4-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "生物",
+   "path": "study-materials/54/初中/4-biology.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "历史",
+   "path": "study-materials/54/初中/4-history.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "地理",
+   "path": "study-materials/54/初中/4-geography.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "初中",
+   "grade": "九年级",
+   "subject": "道德与法治",
+   "path": "study-materials/54/初中/4-ethics.html",
+   "points": 6
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "语文",
+   "path": "study-materials/54/高中/1-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "数学",
+   "path": "study-materials/54/高中/1-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "英语",
+   "path": "study-materials/54/高中/1-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "物理",
+   "path": "study-materials/54/高中/1-physics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "化学",
+   "path": "study-materials/54/高中/1-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "生物",
+   "path": "study-materials/54/高中/1-biology.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "历史",
+   "path": "study-materials/54/高中/1-history.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "地理",
+   "path": "study-materials/54/高中/1-geography.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高一",
+   "subject": "思想政治",
+   "path": "study-materials/54/高中/1-politics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "语文",
+   "path": "study-materials/54/高中/2-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "数学",
+   "path": "study-materials/54/高中/2-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "英语",
+   "path": "study-materials/54/高中/2-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "物理",
+   "path": "study-materials/54/高中/2-physics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "化学",
+   "path": "study-materials/54/高中/2-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "生物",
+   "path": "study-materials/54/高中/2-biology.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "历史",
+   "path": "study-materials/54/高中/2-history.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "地理",
+   "path": "study-materials/54/高中/2-geography.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高二",
+   "subject": "思想政治",
+   "path": "study-materials/54/高中/2-politics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "语文",
+   "path": "study-materials/54/高中/3-chinese.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "数学",
+   "path": "study-materials/54/高中/3-math.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "英语",
+   "path": "study-materials/54/高中/3-english.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "物理",
+   "path": "study-materials/54/高中/3-physics.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "化学",
+   "path": "study-materials/54/高中/3-chemistry.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "生物",
+   "path": "study-materials/54/高中/3-biology.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "历史",
+   "path": "study-materials/54/高中/3-history.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "地理",
+   "path": "study-materials/54/高中/3-geography.html",
+   "points": 8
+  },
+  {
+   "system": "54",
+   "stage": "高中",
+   "grade": "高三",
+   "subject": "思想政治",
+   "path": "study-materials/54/高中/3-politics.html",
+   "points": 8
+  }
+ ]
+}
