@@ -41,6 +41,7 @@
     'notice-admin.html': 'M3 10v4h4l7 5V5L7 10H3zM17 8a5 5 0 010 8',
     'download.html': 'M12 4v11m0 0l-4-4m4 4l4-4M4 20h16',
     'mine.html': 'M20 21v-2a5 5 0 00-5-5H9a5 5 0 00-5 5v2M12 11a4 4 0 100-8 4 4 0 000 8z',
+    'profile.html': 'M20 21v-2a5 5 0 00-5-5H9a5 5 0 00-5 5v2M12 11a4 4 0 100-8 4 4 0 000 8z',
     'settings.html': 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1l2-1.5-2-3.5-2.3 1a7 7 0 00-1.7-1L14.5 3h-4l-.4 2.5a7 7 0 00-1.7 1L6 5.5l-2 3.5L6.1 11a7 7 0 000 2L4 14.5l2 3.5 2.4-1a7 7 0 001.7 1l.4 2.5h4l.4-2.5a7 7 0 001.7-1l2.4 1 2-3.5-2.1-1.5a7 7 0 00.1-1z',
     'study.html': 'M4 5.5A2.5 2.5 0 016.5 3H11a2 2 0 012 2v14a2 2 0 00-2-2H6.5A2.5 2.5 0 014 14.5v-9zM20 5.5A2.5 2.5 0 0017.5 3H13a2 2 0 00-2 2v14a2 2 0 012-2h4.5a2.5 2.5 0 002.5-2.5v-9z'
   };
@@ -119,6 +120,20 @@
       out.push({ href: 'study.html', key: '', text: '学习资料' });
     }
 
+    /* 「我的」直达本人主页：已登录时把入口指向 profile.html?id=uid（显示视频 / 文章），
+       未登录保持 mine.html，由守卫引导登录。头像入口同样在 bindAvatarEntry 中指向主页。 */
+    var myUid = '';
+    try { myUid = w.sessionStorage.getItem('cealin_account_id') || ''; } catch (e) { myUid = ''; }
+    if (myUid) {
+      for (var mi = 0; mi < out.length; mi++) {
+        if (String(out[mi].href || '').split('?')[0].split('#')[0] === 'mine.html') {
+          out[mi].href = 'profile.html?id=' + encodeURIComponent(myUid);
+          out[mi].key = 'profile.openMine';
+          out[mi].text = '我的主页';
+        }
+      }
+    }
+
     /* 抖音式改版：过滤掉文章 / 视频独立入口（页面文件保留，仅导航不再列出） */
     var kept = [];
     for (var m = 0; m < out.length; m++) {
@@ -163,7 +178,7 @@
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       var href = it.href;
-      var file = href.split('/').pop().split('#')[0];
+      var file = href.split('/').pop().split('?')[0].split('#')[0];
       var on = (file === cur || (cur === '' && file === 'index.html')) ? ' on' : '';
       var icon = ICONS[file] || 'M4 4h16v16H4z';
       /* 通知入口带未读角标，数量由 /api/alerts 拉取后填充 */
