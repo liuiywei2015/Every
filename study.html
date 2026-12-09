@@ -11,44 +11,46 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { min-height:100%; }
   body {
-    color: var(--ui-text);
-    background: var(--page-bg);
+    color: var(--ui-text); background: var(--page-bg);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
     font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased;
   }
-  .wrap { max-width:960px; margin:0 auto; padding:52px 20px 64px; }
-  .head { margin-bottom:26px; }
+  .wrap { max-width:980px; margin:0 auto; padding:52px 20px 64px; }
+  .head { margin-bottom:22px; }
   .head h1 { font-size:clamp(24px,3vw,32px); font-weight:600; letter-spacing:-.01em; }
   .head p { margin-top:8px; color:var(--ui-text-dim); }
 
-  .systems { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:26px 0 28px; }
+  /* 第一级：学制 */
+  .systems { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:24px 0 30px; }
   .sys-card {
     background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:var(--ui-radius);
-    padding:20px 22px; cursor:pointer; transition:border-color .18s, background .18s, transform .18s;
+    padding:18px 20px; cursor:pointer; transition:border-color .18s, background .18s, transform .18s;
   }
   .sys-card:hover { border-color:var(--ui-accent); transform:translateY(-1px); }
   .sys-card.on { border-color:var(--ui-accent); background:var(--ui-active); }
   .sys-card .tag { font-size:11px; letter-spacing:.14em; color:var(--ui-text-dim); }
-  .sys-card h2 { font-size:20px; margin:6px 0 8px; font-weight:600; }
-  .sys-card p { font-size:13px; color:var(--ui-text-dim); }
+  .sys-card h2 { font-size:19px; margin:6px 0 6px; font-weight:600; }
+  .sys-card p { font-size:12.5px; color:var(--ui-text-dim); }
 
-  .panel { background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:var(--ui-radius); }
-  .filter { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:14px 16px; border-bottom:1px solid var(--ui-border); }
-  .filter .lbl { font-size:12px; color:var(--ui-text-dim); margin-right:2px; }
+  /* 第二级：年级 */
+  .block-title { font-size:12px; letter-spacing:.02em; color:var(--ui-text-dim); margin:0 0 10px; }
+  .grades-panel { background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:var(--ui-radius); padding:16px; margin-bottom:26px; }
+  .stage-group { display:flex; gap:10px; align-items:flex-start; padding:8px 0; }
+  .stage-group + .stage-group { border-top:1px solid var(--ui-border); }
+  .stage-name { flex:0 0 44px; font-size:13px; font-weight:600; color:var(--ui-text-dim); padding-top:7px; }
+  .grade-chips { display:flex; flex-wrap:wrap; gap:8px; }
   .chip {
     font-size:13px; padding:6px 13px; border:1px solid var(--ui-border); border-radius:999px;
     background:var(--ui-subtle); color:var(--ui-text); cursor:pointer; line-height:1.3;
   }
   .chip:hover { background:var(--ui-hover); }
   .chip.on { background:var(--ui-accent); border-color:var(--ui-accent); color:#fff; font-weight:600; }
-  .search {
-    margin-left:auto; flex:0 1 220px; min-width:160px;
-    font-size:13px; padding:7px 12px; border:1px solid var(--ui-border); border-radius:var(--ui-radius);
-    background:var(--input-bg); color:var(--ui-text);
-  }
-  .count { padding:10px 16px; font-size:12px; color:var(--ui-text-dim); border-bottom:1px solid var(--ui-border); }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; padding:16px; }
+  /* 第三级：学科卡片 */
+  .grade-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .grade-head h2 { font-size:20px; font-weight:600; }
+  .grade-head span { font-size:12px; color:var(--ui-text-dim); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
   .card { border:1px solid var(--ui-border); border-radius:var(--ui-radius); background:var(--ui-surface); padding:14px 15px; display:flex; flex-direction:column; gap:8px; }
   .card .top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .card .subject { font-size:15px; font-weight:600; }
@@ -62,8 +64,14 @@
   .btn:hover { background:var(--ui-hover); }
   .btn.primary { background:var(--ui-accent); border-color:var(--ui-accent); color:#fff; font-weight:600; }
 
-  .empty { padding:48px 16px; text-align:center; color:var(--ui-text-dim); }
-  .note { margin-top:24px; font-size:12px; color:var(--ui-text-dim); }
+  .resources { margin-top:32px; }
+  .resources .panel { background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:var(--ui-radius); padding:16px 18px; }
+  .resources h3 { font-size:15px; font-weight:600; margin-bottom:4px; }
+  .resources p { font-size:12.5px; color:var(--ui-text-dim); margin-bottom:10px; }
+  .res-links { display:flex; flex-wrap:wrap; gap:10px; }
+  .res-links a { font-size:13px; color:var(--ui-accent); text-decoration:none; border:1px solid var(--ui-border); border-radius:6px; padding:6px 12px; }
+  .res-links a:hover { background:var(--ui-hover); }
+  .note { margin-top:20px; font-size:12px; color:var(--ui-text-dim); }
 
   /* 预览弹层 */
   .modal { position:fixed; inset:0; z-index:500; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.45); }
@@ -75,33 +83,29 @@
   .modal iframe { flex:1; border:0; width:100%; background:#fff; }
   .x { border:0; background:transparent; color:var(--ui-text-dim); font-size:20px; line-height:1; cursor:pointer; padding:2px 6px; }
   .x:hover { color:var(--ui-text); }
-
-  @media(max-width:720px){
-    .systems{grid-template-columns:1fr}
-    .search{margin-left:0;flex:1 1 100%}
-  }
+  @media(max-width:720px){ .systems{grid-template-columns:1fr} .stage-name{flex-basis:100%} }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="head">
     <h1>学习资料</h1>
-    <p>从小学一年级到高中毕业，按六三制 / 五四制分区域整理。原创知识点手册，支持在线预览与下载。</p>
+    <p>课堂笔记 / 同步教辅手册 · 按六三制、五四制分区，选择年级后查看该年级各科资料，支持预览与下载。</p>
   </div>
 
   <div class="systems" id="systems"></div>
 
-  <div class="panel">
-    <div class="filter" id="filter">
-      <span class="lbl">学段</span>
-      <div id="stageChips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
-      <input id="search" class="search" type="search" placeholder="搜索学科 / 年级…">
-    </div>
-    <div class="count" id="count"></div>
-    <div class="grid" id="grid"></div>
-  </div>
+  <div class="block-title">选择年级</div>
+  <div class="grades-panel" id="grades"></div>
 
-  <p class="note">资料为原创整理的知识框架与方法建议，不含版权教材原文；点击「下载」可保存 HTML 文件到本地，随时打印。延伸资源均为官方免费平台。</p>
+  <div class="grade-head">
+    <h2 id="gradeTitle">—</h2>
+    <span id="gradeCount"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="resources" id="resources"></div>
+  <p class="note">资料为原创整理的课堂笔记框架（知识点、重难点、易错点），不含版权教材原文；「找教材 / 看课程」跳转至官方免费平台。点击「下载」可保存 HTML 到本地打印。</p>
 </div>
 
 <div class="modal" id="modal">
@@ -121,92 +125,118 @@
 (function(){
   'use strict';
   var catalog = null;
-  var state = { system:'63', stage:'全部', q:'' };
-
+  var state = { system:'63', gradeIndex:1 };
   var $ = function(id){ return document.getElementById(id); };
 
   function load(){
     fetch('study-materials/_catalog.json', {cache:'no-store'})
       .then(function(r){ if(!r.ok) throw new Error('catalog'); return r.json(); })
-      .then(function(data){ catalog = data; renderSystems(); renderStages(); render(); })
-      .catch(function(){
-        $('grid').innerHTML = '<div class="empty">资料目录加载失败，请在本地服务器或已发布的站点中打开本页面。</div>';
-      });
+      .then(function(d){ catalog = d; renderSystems(); renderGrades(); renderGrade(); renderResources(); })
+      .catch(function(){ $('grid').innerHTML = '<div class="note">资料目录加载失败，请在本地服务器或已发布站点打开本页面。</div>'; });
   }
 
   function renderSystems(){
-    var host = $('systems');
-    host.innerHTML = '';
+    var host = $('systems'); host.innerHTML = '';
     Object.keys(catalog.systems).forEach(function(key){
       var s = catalog.systems[key];
       var el = document.createElement('div');
       el.className = 'sys-card' + (key===state.system?' on':'');
-      el.innerHTML = '<div class="tag">学号体系</div><h2>'+s.name+'</h2><p>'+s.desc+'</p>';
+      el.innerHTML = '<div class="tag">学制体系</div><h2>'+s.name+'</h2><p>'+s.desc+'</p>';
       el.addEventListener('click', function(){
-        state.system = key; state.stage = '全部';
-        renderSystems(); renderStages(); render();
+        state.system = key;
+        state.gradeIndex = 1;
+        renderSystems(); renderGrades(); renderGrade(); renderResources();
       });
       host.appendChild(el);
     });
   }
 
-  function renderStages(){
-    var host = $('stageChips');
-    host.innerHTML = '';
-    var list = ['全部'].concat(catalog.systems[state.system].stages);
-    list.forEach(function(st){
-      var b = document.createElement('button');
-      b.className = 'chip' + (st===state.stage?' on':'');
-      b.textContent = st;
-      b.addEventListener('click', function(){ state.stage = st; renderStages(); render(); });
-      host.appendChild(b);
+  function renderGrades(){
+    var host = $('grades'); host.innerHTML = '';
+    var sys = catalog.systems[state.system];
+    sys.stages.forEach(function(st){
+      var row = document.createElement('div');
+      row.className = 'stage-group';
+      var name = document.createElement('div');
+      name.className = 'stage-name'; name.textContent = st.name;
+      var chips = document.createElement('div');
+      chips.className = 'grade-chips';
+      st.grades.forEach(function(g, i){
+        var idx = i + 1;
+        var b = document.createElement('button');
+        b.className = 'chip' + (idx===state.gradeIndex?' on':'');
+        b.textContent = g;
+        b.addEventListener('click', function(){
+          state.gradeIndex = idx;
+          renderGrades(); renderGrade();
+        });
+        chips.appendChild(b);
+      });
+      row.appendChild(name); row.appendChild(chips); host.appendChild(row);
     });
   }
 
-  function render(){
+  function currentGrade(){
+    var sys = catalog.systems[state.system];
+    for (var i=0;i<sys.stages.length;i++){
+      var grades = sys.stages[i].grades;
+      if (state.gradeIndex >= 1 && state.gradeIndex <= grades.length){
+        return { stage: sys.stages[i].name, grade: grades[state.gradeIndex-1] };
+      }
+    }
+    return { stage: sys.stages[0].name, grade: sys.stages[0].grades[0] };
+  }
+
+  function renderGrade(){
     if(!catalog) return;
-    var q = state.q.trim().toLowerCase();
+    var cur = currentGrade();
+    $('gradeTitle').textContent = cur.grade + ' · 各学科课堂笔记';
     var items = catalog.items.filter(function(it){
-      if(it.system !== state.system) return false;
-      if(state.stage !== '全部' && it.stage !== state.stage) return false;
-      if(q && (it.subject + it.grade).toLowerCase().indexOf(q) < 0) return false;
-      return true;
+      return it.system===state.system && it.gradeIndex===state.gradeIndex;
     });
-    $('count').textContent = '共 ' + items.length + ' 份资料';
-    var grid = $('grid');
-    grid.innerHTML = '';
-    if(!items.length){ grid.innerHTML = '<div class="empty">没有匹配的资料，换个关键词试试。</div>'; return; }
+    $('gradeCount').textContent = '共 ' + items.length + ' 科';
+    var grid = $('grid'); grid.innerHTML = '';
     items.forEach(function(it){
       var card = document.createElement('div');
       card.className = 'card';
-      var title = it.grade + ' · ' + it.subject;
+      var title = cur.grade + ' ' + it.subject;
       card.innerHTML =
-        '<div class="top"><span class="subject">'+title+'</span><span class="badge">'+it.stage+'</span></div>'+
-        '<div class="desc">'+it.points+' 个知识点 · 含学习建议与官方延伸资源</div>'+
+        '<div class="top"><span class="subject">'+it.subject+'</span><span class="badge">'+it.stage+'</span></div>'+
+        '<div class="desc">'+it.points+' 条课堂笔记 · 含重难点与易错点</div>'+
         '<div class="acts"><button class="btn preview">预览</button><a class="btn primary" href="'+it.path+'" download>下载</a></div>';
       card.querySelector('.preview').addEventListener('click', function(){ openPreview(title, it.path); });
       grid.appendChild(card);
     });
   }
 
+  function renderResources(){
+    var host = $('resources'); host.innerHTML = '';
+    var r = catalog.resources || {};
+    var groups = [['官方免费资源（全学段）', r.official || []]];
+    if (state.system === '54') groups.push(['五四制专用教材入口', r.fiveFour || []]);
+    groups.forEach(function(g){
+      var box = document.createElement('div');
+      box.className = 'panel';
+      var links = g[1].map(function(p){
+        return '<a href="'+p[1]+'" target="_blank" rel="noopener">'+p[0]+'</a>';
+      }).join('');
+      box.innerHTML = '<h3>'+g[0]+'</h3><p>跳转到官方平台查看电子教材、同步课程与练习。</p><div class="res-links">'+links+'</div>';
+      host.appendChild(box);
+    });
+  }
+
   function openPreview(title, path){
     $('modalTitle').textContent = title + ' — 预览';
-    var dl = $('modalDownload');
-    dl.href = path;
-    dl.setAttribute('download', '');
-    $('modalFrame').src = path;
-    $('modal').classList.add('open');
+    var dl = $('modalDownload'); dl.href = path; dl.setAttribute('download','');
+    $('modalFrame').src = path; $('modal').classList.add('open');
     document.body.style.overflow = 'hidden';
   }
   function closePreview(){
-    $('modal').classList.remove('open');
-    $('modalFrame').src = '';
-    document.body.style.overflow = '';
+    $('modal').classList.remove('open'); $('modalFrame').src=''; document.body.style.overflow='';
   }
   $('modalClose').addEventListener('click', closePreview);
-  $('modal').addEventListener('click', function(e){ if(e.target === $('modal')) closePreview(); });
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closePreview(); });
-  $('search').addEventListener('input', function(e){ state.q = e.target.value; render(); });
+  $('modal').addEventListener('click', function(e){ if(e.target===$('modal')) closePreview(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closePreview(); });
 
   load();
 })();
