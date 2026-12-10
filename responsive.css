@@ -1,0 +1,55 @@
+/* Cealin 窗口自适应增强层（原生 CSS，零依赖）
+ * 目标：浏览器窗口任意缩放、不同设备尺寸下都能自适应，不出现横向滚动条 / 元素被挤出 / 文字溢出。
+ * 作为最后加载的样式层，只做“兜底 + 增强”，不改动现有配色与交互，不引入新的布局结构。
+ *
+ * 加载顺序：放在 theme.css / ui.css / living.css / douyin.css 之后。
+ */
+
+/* ---- 1) 全局：消除横向溢出 ---- */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* ---- 2) 顶栏：窄窗口下收缩，避免 logo / 按钮被挤出 ---- */
+.topbar {
+  max-width: 100vw;
+  box-sizing: border-box;
+}
+.topbar .logo { min-width: 0; }
+.topbar .logo span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 42vw;
+}
+.topbar .nav-right { flex-wrap: nowrap; min-width: 0; }
+
+/* ---- 3) 图片 / 视频 / 画布：永远不撑破容器 ---- */
+img, video, canvas { max-width: 100%; }
+
+/* ---- 4) 文字：长串内容自动换行，避免撑宽页面 ---- */
+p, li, .ha-text, .ha-title { overflow-wrap: break-word; }
+
+/* ---- 5) 超宽屏：正文限宽居中，避免一行文字拉太长（仅对确实存在的 wrap） ---- */
+@media (min-width: 1600px) {
+  .wrap { max-width: 1280px; margin-left: auto; margin-right: auto; }
+}
+
+/* ---- 6) 窄屏（<=720px）：收紧间距、字号 ---- */
+@media (max-width: 720px) {
+  .topbar { padding-left: 12px !important; padding-right: 12px !important; }
+  .topbar .logo span { max-width: 34vw; }
+  h1 { font-size: clamp(22px, 6vw, 32px); }
+  h2 { font-size: clamp(19px, 5vw, 26px); }
+}
+
+/* ---- 7) 超窄屏（<=380px）：进一步压缩，保证按钮可点 ---- */
+@media (max-width: 380px) {
+  .topbar .nav-right { gap: 6px !important; }
+  .topbar .logo span { max-width: 26vw; font-size: 14px; }
+  .pub-entry { padding: 6px 9px !important; font-size: 12.5px !important; }
+}
+
+/* ---- 8) 矮窗口（横屏手机）：压缩纵向占用，保证内容可见 ---- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero { min-height: auto; padding-top: 24px; padding-bottom: 24px; }
+  .topbar { top: 8px; }
+}
