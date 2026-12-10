@@ -591,6 +591,10 @@
       + '<section class="feed-slide" data-id="' + esc(it.id) + '" data-kind="' + esc(kind) + '">'
       + '  <div class="feed-media" data-role="media"></div>'
       + '  <div class="feed-shade"></div>'
+      + '  <div class="feed-searchbar">'
+      + '    <div class="fs-input" data-act="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 21 21"/></svg><span>' + esc(T('feed.searchHint', '搜索你感兴趣的内容')) + '</span></div>'
+      + '    <button type="button" class="fs-live" data-act="live" aria-label="直播"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5a11 11 0 0 1 0 7M20 8.5a11 11 0 0 1 0 7M7 11a6 6 0 0 1 0 3M17 11a6 6 0 0 1 0 3M12 12h.01"/></svg></button>'
+      + '  </div>'
       + '  <div class="feed-top">'
       + '    <div class="top-left">'
       + '      <span class="feed-pill gold" data-role="kind">' + esc(this.kindLabel(kind)) + '</span>'
@@ -1141,6 +1145,16 @@
         if (slides[i] === slide) this.paintLabels(slides[i], i);
       }
       this.toast(this.muted ? T('feed.muted', '已静音') : T('feed.sounded', '声音已开启'));
+      return;
+    }
+    /* 搜索：跳到独立搜索页（抖音顶部搜索入口） */
+    if (act === 'search') {
+      w.location.href = 'search.html';
+      return;
+    }
+    /* 直播：提示暂未开放 */
+    if (act === 'live') {
+      this.toast(T('feed.liveSoon', '直播功能即将上线'));
       return;
     }
     if (act === 'close') {

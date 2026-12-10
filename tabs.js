@@ -29,13 +29,13 @@
     mine: '<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20.2c0-3.7 3.2-6.2 7.2-6.2s7.2 2.5 7.2 6.2"/>'
   };
 
-  /* ---------- Tab 定义 ---------- */
+  /* ---------- Tab 定义：抖音式五栏（首页 / 朋友 / +发布 / 消息 / 我） ---------- */
   var ITEMS = [
     { key: 'home', href: 'index.html', label: '首页', i18n: 'nav.home', icon: 'home', match: ['', 'index.html', '/'] },
-    /* 聊天室与私信、群聊都归入「朋友」：不再单列消息 Tab */
-    { key: 'friends', href: 'friends.html', label: '朋友', i18n: 'nav.friends', icon: 'friends', match: ['friends.html', 'friend-feed.html', 'chat.html', 'dm.html', 'group.html'] },
+    { key: 'friends', href: 'friends.html', label: '朋友', i18n: 'nav.friends', icon: 'friends', match: ['friends.html', 'friend-feed.html', 'group.html'] },
     { key: 'publish', href: 'publish.html', label: '发布', i18n: 'pub.entry', icon: 'plus', pub: true, match: ['publish.html', 'write.html', 'upload.html'] },
-    { key: 'mine', href: 'mine.html', label: '我的', i18n: 'nav.mine', icon: 'mine', match: ['mine.html', 'profile.html', 'settings.html', 'security.html', 'account.html'] }
+    { key: 'message', href: 'chat.html', label: '消息', i18n: 'nav.message', icon: 'message', match: ['chat.html', 'dm.html'] },
+    { key: 'mine', href: 'profile.html', label: '我', i18n: '', icon: 'mine', match: ['mine.html', 'profile.html', 'settings.html', 'security.html', 'account.html'] }
   ];
 
   function currentFile() {

@@ -792,6 +792,49 @@
   /* ---- 竖滑流标签：更柔和的描边 ---- */
   body.feed-mode.home-feed .feed-tags .chip { border-color: rgba(255, 255, 255, 0.14) !important; }
 
+  /* ---- 抖音式顶部 tab：关注 / 推荐 / 文章 + 搜索 ---- */
+  #homeReco.home-tabs {
+    gap: 22px !important;
+    background: transparent !important;
+    border: 0 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #homeReco .home-tab {
+    position: relative;
+    color: rgba(255,255,255,.62) !important;
+    font-size: 16px !important;
+    font-weight: 500 !important;
+    padding: 8px 2px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    letter-spacing: .02em !important;
+  }
+  #homeReco .home-tab.on {
+    color: #fff !important;
+    font-weight: 700 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #homeReco .home-tab.on::after {
+    content: "";
+    position: absolute;
+    left: 50%; bottom: 2px;
+    width: 18px; height: 3px;
+    margin-left: -9px;
+    border-radius: 2px;
+    background: #fe2c55;
+    box-shadow: 0 0 8px rgba(254,44,85,.7);
+  }
+  #homeReco .home-tab.on::before { display: none !important; }
+  #homeReco .home-search-tab {
+    margin-left: 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; padding: 0 !important;
+  }
+  #homeReco .home-search-tab svg { display: block; }
+  #homeReco .home-search-tab.on::after { display: none; }
+
   /* ---- 减少动效偏好 ---- */
   @media (prefers-reduced-motion: reduce) {
     .home-tab[data-mode="reco"].on::before { animation: none !important; }
@@ -802,6 +845,7 @@
   <script src="feed.js?v=20261205c"></script>
   <script src="tabs.js?v=20261205c"></script>
   <link rel="stylesheet" href="living.css?v=20261209e">
+  <link rel="stylesheet" href="douyin.css?v=20261210a">
 </head>
 <body class="feed-mode home-feed">
 
@@ -832,7 +876,12 @@
   </header>
 
   <!-- 抖音式首页：顶部只有「推荐」，文章与视频混在同一条竖滑流里 -->
-  <div class="home-reco home-tabs" id="homeReco" role="tablist"><button type="button" class="home-tab on" data-mode="reco" role="tab" aria-selected="true" data-i18n="idx.reco">推荐</button><button type="button" class="home-tab" data-mode="article" role="tab" aria-selected="false" data-i18n="idx.article">文章</button></div>
+  <div class="home-reco home-tabs" id="homeReco" role="tablist">
+    <button type="button" class="home-tab" data-mode="follow" role="tab" aria-selected="false">关注</button>
+    <button type="button" class="home-tab on" data-mode="reco" role="tab" aria-selected="true" data-i18n="idx.reco">推荐</button>
+    <button type="button" class="home-tab" data-mode="article" role="tab" aria-selected="false" data-i18n="idx.article">文章</button>
+    <button type="button" class="home-tab home-search-tab" data-mode="search" role="tab" aria-selected="false" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="16" height="16"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 21 21"/></svg></button>
+  </div>
 
   <!-- 站点导航抽屉：原首页十项入口整体搬入，一个不丢 -->
   <div class="sitenav-backdrop" id="siteNavBackdrop"></div>
@@ -994,9 +1043,10 @@
         };
       }
 
-      /* 区域划分：文章区只出文章，推荐区只出视频/音乐，两者不再混流 */
+      /* 区域划分：文章区只出文章，推荐/关注区只出视频/音乐，两者不再混流 */
+      function isVideoMode() { return state.mode === 'reco' || state.mode === 'follow'; }
       function kindMatch(kind) {
-        if (state.mode === 'reco') return kind === 'video' || kind === 'music';
+        if (isVideoMode()) return kind === 'video' || kind === 'music';
         return kind === 'article';
       }
 
@@ -1007,8 +1057,8 @@
           sort: state.sort,
           page: page,
           pageSize: PAGE_SIZE,
-          /* 服务端分区互斥：推荐区只要视频，文章区只要图文 */
-          kind: state.mode === 'reco' ? 'video' : 'article'
+          /* 服务端分区互斥：推荐/关注区只要视频，文章区只要图文 */
+          kind: isVideoMode() ? 'video' : 'article'
         })
           .then(function (data) {
             var list = (data && data.articles) || [];
@@ -1043,14 +1093,14 @@
           var totalPages = res.totalPages;
           /* 推荐区：随机挑一条排到首位，其余按原顺序环绕在后。
              这样任何情况下都只有“继续下滑”，不会出现某条视频要往上滑才能看到。 */
-          if (state.mode === 'reco' && items.length > 1) {
+          if (isVideoMode() && items.length > 1) {
             var pivot = Math.floor(Math.random() * items.length);
             if (pivot > 0) items = items.slice(pivot).concat(items.slice(0, pivot));
           }
           feed.render(items, { page: totalPages, totalPages: totalPages });
           if (!items.length) {
-            feed.showState(state.mode === 'reco'
-              ? T('feed.emptyReco', '推荐区还没有视频')
+            feed.showState(isVideoMode()
+              ? (state.mode === 'follow' ? T('feed.emptyFollow', '关注的人还没发布视频，先去看看推荐吧') : T('feed.emptyReco', '推荐区还没有视频'))
               : T('feed.emptyArticle', '文章区还没有内容'));
           }
         }).catch(function () {
@@ -1068,11 +1118,16 @@
         }
       }
 
-      /* 切换区域：文章区走微博式信息流（普通滚动、可就地预览），推荐区走竖滑流
+      /* 切换区域：文章区走微博式信息流（普通滚动、可就地预览），推荐/关注走竖滑流
          切换前一律先停掉当前媒体，避免后台继续播放 */
       function setMode(mode) {
-        if (mode !== 'article' && mode !== 'reco') return;
+        if (mode === 'search') {
+          w.location.href = 'search.html';
+          return;
+        }
+        if (mode !== 'article' && mode !== 'reco' && mode !== 'follow') return;
         state.mode = mode;
+        try { localStorage.setItem('cealin_home_mode', mode); } catch (e) {}
         syncTabs();
         stop();
         start();
@@ -1125,13 +1180,16 @@
         });
       }
 
-      /* 支持 ?mode=reco / #reco 直达指定区域 */
+      /* 支持 ?mode=reco / #reco 直达指定区域，并记住上次选择 */
       (function initMode() {
         var m = String(location.hash || '').replace('#', '');
-        if (m !== 'reco' && m !== 'article') {
+        if (m !== 'reco' && m !== 'article' && m !== 'follow') {
           try { m = new URLSearchParams(location.search).get('mode') || ''; } catch (e) { m = ''; }
         }
-        if (m === 'reco' || m === 'article') state.mode = m;
+        if (m !== 'reco' && m !== 'article' && m !== 'follow') {
+          try { m = localStorage.getItem('cealin_home_mode') || ''; } catch (e) { m = ''; }
+        }
+        if (m === 'reco' || m === 'article' || m === 'follow') state.mode = m;
         syncTabs();
       })();
 

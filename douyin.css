@@ -1,0 +1,169 @@
+/* =====================================================================
+ * douyin.css —— 抖音风格终层（全站最后加载，统一视觉）
+ * 只改视觉，不动任何 HTML 结构 / JS 逻辑 / 布局尺寸。
+ * 配色：抖音黑 #000 / 深灰底 #121212 / 抖音红 #fe2c55 / 青 #25f4ee
+ * ===================================================================== */
+
+:root {
+  --dy-red: #fe2c55;
+  --dy-cyan: #25f4ee;
+  --dy-bg: #000;
+  --dy-panel: #161823;
+  --dy-line: rgba(255, 255, 255, 0.12);
+}
+
+/* ========== 1. 信息流舞台：抖音化 ========== */
+.feed-page { background: #000 !important; }
+.feed-stage {
+  background: #000 !important;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+.feed-slide { background: #000 !important; }
+
+.feed-pill {
+  border-radius: 6px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  background: rgba(0, 0, 0, 0.5) !important;
+}
+.feed-pill.gold {
+  color: #fff !important;
+  border-color: rgba(37, 244, 238, 0.85) !important;
+  background: linear-gradient(90deg, rgba(37, 244, 238, 0.28), rgba(254, 44, 85, 0.28)) !important;
+}
+.feed-icon-btn {
+  border-radius: 10px !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* 抖音顶部：搜索框占第一行，类型胶囊与静音键下移到第二行 */
+.feed-top {
+  top: 56px !important;
+  padding-top: 0 !important;
+  pointer-events: none;
+}
+/* 首页已有顶栏，搜索栏收起，类型胶囊回到顶部 */
+body.home-feed .feed-top { top: 8px !important; padding-top: 0 !important; }
+.feed-top .top-right { pointer-events: auto; }
+
+.feed-bottom .b-author span:first-child::before {
+  content: "@"; color: var(--dy-cyan); font-weight: 700; margin-right: 1px;
+}
+.feed-bottom .b-author .b-crown {
+  color: #fff !important; border-color: var(--dy-red) !important;
+  background: var(--dy-red) !important; font-weight: 700;
+}
+.feed-bottom .b-tag {
+  color: #fff !important; border-color: transparent !important;
+  background: rgba(255, 255, 255, 0.14) !important; font-weight: 600 !important;
+}
+.feed-bottom .b-tag:hover,
+.feed-bottom .b-tag:active { background: rgba(37, 244, 238, 0.3) !important; }
+
+/* 右侧互动栏 */
+.feed-rail { gap: 16px !important; right: 6px !important; }
+.feed-rail .rail-btn svg {
+  width: 34px !important; height: 34px !important;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.7)) !important;
+}
+.feed-rail .rail-btn span { font-weight: 600 !important; }
+.feed-rail .rail-btn.on svg { color: var(--dy-red) !important; }
+.feed-rail .rail-btn.on.fav svg { color: #ffd340 !important; }
+.feed-rail .rail-avatar {
+  border: 2px solid #fff !important;
+  box-shadow: 0 0 0 1px var(--dy-red), 0 4px 16px rgba(0, 0, 0, 0.6) !important;
+}
+.feed-rail .rail-dot {
+  background: var(--dy-red) !important;
+  box-shadow: 0 4px 12px rgba(254, 44, 85, 0.5) !important;
+}
+.feed-rail .rail-dot.rail-follow { background: #fff !important; color: var(--dy-red) !important; }
+.feed-disc {
+  border-color: rgba(37, 244, 238, 0.35) !important;
+  box-shadow: 0 0 20px rgba(37, 244, 238, 0.18), inset 0 0 24px rgba(0, 0, 0, 0.7) !important;
+}
+.feed-heart svg { color: var(--dy-red) !important; }
+
+/* ========== 2. 信息流内顶部搜索框（非首页 feed 页显示） ========== */
+.feed-searchbar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 8;
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 14px 0; padding-top: max(14px, env(safe-area-inset-top));
+  pointer-events: none;
+}
+.feed-searchbar .fs-input {
+  flex: 1; height: 40px; display: flex; align-items: center; gap: 8px;
+  padding: 0 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: #fff; font-size: 13px; pointer-events: auto; cursor: pointer;
+}
+.feed-searchbar .fs-input svg { width: 18px; height: 18px; flex: none; opacity: 0.9; }
+.feed-searchbar .fs-input span { opacity: 0.82; }
+.feed-searchbar .fs-live {
+  pointer-events: auto; width: 34px; height: 34px; display: flex;
+  align-items: center; justify-content: center; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff;
+}
+.feed-searchbar .fs-live svg { width: 18px; height: 18px; }
+.fs-live::after {
+  content: ""; position: absolute; width: 6px; height: 6px;
+  margin: -12px 0 0 12px; border-radius: 50%;
+  background: var(--dy-red); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+/* 首页顶栏已含品牌 / 发布，流内搜索栏收起（tab 旁保留搜索图标） */
+body.home-feed .feed-searchbar { display: none !important; }
+
+/* ========== 3. 底部 Tab bar：抖音黑底五栏 ========== */
+.ctb {
+  background: rgba(0, 0, 0, 0.94) !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+  backdrop-filter: blur(24px) saturate(140%) !important;
+  padding: 0 2px env(safe-area-inset-bottom, 0px) !important;
+  justify-content: space-between !important;
+  left: 0 !important; right: 0 !important; width: 100% !important; max-width: 100vw !important;
+}
+.ctb-item { color: rgba(255, 255, 255, 0.6) !important; font-size: 10.5px !important; }
+.ctb-item.is-on { color: #fff !important; }
+.ctb-item.is-on svg { filter: drop-shadow(0 0 6px rgba(37, 244, 238, 0.5)); }
+.ctb-item svg { width: 21px !important; height: 21px !important; }
+.ctb-pub { flex: 0 0 52px !important; }
+.ctb-pub .ctb-pub-btn {
+  background: linear-gradient(135deg, var(--dy-cyan) 0%, var(--dy-cyan) 22%, #171823 22%, #171823 78%, var(--dy-red) 78%, var(--dy-red) 100%) !important;
+  box-shadow: 0 6px 22px rgba(254, 44, 85, 0.42), 0 0 0 3px #000, 0 0 0 4px rgba(255, 255, 255, 0.12) !important;
+  border-radius: 12px !important;
+  width: 42px !important; height: 42px !important; margin-left: -21px !important;
+}
+.ctb-pub span { font-size: 10.5px !important; }
+
+/* ========== 4. 普通页面：抖音红青强调（深色主题） ========== */
+html:not(.light) body { background: #0f0f12 !important; }
+html:not(.light) .topbar {
+  background: linear-gradient(180deg, rgba(22, 24, 35, 0.94), rgba(12, 13, 20, 0.88)) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5) !important;
+}
+.primary-btn, .pub-entry, .login-gate-btn, .u-btn-primary, .blk-btn.primary {
+  background: linear-gradient(135deg, #ff4569, var(--dy-red)) !important;
+  border-color: transparent !important; color: #fff !important;
+  box-shadow: 0 6px 18px rgba(254, 44, 85, 0.3) !important;
+}
+.primary-btn:hover, .pub-entry:hover, .login-gate-btn:hover {
+  box-shadow: 0 10px 24px rgba(254, 44, 85, 0.45) !important;
+}
+html:not(.light) .card, html:not(.light) .panel,
+html:not(.light) .blocker, html:not(.light) .u-card {
+  background: rgba(22, 24, 35, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+.dy-sec::before, .ui-sec-title::before, .s-sec::before {
+  background: linear-gradient(180deg, var(--dy-cyan), var(--dy-red)) !important;
+}
+
+/* ========== 5. 减少动效 ========== */
+@media (prefers-reduced-motion: reduce) {
+  .feed-rail .rail-btn, .feed-top .feed-icon-btn, .ctb-item { transition: none !important; }
+}

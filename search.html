@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="client-detect.js?v=20261210a"></script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="auth-gate.js?v=20261210a"></script>
+<script src="theme.js?v=20261210a"></script>
+<link rel="stylesheet" href="theme.css?v=20261210a">
+<title>搜索 - Cealin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    color: var(--fg);
+    font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: var(--page-bg);
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 14px 16px calc(84px + env(safe-area-inset-bottom)); }
+
+  .s-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+  .s-back { width: 34px; height: 34px; flex: none; border: 0; background: transparent; color: var(--fg); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .s-back svg { width: 22px; height: 22px; }
+  .s-field {
+    flex: 1; height: 42px; display: flex; align-items: center; gap: 9px;
+    padding: 0 15px; border-radius: 999px;
+    background: rgba(127,127,127,0.14);
+    border: 1px solid rgba(127,127,127,0.2);
+  }
+  .s-field svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+  .s-field input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    color: var(--fg); font-size: 14px; font-family: inherit;
+  }
+  .s-field input::placeholder { color: var(--muted); }
+  .s-go {
+    height: 42px; padding: 0 18px; flex: none; border: 0; border-radius: 999px;
+    background: linear-gradient(135deg,#ff4569,#fe2c55); color: #fff;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+    box-shadow: 0 5px 16px rgba(254,44,85,.3);
+  }
+  .s-go:active { transform: scale(0.97); }
+
+  .s-sec { margin: 24px 0 12px; display: flex; align-items: center; gap: 9px; }
+  .s-sec::before { content:""; width: 3px; height: 16px; border-radius: 2px; background: linear-gradient(180deg,#25f4ee,#fe2c55); }
+  .s-sec h2 { font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
+
+  .s-guess { display: flex; flex-wrap: wrap; gap: 9px; }
+  .s-guess button {
+    padding: 8px 15px; border-radius: 999px; cursor: pointer; font-family: inherit;
+    font-size: 13px; color: var(--fg);
+    background: rgba(127,127,127,0.12); border: 1px solid rgba(127,127,127,0.18);
+    transition: background .18s ease, transform .18s ease;
+  }
+  .s-guess button:hover { background: rgba(254,44,85,.18); border-color: rgba(254,44,85,.4); transform: translateY(-1px); }
+  .s-guess button .rank { color: #fe2c55; font-weight: 800; margin-right: 5px; }
+
+  .s-hot { display: flex; flex-direction: column; gap: 2px; }
+  .s-hot button {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 11px 8px; border: 0; border-radius: 10px; cursor: pointer;
+    background: transparent; color: var(--fg); text-align: left; font-family: inherit;
+  }
+  .s-hot button:hover { background: rgba(127,127,127,0.1); }
+  .s-hot .n { width: 22px; text-align: center; font-size: 15px; font-weight: 800; font-style: italic; color: var(--muted); }
+  .s-hot button:nth-child(1) .n,
+  .s-hot button:nth-child(2) .n,
+  .s-hot button:nth-child(3) .n { color: #fe2c55; }
+  .s-hot .t { flex: 1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .s-hot .heat { font-size: 11px; color: var(--muted); }
+
+  .s-results { display: none; }
+  .s-results.on { display: block; }
+  .s-results.on ~ .s-guess-wrap { display: none; }
+  .s-count { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .s-list { display: flex; flex-direction: column; gap: 8px; }
+  .s-item {
+    display: flex; gap: 11px; align-items: center; padding: 9px;
+    border-radius: 12px; border: 1px solid rgba(127,127,127,0.14);
+    background: rgba(127,127,127,0.07); cursor: pointer; text-decoration: none; color: var(--fg);
+  }
+  .s-item:hover { background: rgba(127,127,127,0.13); }
+  .s-thumb { width: 88px; height: 58px; flex: none; border-radius: 8px; object-fit: cover; background: rgba(127,127,127,0.2); }
+  .s-meta { flex: 1; min-width: 0; }
+  .s-meta .t { font-size: 13.5px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .s-meta .a { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+  .s-kind { font-size: 10px; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(37,244,238,.6); color: #25f4ee; margin-left: 6px; }
+  .s-empty { text-align: center; padding: 46px 0; color: var(--muted); font-size: 14px; }
+</style>
+<link rel="stylesheet" href="living.css?v=20261209e">
+<link rel="stylesheet" href="douyin.css?v=20261210a">
+</head>
+<body>
+  <div class="wrap">
+    <div class="s-bar">
+      <button type="button" class="s-back" id="sBack" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <label class="s-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 21 21"/></svg>
+        <input type="search" id="sInput" placeholder="搜索视频、文章、用户" autocomplete="off">
+      </label>
+      <button type="button" class="s-go" id="sGo">搜索</button>
+    </div>
+
+    <div class="s-guess-wrap">
+      <div class="s-sec"><h2>猜你想搜</h2></div>
+      <div class="s-guess" id="sGuess"></div>
+      <div class="s-sec"><h2>抖音热榜</h2></div>
+      <div class="s-hot" id="sHot"></div>
+    </div>
+
+    <div class="s-results" id="sResults">
+      <div class="s-count" id="sCount"></div>
+      <div class="s-list" id="sList"></div>
+    </div>
+  </div>
+
+  <script src="notice-link.js?v=20261210a"></script>
+  <script src="i18n.js?v=20261210a"></script>
+  <script src="nav.js?v=20261210a"></script>
+  <script src="shell.js?v=20261210a"></script>
+  <script>
+  (function () {
+    'use strict';
+    var API = '/api/articles';
+    var input = document.getElementById('sInput');
+    var results = document.getElementById('sResults');
+    var list = document.getElementById('sList');
+    var count = document.getElementById('sCount');
+    var cache = null;
+
+    var HOT = ['今天的最好时光','治愈系风景','一分钟学会','校园日常','生活小技巧','新手必看','周末去哪儿','我的高光时刻','开箱测评','搞笑日常'];
+    var GUESS = ['音乐','旅行','美食','学习','舞蹈','游戏','摄影','萌宠'];
+
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+
+    (function seed() {
+      var g = document.getElementById('sGuess');
+      g.innerHTML = GUESS.map(function (w, i) {
+        return '<button type="button" data-q="' + esc(w) + '"><span class="rank">' + (i + 1) + '</span>' + esc(w) + '</button>';
+      }).join('');
+      var h = document.getElementById('sHot');
+      h.innerHTML = HOT.map(function (w, i) {
+        return '<button type="button" data-q="' + esc(w) + '"><span class="n">' + (i + 1) + '</span><span class="t">' + esc(w) + '</span><span class="heat">' + (Math.floor(900 - i * 63)) + '万</span></button>';
+      }).join('');
+      g.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-q]'); if (!b) return;
+        input.value = b.getAttribute('data-q'); doSearch();
+      });
+      h.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-q]'); if (!b) return;
+        input.value = b.getAttribute('data-q'); doSearch();
+      });
+    })();
+
+    function fetchAll() {
+      if (cache) return Promise.resolve(cache);
+      return fetch(API, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'list', tags: [], sort: 'new', page: 1, pageSize: 100 })
+      }).then(function (r) { return r.json(); })
+        .then(function (d) { cache = (d && d.articles) || []; return cache; })
+        .catch(function () { cache = []; return cache; });
+    }
+
+    function thumb(a) {
+      var c = a.cover;
+      if (!c && Array.isArray(a.files) && a.files.length) {
+        var f = a.files[0]; c = (f && (f.url || f.thumb)) || '';
+      }
+      return c ? esc(c) : '';
+    }
+
+    function doSearch() {
+      var q = (input.value || '').trim().toLowerCase();
+      if (!q) { results.classList.remove('on'); return; }
+      fetchAll().then(function (all) {
+        var hit = all.filter(function (a) {
+          var hay = [a.title, a.summary, (a.authorName || a.author), (a.tags || []).join(' ')].join(' ').toLowerCase();
+          return hay.indexOf(q) >= 0;
+        });
+        count.textContent = '找到 ' + hit.length + ' 条与「' + esc(input.value.trim()) + '」相关的结果';
+        if (!hit.length) {
+          list.innerHTML = '<div class="s-empty">没有找到相关内容，换个词试试</div>';
+        } else {
+          list.innerHTML = hit.slice(0, 60).map(function (a) {
+            var kind = a.kind === 'video' || a.kind === 'music' ? '视频' : '文章';
+            var href = (a.kind === 'video' || a.kind === 'music') ? 'video.html?id=' + encodeURIComponent(a.id) : 'article.html?id=' + encodeURIComponent(a.id);
+            var img = thumb(a);
+            return '<a class="s-item" href="' + href + '">'
+              + (img ? '<img class="s-thumb" src="' + img + '" alt="">' : '<div class="s-thumb"></div>')
+              + '<div class="s-meta"><div class="t">' + esc(a.title || '未命名') + '<span class="s-kind">' + kind + '</span></div>'
+              + '<div class="a">@' + esc(a.authorName || a.author || '匿名') + '</div></div></a>';
+          }).join('');
+        }
+        results.classList.add('on');
+      });
+    }
+
+    document.getElementById('sGo').addEventListener('click', doSearch);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(); });
+    document.getElementById('sBack').addEventListener('click', function () { history.length > 1 ? history.back() : (location.href = 'index.html'); });
+
+    try {
+      var pq = new URLSearchParams(location.search).get('q');
+      if (pq) { input.value = pq; doSearch(); }
+    } catch (e) {}
+  })();
+  </script>
+</body>
+</html>
