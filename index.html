@@ -3,15 +3,15 @@
 <head>
 
 <!-- 运行环境识别（客户端 / 浏览器），必须最先执行 -->
-<script src="client-detect.js?v=20261210b"></script><meta charset="UTF-8">
+<script src="client-detect.js?v=20261210c"></script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <!-- 游客可直接浏览首页（视频 / 文章双模式），仅在点赞、评论、收藏、关注、私信等交互时由 auth-gate.js 弹层拦截登录 -->
 
 
 <!-- 主题引导 + 全站共享主题样式（明亮模式在 <head> 最早应用，避免闪烁） -->
-<script src="theme.js?v=20261210b"></script>
-<link rel="stylesheet" href="theme.css?v=20261210b">
+<script src="theme.js?v=20261210c"></script>
+<link rel="stylesheet" href="theme.css?v=20261210c">
 <title>Cealin</title>
 <style>
   /* 主题变量统一由 theme.css 提供（含明亮模式），此处不再覆盖 */
@@ -341,11 +341,11 @@
 
   button:hover:active:not(:disabled) { transform: translateY(0) scale(0.97); }
 </style>
-  <script src="notice-link.js?v=20261210b"></script>
-  <script src="i18n.js?v=20261210b"></script>
-  <script src="auth-gate.js?v=20261210b"></script>
-<link rel="stylesheet" href="ui.css?v=20261210b">
-<link rel="stylesheet" href="feed.css?v=20261210b">
+  <script src="notice-link.js?v=20261210c"></script>
+  <script src="i18n.js?v=20261210c"></script>
+  <script src="auth-gate.js?v=20261210c"></script>
+<link rel="stylesheet" href="ui.css?v=20261210c">
+<link rel="stylesheet" href="feed.css?v=20261210c">
 <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="theme-color" content="#0d1117">
@@ -711,13 +711,17 @@
     pointer-events: none;
   }
 
-  /* ---- logo：暖橙到天蓝的柔和渐变字，重拾品牌辨识度 ---- */
+  /* ---- logo：实心文字色（兼容不支持 background-clip:text 的浏览器，避免出现渐变色块） ---- */
   .topbar .logo span {
-    background: linear-gradient(100deg, #ffd9ac 0%, #ff9f86 46%, #a8c6ff 100%);
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent !important;
+    background: none !important;
+    -webkit-background-clip: border-box !important; background-clip: border-box !important;
+    -webkit-text-fill-color: currentColor !important;
+    color: var(--fg, #f6f1e7) !important;
     font-weight: 800; letter-spacing: 0.02em;
   }
+  /* 首页深色视频流顶栏：logo 固定浅色，保证在视频画面上清晰可读 */
+  body.feed-mode.home-feed .topbar .logo span,
+  body.home-article .topbar .logo span { color: #f6f1e7 !important; }
 
   /* ---- 模式切换：玻璃胶囊容器 + 活泼高亮 ---- */
   .home-reco.home-tabs {
@@ -843,10 +847,10 @@
   }
 </style>
 
-  <script src="feed.js?v=20261210b"></script>
-  <script src="tabs.js?v=20261210b"></script>
-  <link rel="stylesheet" href="living.css?v=20261210b">
-  <link rel="stylesheet" href="douyin.css?v=20261210b">
+  <script src="feed.js?v=20261210c"></script>
+  <script src="tabs.js?v=20261210c"></script>
+  <link rel="stylesheet" href="living.css?v=20261210c">
+  <link rel="stylesheet" href="douyin.css?v=20261210c">
 </head>
 <body class="feed-mode home-feed">
 
@@ -1259,7 +1263,7 @@
     })();
   </script>
 
-  <script src="home-articles.js?v=20261210b"></script>
+  <script src="home-articles.js?v=20261210c"></script>
 
   <script>
     /* 抖音式首页启动：按区域启动内容（文章区微博式信息流 / 推荐区竖滑流）
@@ -1272,8 +1276,8 @@
     })();
   </script>
 
-<script src="nav.js?v=20261210b"></script>
-<script src="shell.js?v=20261210b"></script>
-<script src="notice-popup.js?v=20261210b"></script>
+<script src="nav.js?v=20261210c"></script>
+<script src="shell.js?v=20261210c"></script>
+<script src="notice-popup.js?v=20261210c"></script>
 </body>
 </html>
