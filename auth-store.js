@@ -138,7 +138,7 @@
       }
       if (!isAccountKey(k)) return;
       if (e.newValue === null) {
-        origRemove.call(ss, k);
+        origRemoveItem.call(ss, k);
       } else {
         safeSet(ss, k, e.newValue);
       }

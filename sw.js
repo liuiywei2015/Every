@@ -6,7 +6,7 @@
  *   4) 接口（/api/、/functions/）：一律直连网络，不缓存账号与内容数据
  *   5) 版本号变更时删除全部旧缓存
  */
-var VERSION = 'cealin-v4';
+var VERSION = 'cealin-v5';
 var CORE = [
   './',
   'index.html',
